@@ -28,6 +28,8 @@
 3. The client calls `POST /tracks` with the `intentId`s. The API validates the intents, creates the `Track` (+ `UserHasTrack`), and publishes `CreateTrackResourcesEvent`.
 4. The **Worker** consumes the event: moves the originals into place, generates thumbnails, transcodes the audio to `.m4a`, and updates the track's status.
 
+Track owners can edit a track's title and genres with `PUT /tracks/{trackId}`. To replace its picture, the client first requests a picture-only upload URL from `POST /tracks/upload-picture`, uploads the image, and includes its `IntentId` as `NewPictureIntentId` in the update request. The worker copies and processes the new picture through the existing picture workflow. Track audio and other metadata are not editable through this endpoint.
+
 See [MediaProcessing.md](MediaProcessing.md) and [Storage.md](Storage.md) for details.
 
 ### 2. Playback (streaming)

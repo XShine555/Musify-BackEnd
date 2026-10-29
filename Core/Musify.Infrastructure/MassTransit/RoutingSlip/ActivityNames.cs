@@ -41,6 +41,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip
         internal const string PublishTrackProcessingEvents = "PublishTrackProcessingEvents";
         internal const string PublishPlayListPictureProcessingEvent = "PublishPlayListPictureProcessingEvent";
         internal const string PublishAlbumPictureProcessingEvent = "PublishAlbumPictureProcessingEvent";
+        internal const string PublishTrackPictureProcessingEvent = "PublishTrackPictureProcessingEvent";
 
         internal const string RemoveTrackOriginalPicture = "RemoveTrackOriginalPicture";
         internal const string RemoveTrackSmallPicture = "RemoveTrackSmallPicture";

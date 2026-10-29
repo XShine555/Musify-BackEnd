@@ -25,6 +25,7 @@ namespace Musify.Infrastructure.MassTransit
             services.AddScoped<CreateTrackRoutingSlipBuilder>();
             services.AddScoped<PlayListPictureSourceRoutingSlipBuilder>();
             services.AddScoped<AlbumPictureSourceRoutingSlipBuilder>();
+            services.AddScoped<TrackPictureSourceRoutingSlipBuilder>();
         }
 
         static void RegisterConsumersAndActivities(IBusRegistrationConfigurator options)
@@ -43,6 +44,7 @@ namespace Musify.Infrastructure.MassTransit
             options.AddConsumer<PlayListProcessingFailedConsumer>();
             options.AddConsumer<CreateAlbumConsumer>();
             options.AddConsumer<UpdateAlbumPictureSourceConsumer>();
+            options.AddConsumer<UpdateTrackPictureSourceConsumer>();
             options.AddConsumer<UpdateAlbumPictureConsumer>();
             options.AddConsumer<AlbumProcessingFailedConsumer>();
 
@@ -59,6 +61,7 @@ namespace Musify.Infrastructure.MassTransit
             options.AddExecuteActivity<MarkPlayListAsFailedActivity, MarkPlayListAsFailedArguments>();
             options.AddExecuteActivity<MarkAlbumAsFailedActivity, MarkAlbumAsFailedArguments>();
             options.AddExecuteActivity<PublishAlbumPictureProcessingEventActivity, PublishAlbumPictureProcessingEventArguments>();
+            options.AddExecuteActivity<PublishTrackPictureProcessingEventActivity, PublishTrackPictureProcessingEventArguments>();
 
             options.AddActivity<ResizePictureActivity, ResizePictureLocalArguments, ResizePictureLog>();
             options.AddActivity<UpdatePlayListPictureActivity, UpdatePlayListPictureArguments, UpdatePlayListPictureLog>();

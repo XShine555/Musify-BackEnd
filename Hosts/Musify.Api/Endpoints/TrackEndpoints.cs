@@ -87,6 +87,28 @@ public static class TrackEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
 
+        group.MapPost("/upload-picture", RequestTrackPictureUpload)
+            .WithName("RequestTrackPictureUpload")
+            .WithSummary("Request A Pre-Signed URL To Upload A Track Picture.")
+            .AddEndpointFilter<ValidationFilter<RequestTrackPictureUploadRequest>>()
+            .RequireAuthorization()
+            .Produces<TrackPictureUploadResponse>()
+            .ProducesValidationProblem()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict);
+
+        group.MapPut("/{trackId}", UpdateTrack)
+            .WithName("UpdateTrack")
+            .WithSummary("Update A Track Title, Genres, And Optionally Its Picture.")
+            .AddEndpointFilter<ValidationFilter<UpdateTrackRequest>>()
+            .RequireAuthorization()
+            .Produces<TrackApplicationResponse>()
+            .ProducesValidationProblem()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict);
+
         return app;
     }
 
@@ -216,6 +238,42 @@ public static class TrackEndpoints
                 request.AudioContentType,
                 request.ExpectedPictureSizeBytes,
                 request.ExpectedAudioSizeBytes),
+            cancellationToken);
+
+        return result.ToHttpResult();
+    }
+
+    private static async Task<IResult> RequestTrackPictureUpload(
+        IMediator mediator,
+        CurrentUser currentUser,
+        RequestTrackPictureUploadRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(
+            new RequestTrackPictureUploadCommand(
+                currentUser.RequiredId,
+                request.FileType,
+                request.ContentType,
+                request.ExpectedSizeBytes),
+            cancellationToken);
+
+        return result.ToHttpResult();
+    }
+
+    private static async Task<IResult> UpdateTrack(
+        IMediator mediator,
+        CurrentUser currentUser,
+        Guid trackId,
+        UpdateTrackRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(
+            new UpdateTrackCommand(
+                currentUser.RequiredId,
+                trackId,
+                request.NewTitle,
+                request.NewTags,
+                request.NewPictureIntentId),
             cancellationToken);
 
         return result.ToHttpResult();
