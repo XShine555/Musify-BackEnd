@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+.git/
+.github/
+.agents/
+.claude/
+**/DesignSettings.json
+*.user
+# Test projects: never shipped, no app Dockerfile needs them in its build context.
+Tests/

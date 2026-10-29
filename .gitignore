@@ -1,0 +1,20 @@
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+TestResults/
+artifacts/
+*.trx
+*.coverage
+*.user
+*.userosscache
+.vs/
+.idea/
+DesignSettings.json
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local planning archive
+/Docs/Plans/
