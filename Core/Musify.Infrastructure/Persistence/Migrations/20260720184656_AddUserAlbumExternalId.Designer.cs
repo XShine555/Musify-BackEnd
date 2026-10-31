@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260720184656_AddUserAlbumExternalId")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260720184656_AddUserAlbumExternalId") ]
     partial class AddUserAlbumExternalId
     {
 

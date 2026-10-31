@@ -53,15 +53,9 @@ namespace Musify.Application.PlayLists
                 playListEntity.NormalizedName = request.NewName.Trim().ToUpperInvariant();
             }
 
-            if (!string.IsNullOrWhiteSpace(request.NewDescription))
-            {
-                playListEntity.Description = request.NewDescription;
-            }
+            if (!string.IsNullOrWhiteSpace(request.NewDescription)) playListEntity.Description = request.NewDescription;
 
-            if (request.NewVisibility.HasValue)
-            {
-                playListEntity.Visibility = request.NewVisibility.Value;
-            }
+            if (request.NewVisibility.HasValue) playListEntity.Visibility = request.NewVisibility.Value;
 
             UploadIntent? pictureIntent = null;
             string? finalPictureKey = null;
@@ -71,8 +65,7 @@ namespace Musify.Application.PlayLists
                 var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                     uploadIntentConfiguration,
                     request.NewPictureIntentId.Value, request.UserId, cancellationToken);
-                if (validation.IsError)
-                    return validation.Errors;
+                if (validation.IsError) return validation.Errors;
 
                 pictureIntent = validation.Value;
                 playListEntity.Pictures = new PlayListPictures
@@ -89,8 +82,7 @@ namespace Musify.Application.PlayLists
             {
                 var publishResult = await PublishUpdatePlayListPictureSourceEventAsync(
                     playListEntity.Id, pictureIntent, finalPictureKey, cancellationToken);
-                if (publishResult.IsError)
-                    return publishResult.Errors;
+                if (publishResult.IsError) return publishResult.Errors;
             }
 
             try

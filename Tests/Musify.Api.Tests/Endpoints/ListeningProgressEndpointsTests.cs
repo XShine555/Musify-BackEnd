@@ -11,7 +11,7 @@ using Musify.Api.Tests.TestSupport;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name)]
+    [Collection(ApiCollection.Name) ]
     public sealed class ListeningProgressEndpointsTests(ApiTestFixture fixture)
     {
         private async Task<long> CreateUserAsync()

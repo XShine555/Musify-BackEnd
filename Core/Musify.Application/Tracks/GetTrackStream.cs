@@ -16,7 +16,7 @@ namespace Musify.Application.Tracks
     public class GetTrackStreamQueryHandler(
         IDatabase database,
         TrackStreamIssuer streamIssuer,
-        PlaybackConfiguration playbackConfiguration,
+        PlayBackConfiguration playbackConfiguration,
         ILogger<GetTrackStreamQueryHandler> logger)
         : IQueryHandler<GetTrackStreamQuery, ErrorOr<TrackStreamResponse>>
     {
@@ -26,12 +26,11 @@ namespace Musify.Application.Tracks
                 return Error.Unauthorized(description: "Sign in to stream music, or ask an administrator to enable anonymous listening.");
 
             var track = await database.Tracks.AsNoTracking()
-                .Where(t => t.Id == request.TrackId)
+                .Where(t => t.Id == request.TrackId && t.LifeCycleStatus == Musify.Domain.ValueObjects.LifeCycleStatus.Active)
                 .Select(t => new { t.Id, t.Audio })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (track == null)
-                return Error.NotFound();
+            if (track == null) return Error.NotFound();
 
             if (!track.Audio.IsProcessed)
             {

@@ -37,8 +37,7 @@ namespace Musify.Domain.ValueObjects
             {
                 for (var j = i + 1; j < distinctTags.Count; j++)
                 {
-                    if (!AreCompatible(distinctTags[i], distinctTags[j]))
-                        conflicts.Add((distinctTags[i], distinctTags[j]));
+                    if (!AreCompatible(distinctTags[i], distinctTags[j])) conflicts.Add((distinctTags[i], distinctTags[j]));
                 }
             }
 

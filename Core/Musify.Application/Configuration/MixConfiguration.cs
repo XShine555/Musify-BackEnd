@@ -6,7 +6,7 @@ namespace Musify.Application.Configuration
     {
         public const string SectionName = "Mix";
 
-        [Range(4, 100)]
+        [Range(4, 100) ]
         public int ItemsPerMix { get; set; } = 12;
     }
 }

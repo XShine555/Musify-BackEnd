@@ -49,8 +49,7 @@ namespace Musify.Infrastructure.Jobs
                 uploadIntentConfiguration.TemporalRootPrefix,
                 cancellationToken))
             {
-                if (lastModified >= cutOff)
-                    continue;
+                if (lastModified >= cutOff) continue;
 
                 try
                 {

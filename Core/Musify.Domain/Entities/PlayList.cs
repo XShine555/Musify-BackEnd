@@ -7,7 +7,7 @@ using Musify.Domain.ValueObjects;
 namespace Musify.Domain.Entities
 {
 #pragma warning disable CS8618
-    [Table("PlayLists")]
+    [Table("PlayLists") ]
     public class PlayList : IAuditable
     {
         [Key]
@@ -17,14 +17,14 @@ namespace Musify.Domain.Entities
         public required long UserId { get; set; }
 
         [Required]
-        [MaxLength(50)]
+        [MaxLength(50) ]
         public required string Name { get; set; }
 
         [Required]
-        [MaxLength(50)]
+        [MaxLength(50) ]
         public required string NormalizedName { get; set; }
 
-        [MaxLength(256)]
+        [MaxLength(256) ]
         public string? Description { get; set; }
 
         public PlayListPictures? Pictures { get; set; }

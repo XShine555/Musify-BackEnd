@@ -18,6 +18,8 @@ public sealed class OpenApiOptionsSetup(IOptions<AuthenticationConfiguration> op
 
     public void Configure(OpenApiOptions options)
     {
+        options.AddSchemaTransformer<PlayBackSchemaTransformer>();
+
         options.AddDocumentTransformer((document, _, _) =>
         {
             document.Components ??= new OpenApiComponents();
@@ -60,15 +62,12 @@ public sealed class OpenApiOptionsSetup(IOptions<AuthenticationConfiguration> op
                 .OfType<IAllowAnonymous>()
                 .Any();
 
-            if (!requiresAuthorization || allowsAnonymous)
-            {
-                return Task.CompletedTask;
-            }
+            if (!requiresAuthorization || allowsAnonymous) return Task.CompletedTask;
 
             operation.Security ??= new List<OpenApiSecurityRequirement>();
             operation.Security.Add(new OpenApiSecurityRequirement
             {
-                [new OpenApiSecuritySchemeReference(SecuritySchemeId, context.Document)] =
+                [new OpenApiSecuritySchemeReference(SecuritySchemeId, context.Document) ] =
                     _configuration.Scopes.ToList(),
             } );
 

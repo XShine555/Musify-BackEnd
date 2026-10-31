@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260721190735_MakePlayListDescriptionOptional")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260721190735_MakePlayListDescriptionOptional") ]
     partial class MakePlayListDescriptionOptional
     {
 

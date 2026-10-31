@@ -94,7 +94,7 @@ namespace Musify.Api.Tests.TestSupport
         }
     }
 
-    [CollectionDefinition(Name)]
+    [CollectionDefinition(Name) ]
     public sealed class ApiCollection : ICollectionFixture<ApiTestFixture>
     {
         public const string Name = "Api";

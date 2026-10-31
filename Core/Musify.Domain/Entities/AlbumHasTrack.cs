@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Musify.Domain.Entities
 {
 #pragma warning disable CS8618
-    [Table("AlbumHasTrack")]
+    [Table("AlbumHasTrack") ]
     public class AlbumHasTrack
     {
         public Guid Id { get; set; } = Guid.NewGuid();
@@ -21,10 +21,10 @@ namespace Musify.Domain.Entities
         [Required]
         public DateTime AddedAt { get; set; } = DateTime.UtcNow;
 
-        [ForeignKey(nameof(AlbumId))]
+        [ForeignKey(nameof(AlbumId)) ]
         public Album Album { get; set; }
 
-        [ForeignKey(nameof(TrackId))]
+        [ForeignKey(nameof(TrackId)) ]
         public Track Track { get; set; }
     }
 }

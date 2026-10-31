@@ -16,7 +16,7 @@ namespace Musify.Domain.Entities
         [Required]
         public required Genre Tag { get; set; }
 
-        [ForeignKey(nameof(TrackId))]
+        [ForeignKey(nameof(TrackId)) ]
         public Track Track { get; set; }
     }
 }

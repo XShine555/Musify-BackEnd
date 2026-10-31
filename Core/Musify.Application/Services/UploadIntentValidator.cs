@@ -42,18 +42,14 @@ public sealed class UploadIntentValidator(
         var intent = await database.UploadIntents
             .FirstOrDefaultAsync(i => i.Id == intentId, cancellationToken);
 
-        if (intent == null || intent.UserId != userId)
-            return Error.NotFound(description: "Upload intent not found or not accessible.");
+        if (intent == null || intent.UserId != userId) return Error.NotFound(description: "Upload intent not found or not accessible.");
 
-        if (intent.IsConsumed)
-            return Error.Conflict(description: "Upload intent has already been consumed.");
+        if (intent.IsConsumed) return Error.Conflict(description: "Upload intent has already been consumed.");
 
-        if (intent.IsExpired)
-            return Error.Validation(description: "Upload intent has expired.");
+        if (intent.IsExpired) return Error.Validation(description: "Upload intent has expired.");
 
         var metadata = await storageService.HeadObjectAsync(intent.Bucket, intent.Key, cancellationToken);
-        if (metadata == null)
-            return Error.NotFound(description: "Uploaded object not found in storage. Upload the file first.");
+        if (metadata == null) return Error.NotFound(description: "Uploaded object not found in storage. Upload the file first.");
 
         if (metadata.ContentLength > config.MaxUploadBytes)
             return Error.Validation(description: $"Uploaded file exceeds the maximum allowed size of {config.MaxUploadBytes} bytes.");

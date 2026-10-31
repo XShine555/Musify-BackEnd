@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Musify.Domain.Entities
 {
 #pragma warning disable CS8618
-    [Table("TrackLikes")]
+    [Table("TrackLikes") ]
     public class TrackLike
     {
         [Key]
@@ -19,10 +19,10 @@ namespace Musify.Domain.Entities
         [Required]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        [ForeignKey(nameof(UserId))]
+        [ForeignKey(nameof(UserId)) ]
         public User User { get; set; }
 
-        [ForeignKey(nameof(TrackId))]
+        [ForeignKey(nameof(TrackId)) ]
         public Track Track { get; set; }
     }
 }

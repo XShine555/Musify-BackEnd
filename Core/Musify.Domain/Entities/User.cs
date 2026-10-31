@@ -4,28 +4,28 @@ using Musify.Domain.Abstractions;
 
 namespace Musify.Domain.Entities
 {
-    [Table("User")]
+    [Table("User") ]
     public class User : IAuditable
     {
         [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.None)]
+        [DatabaseGenerated(DatabaseGeneratedOption.None) ]
         public required long Id { get; set; }
 
         [Required]
-        [MaxLength(48)]
+        [MaxLength(48) ]
         public required string Name { get; set; }
 
         [Required]
-        [MaxLength(48)]
+        [MaxLength(48) ]
         public required string NormalizedName { get; set; }
 
-        [MaxLength(48)]
+        [MaxLength(48) ]
         public string? FirstName { get; set; }
 
-        [MaxLength(48)]
+        [MaxLength(48) ]
         public string? SecondName { get; set; }
 
-        [MaxLength(2048)]
+        [MaxLength(2048) ]
         public string? ProfilePictureUrl { get; set; }
 
         [Required]

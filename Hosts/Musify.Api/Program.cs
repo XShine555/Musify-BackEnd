@@ -43,6 +43,7 @@ app
     .MapGenreEndpoints()
     .MapLikeEndpoints()
     .MapMixEndpoints()
+    .MapPlayBackEndpoints()
     .MapPlayListEndpoints()
     .MapTrackEndpoints()
     .MapUserEndpoints();

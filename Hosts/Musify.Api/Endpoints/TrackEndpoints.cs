@@ -38,7 +38,7 @@ public static class TrackEndpoints
 
         group.MapGet("/{id}/stream", GetTrackStream)
             .WithName("GetTrackStream")
-            .WithSummary("Get A Streaming Manifest URL And Ticket For A Track. Works Anonymously When The Playback Configuration Allows It.")
+            .WithSummary("Get A Streaming Manifest URL And Ticket For A Track. Works Anonymously When The PlayBack Configuration Allows It.")
             .Produces<TrackStreamResponse>()
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status404NotFound);
@@ -127,7 +127,7 @@ public static class TrackEndpoints
             {
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
-                    [nameof(genre)] = [$"'{genre}' is not a valid genre."]
+                    [nameof(genre) ] = [$"'{genre}' is not a valid genre."]
                 });
             }
 
@@ -156,8 +156,7 @@ public static class TrackEndpoints
         string size = "medium")
     {
         var result = await mediator.Send(new GetTrackCoverQuery(id, size), cancellationToken);
-        if (result.IsError)
-            return Results.NotFound();
+        if (result.IsError) return Results.NotFound();
 
         var location = result.Value;
         var stream = await storageService.GetFileAsync(location.Bucket, location.Key, cancellationToken);
@@ -207,7 +206,7 @@ public static class TrackEndpoints
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new CreateTrackCommand(currentUser.RequiredId, request.Title, request.PictureIntentId, request.AudioIntentId, request.Tags, request.IsExplicit),
+            new CreateTrackCommand(currentUser.RequiredId, request.Title, request.PictureIntentId, request.AudioIntentId, request.Tags, IsExplicit: request.IsExplicit),
             cancellationToken);
 
         return result.ToCreatedResult(track => $"/tracks/{track.Id}");

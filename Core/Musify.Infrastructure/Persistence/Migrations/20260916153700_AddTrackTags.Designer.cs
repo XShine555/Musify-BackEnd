@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260916153700_AddTrackTags")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260916153700_AddTrackTags") ]
     partial class AddTrackTags
     {
 

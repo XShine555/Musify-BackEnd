@@ -8,8 +8,7 @@ public sealed class ValidationFilter<T>(IValidator<T> validator) : IEndpointFilt
     {
         var argument = context.Arguments.OfType<T>().FirstOrDefault();
 
-        if (argument == null)
-            return await next(context);
+        if (argument == null) return await next(context);
 
         var result = await validator.ValidateAsync(argument, context.HttpContext.RequestAborted);
 

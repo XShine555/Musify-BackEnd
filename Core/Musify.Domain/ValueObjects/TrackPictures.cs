@@ -15,9 +15,9 @@ namespace Musify.Domain.ValueObjects
 
         public ProcessingStatus ProcessingStatus { get; set; } = ProcessingStatus.Pending;
 
-        [MemberNotNullWhen(true, nameof(SmallName))]
-        [MemberNotNullWhen(true, nameof(MediumName))]
-        [MemberNotNullWhen(true, nameof(LargeName))]
+        [MemberNotNullWhen(true, nameof(SmallName)) ]
+        [MemberNotNullWhen(true, nameof(MediumName)) ]
+        [MemberNotNullWhen(true, nameof(LargeName)) ]
         public bool IsProcessed => ProcessingStatus == ProcessingStatus.Completed;
     }
 }

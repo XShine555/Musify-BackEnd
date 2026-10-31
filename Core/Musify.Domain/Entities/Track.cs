@@ -12,11 +12,11 @@ namespace Musify.Domain.Entities
         public Guid Id { get; set; } = Guid.NewGuid();
 
         [Required]
-        [MaxLength(200)]
+        [MaxLength(200) ]
         public required string Title { get; set; }
 
         [Required]
-        [MaxLength(200)]
+        [MaxLength(200) ]
         public required string NormalizedTitle { get; set; }
 
         [Required]
@@ -25,7 +25,7 @@ namespace Musify.Domain.Entities
         [Required]
         public required long OwnerUserId { get; set; }
 
-        [ForeignKey(nameof(OwnerUserId))]
+        [ForeignKey(nameof(OwnerUserId)) ]
         public required User Owner { get; set; }
 
         [Required]

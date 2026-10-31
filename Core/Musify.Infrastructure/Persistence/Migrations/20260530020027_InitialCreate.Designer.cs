@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260530020027_InitialCreate")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260530020027_InitialCreate") ]
     partial class InitialCreate
     {
                 protected override void BuildTargetModel(ModelBuilder modelBuilder)

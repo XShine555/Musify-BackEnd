@@ -169,6 +169,10 @@ namespace Musify.Infrastructure.Persistence
             albumProcessing.Property(state => state.CurrentState).HasMaxLength(64);
         }
 
+        public DbSet<PlayBackSession> PlayBackSessions => Set<PlayBackSession>();
+
+        public DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts => Set<PlayBackCommandReceipt>();
+
         public DbSet<User> Users => Set<User>();
 
         public DbSet<Track> Tracks => Set<Track>();

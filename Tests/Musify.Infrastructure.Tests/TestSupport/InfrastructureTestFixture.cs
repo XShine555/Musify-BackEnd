@@ -57,7 +57,7 @@ namespace Musify.Infrastructure.Tests.TestSupport
         public Database CreateDatabase()
         {
             var configuration = new ConfigurationBuilder()
-                .AddInMemoryCollection([new("Database:ConnectionString", ConnectionString)])
+                .AddInMemoryCollection([new("Database:ConnectionString", ConnectionString) ])
                 .Build();
 
             var services = new ServiceCollection();
@@ -97,7 +97,7 @@ namespace Musify.Infrastructure.Tests.TestSupport
         }
     }
 
-    [CollectionDefinition(Name)]
+    [CollectionDefinition(Name) ]
     public sealed class InfrastructureCollection : ICollectionFixture<InfrastructureTestFixture>
     {
         public const string Name = "Infrastructure";

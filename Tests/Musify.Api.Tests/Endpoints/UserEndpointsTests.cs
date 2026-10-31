@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name)]
+    [Collection(ApiCollection.Name) ]
     public sealed class UserEndpointsTests(ApiTestFixture fixture)
     {
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)

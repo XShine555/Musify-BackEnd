@@ -134,7 +134,7 @@ public static class PlayListEndpoints
         int pageSize = 10,
         bool onlyPublic = false)
     {
-        var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, onlyPublic), cancellationToken);
+        var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, OnlyPublic: onlyPublic), cancellationToken);
         return result.ToHttpResult();
     }
 
@@ -158,8 +158,7 @@ public static class PlayListEndpoints
         string size = "medium")
     {
         var result = await mediator.Send(new GetPlayListCoverQuery(id, size), cancellationToken);
-        if (result.IsError)
-            return Results.NotFound();
+        if (result.IsError) return Results.NotFound();
 
         var location = result.Value;
         var stream = await storageService.GetFileAsync(location.Bucket, location.Key, cancellationToken);
@@ -227,8 +226,7 @@ public static class PlayListEndpoints
         var addResult = await mediator.Send(
             new AddTrackToPlayListCommand(currentUser.RequiredId, playlistId, request.TrackId),
             cancellationToken);
-        if (addResult.IsError)
-            return addResult.ToHttpResult();
+        if (addResult.IsError) return addResult.ToHttpResult();
 
         var trackResult = await mediator.Send(new GetTrackByIdQuery(request.TrackId), cancellationToken);
         return trackResult.ToCreatedResult(track => $"/tracks/{track.Id}");

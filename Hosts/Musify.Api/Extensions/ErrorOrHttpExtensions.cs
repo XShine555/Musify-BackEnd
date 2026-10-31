@@ -7,8 +7,7 @@ public static class ErrorOrHttpExtensions
 {
     public static IResult ToHttpResult<T>(this ErrorOr<T> result)
     {
-        if (result.IsError)
-            return Problem(result.Errors);
+        if (result.IsError) return Problem(result.Errors);
 
         return result.Value is Success
             ? Results.NoContent()
@@ -22,8 +21,7 @@ public static class ErrorOrHttpExtensions
 
     private static IResult Problem(List<Error> errors)
     {
-        if (errors.All(e => e.Type == ErrorType.Validation))
-            return Results.ValidationProblem(ToValidationDictionary(errors));
+        if (errors.All(e => e.Type == ErrorType.Validation)) return Results.ValidationProblem(ToValidationDictionary(errors));
 
         var error = errors[0];
         return error.Type switch

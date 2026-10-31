@@ -14,7 +14,7 @@ namespace Musify.Application.Tests.Tracks
     {
         private readonly IStreamTicketService ticketService = Substitute.For<IStreamTicketService>();
 
-        private GetTrackStreamQueryHandler CreateHandler(PlaybackConfiguration? playback = null)
+        private GetTrackStreamQueryHandler CreateHandler(PlayBackConfiguration? playback = null)
         {
             ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("ticket-token", 60));
 
@@ -23,9 +23,9 @@ namespace Musify.Application.Tests.Tracks
                 ticketService,
                 TestConfigurations.Track(),
                 TestConfigurations.StreamGateway("https://stream.musify.test"),
-                playback ?? TestConfigurations.Playback());
+                playback ?? TestConfigurations.PlayBack());
 
-            return new GetTrackStreamQueryHandler(Database, issuer, playback ?? TestConfigurations.Playback(), NoOpLogger<GetTrackStreamQueryHandler>());
+            return new GetTrackStreamQueryHandler(Database, issuer, playback ?? TestConfigurations.PlayBack(), NoOpLogger<GetTrackStreamQueryHandler>());
         }
 
         [Fact]
@@ -77,7 +77,7 @@ namespace Musify.Application.Tests.Tracks
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
 
-            var handler = CreateHandler(TestConfigurations.Playback(allowAnonymousListening: false));
+            var handler = CreateHandler(TestConfigurations.PlayBack(allowAnonymousListening: false));
 
             var result = await handler.Handle(new GetTrackStreamQuery(track.Id, UserId: null), TestContext.Current.CancellationToken);
 
@@ -91,7 +91,7 @@ namespace Musify.Application.Tests.Tracks
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
 
-            var handler = CreateHandler(TestConfigurations.Playback(allowAnonymousListening: true));
+            var handler = CreateHandler(TestConfigurations.PlayBack(allowAnonymousListening: true));
 
             var result = await handler.Handle(new GetTrackStreamQuery(track.Id, UserId: null), TestContext.Current.CancellationToken);
 

@@ -34,7 +34,7 @@ namespace Musify.Api.Tests.Filters
         {
             var validator = Substitute.For<IValidator<Payload>>();
             validator.ValidateAsync(Arg.Any<Payload>(), Arg.Any<CancellationToken>())
-                .Returns(new ValidationResult([new ValidationFailure("Name", "Name is required")]));
+                .Returns(new ValidationResult([new ValidationFailure("Name", "Name is required") ]));
             var filter = new ValidationFilter<Payload>(validator);
             var context = CreateContext(new Payload(""));
             var nextCalled = false;

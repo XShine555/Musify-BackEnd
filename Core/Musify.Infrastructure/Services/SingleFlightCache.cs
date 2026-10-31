@@ -13,11 +13,9 @@ namespace Musify.Infrastructure.Services
             TimeSpan duration,
             Func<Task<ErrorOr<TValue>>> factory)
         {
-            if (duration <= TimeSpan.Zero)
-                return await factory();
+            if (duration <= TimeSpan.Zero) return await factory();
 
-            if (cache.TryGetValue(key, out TValue? cached) && cached != null)
-                return cached;
+            if (cache.TryGetValue(key, out TValue? cached) && cached != null) return cached;
 
             var pending = (Lazy<Task<ErrorOr<TValue>>>)inFlight.GetOrAdd(
                 key,
@@ -27,8 +25,7 @@ namespace Musify.Infrastructure.Services
             {
                 var result = await pending.Value;
 
-                if (!result.IsError)
-                    cache.Set(key, result.Value, duration);
+                if (!result.IsError) cache.Set(key, result.Value, duration);
 
                 return result;
             }

@@ -34,7 +34,7 @@ namespace Musify.Application.Tests.Genres
             var result = await CreateHandler().Handle(new GetGenresQuery(), TestContext.Current.CancellationToken);
 
             Assert.Equal(
-                [(Genre.Rock, 2), (Genre.Jazz, 1), (Genre.Indie, 1)],
+                [(Genre.Rock, 2), (Genre.Jazz, 1), (Genre.Indie, 1) ],
                 result.Select(r => (r.Genre, r.TrackCount)));
         }
 

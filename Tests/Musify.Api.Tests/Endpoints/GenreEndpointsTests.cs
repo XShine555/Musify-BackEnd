@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name)]
+    [Collection(ApiCollection.Name) ]
     public sealed class GenreEndpointsTests(ApiTestFixture fixture)
     {
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -68,8 +68,8 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Theory]
-        [InlineData("Nope")]
-        [InlineData("999")]
+        [InlineData("Nope") ]
+        [InlineData("999") ]
         public async Task GetTracks_UnknownGenre_ReturnsBadRequest(string genre)
         {
             var response = await fixture.CreateAnonymousClient().GetAsync($"/tracks?genre={genre}", TestContext.Current.CancellationToken);

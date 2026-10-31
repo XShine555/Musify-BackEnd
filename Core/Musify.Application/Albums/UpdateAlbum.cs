@@ -63,8 +63,7 @@ namespace Musify.Application.Albums
                 var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                     uploadIntentConfiguration,
                     request.NewPictureIntentId.Value, request.UserId, cancellationToken);
-                if (validation.IsError)
-                    return validation.Errors;
+                if (validation.IsError) return validation.Errors;
 
                 pictureIntent = validation.Value;
                 album.Pictures = new AlbumPictures
@@ -81,8 +80,7 @@ namespace Musify.Application.Albums
             {
                 var publishResult = await PublishUpdateAlbumPictureSourceEventAsync(
                     album.Id, pictureIntent, finalPictureKey, cancellationToken);
-                if (publishResult.IsError)
-                    return publishResult.Errors;
+                if (publishResult.IsError) return publishResult.Errors;
             }
 
             try

@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260716214442_MakeTrackMediaAndExternalIdNullable")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260716214442_MakeTrackMediaAndExternalIdNullable") ]
     partial class MakeTrackMediaAndExternalIdNullable
     {
 

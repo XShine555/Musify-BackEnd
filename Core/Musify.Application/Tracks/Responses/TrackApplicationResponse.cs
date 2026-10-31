@@ -14,7 +14,7 @@ namespace Musify.Application.Tracks.Responses
         int ListensCount,
         DateTime CreatedAt,
         DateTime UpdatedAt,
-        [property: JsonConverter(typeof(LongAsStringConverter))] long OwnerUserId,
+        [property: JsonConverter(typeof(LongAsStringConverter)) ] long OwnerUserId,
         IReadOnlyCollection<Genre> Tags,
         bool IsExplicit)
     {

@@ -12,12 +12,12 @@ namespace Musify.Application.Tests.Services
     {
         private readonly IStreamTicketService ticketService = Substitute.For<IStreamTicketService>();
 
-        private TrackStreamIssuer CreateIssuer(PlaybackConfiguration? playback = null) => new(
+        private TrackStreamIssuer CreateIssuer(PlayBackConfiguration? playback = null) => new(
             Database,
             ticketService,
             TestConfigurations.Track(),
             TestConfigurations.StreamGateway("https://stream.musify.test/"),
-            playback ?? TestConfigurations.Playback());
+            playback ?? TestConfigurations.PlayBack());
 
         [Fact]
         public async Task IssueAsync_BuildsManifestUrlAndRecordsListeningHistory()
@@ -61,7 +61,7 @@ namespace Musify.Application.Tests.Services
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
 
-            var response = await CreateIssuer(TestConfigurations.Playback(allowAnonymousListening: true))
+            var response = await CreateIssuer(TestConfigurations.PlayBack(allowAnonymousListening: true))
                 .IssueAsync(track.Id, "folder-42", userId: null, TestContext.Current.CancellationToken);
 
             Assert.Equal("token", response.Ticket);
@@ -76,7 +76,7 @@ namespace Musify.Application.Tests.Services
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
 
-            var playback = TestConfigurations.Playback(allowAnonymousListening: true, anonymousFragmentSeconds: 30);
+            var playback = TestConfigurations.PlayBack(allowAnonymousListening: true, anonymousFragmentSeconds: 30);
             await CreateIssuer(playback).IssueAsync(track.Id, "folder-42", userId: null, TestContext.Current.CancellationToken);
 
             ticketService.Received(1).IssueTicket(null, "Tracks/ProcessedAudios/folder-42/", 30L * playback.EstimatedAudioBytesPerSecond);
@@ -90,7 +90,7 @@ namespace Musify.Application.Tests.Services
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
 
-            var playback = TestConfigurations.Playback(allowAnonymousListening: true, anonymousFragmentSeconds: 30);
+            var playback = TestConfigurations.PlayBack(allowAnonymousListening: true, anonymousFragmentSeconds: 30);
             await CreateIssuer(playback).IssueAsync(track.Id, "folder-42", userId: 1, TestContext.Current.CancellationToken);
 
             ticketService.Received(1).IssueTicket(1, "Tracks/ProcessedAudios/folder-42/", null);

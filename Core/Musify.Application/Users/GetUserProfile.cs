@@ -10,7 +10,7 @@ namespace Musify.Application.Users
     public record GetUserProfileQuery(long UserId, long? ViewerId = null) : IQuery<ErrorOr<UserProfileResponse>>;
 
     public record UserProfileResponse(
-        [property: JsonConverter(typeof(LongAsStringConverter))] long Id,
+        [property: JsonConverter(typeof(LongAsStringConverter)) ] long Id,
         string Name,
         string? FirstName,
         string? SecondName,
@@ -40,8 +40,7 @@ namespace Musify.Application.Users
                 })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (user == null)
-                return Error.NotFound();
+            if (user == null) return Error.NotFound();
 
             var followersCount = await database.UserFollows
                 .AsNoTracking()

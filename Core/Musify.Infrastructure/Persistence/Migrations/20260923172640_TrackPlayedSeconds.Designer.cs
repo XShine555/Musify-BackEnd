@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260923172640_TrackPlayedSeconds")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260923172640_TrackPlayedSeconds") ]
     partial class TrackPlayedSeconds
     {
         /// <inheritdoc />

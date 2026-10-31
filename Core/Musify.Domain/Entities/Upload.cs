@@ -5,7 +5,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Domain.Entities
 {
-    [Table("Upload")]
+    [Table("Upload") ]
     public class Upload
     {
         [Key]

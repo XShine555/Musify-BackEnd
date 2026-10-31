@@ -16,8 +16,7 @@ namespace Musify.Application.Users
     {
         public async ValueTask<ErrorOr<Success>> Handle(FollowUserCommand request, CancellationToken cancellationToken)
         {
-            if (request.FollowerId == request.FollowedId)
-                return Error.Validation(description: "A user cannot follow themselves.");
+            if (request.FollowerId == request.FollowedId) return Error.Validation(description: "A user cannot follow themselves.");
 
             var followedExists = await database.Users
                 .AsNoTracking()
@@ -31,8 +30,7 @@ namespace Musify.Application.Users
             var alreadyFollowing = await database.UserFollows
                 .AsNoTracking()
                 .AnyAsync(f => f.FollowerId == request.FollowerId && f.FollowedId == request.FollowedId, cancellationToken);
-            if (alreadyFollowing)
-                return new Success();
+            if (alreadyFollowing) return new Success();
 
             await database.UserFollows.AddAsync(new UserFollow
             {

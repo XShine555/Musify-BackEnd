@@ -62,14 +62,12 @@ namespace Musify.Application.Tracks
             var pictureValidation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.PictureIntentId, request.UserId, cancellationToken);
-            if (pictureValidation.IsError)
-                return pictureValidation.Errors;
+            if (pictureValidation.IsError) return pictureValidation.Errors;
 
             var audioValidation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.AudioIntentId, request.UserId, cancellationToken);
-            if (audioValidation.IsError)
-                return audioValidation.Errors;
+            if (audioValidation.IsError) return audioValidation.Errors;
 
             var pictureIntent = pictureValidation.Value;
             var audioIntent = audioValidation.Value;

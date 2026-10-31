@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260716220047_DropTrackArtistColumn")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260716220047_DropTrackArtistColumn") ]
     partial class DropTrackArtistColumn
     {
 

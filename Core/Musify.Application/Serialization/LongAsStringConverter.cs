@@ -19,8 +19,7 @@ public sealed class NullableLongAsStringConverter : JsonConverter<long?>
 {
     public override long? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        if (reader.TokenType == JsonTokenType.Null)
-            return null;
+        if (reader.TokenType == JsonTokenType.Null) return null;
 
         return reader.TokenType == JsonTokenType.String
             ? string.IsNullOrEmpty(reader.GetString()) ? null : long.Parse(reader.GetString()!, CultureInfo.InvariantCulture)

@@ -6,7 +6,7 @@ using Musify.Domain.Abstractions;
 namespace Musify.Domain.Entities
 {
 #pragma warning disable CS8618
-    [Table("Mixes")]
+    [Table("Mixes") ]
     public class Mix : IAuditable
     {
         [Key]
@@ -16,10 +16,10 @@ namespace Musify.Domain.Entities
         public required long UserId { get; set; }
 
         [Required]
-        [MaxLength(100)]
+        [MaxLength(100) ]
         public required string Title { get; set; }
 
-        [MaxLength(256)]
+        [MaxLength(256) ]
         public string? Subtitle { get; set; }
 
         [Required]
@@ -31,7 +31,7 @@ namespace Musify.Domain.Entities
         [Required]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-        [ForeignKey(nameof(UserId))]
+        [ForeignKey(nameof(UserId)) ]
         public User User { get; set; }
 
         public ICollection<MixItem> Items { get; set; } = new List<MixItem>();

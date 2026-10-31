@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260531234306_AddUserProfilePictureUrl")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260531234306_AddUserProfilePictureUrl") ]
     partial class AddUserProfilePictureUrl
     {
 

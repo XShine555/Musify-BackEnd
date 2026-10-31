@@ -85,10 +85,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                     [compensateContext.Log.AlbumId],
                     cancellationToken: compensateContext.CancellationToken);
 
-                if (album == null)
-                {
-                    return compensateContext.Compensated();
-                }
+                if (album == null) return compensateContext.Compensated();
 
                 album.Pictures = new AlbumPictures
                 {

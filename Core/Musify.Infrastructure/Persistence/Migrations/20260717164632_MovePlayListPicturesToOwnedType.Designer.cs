@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260717164632_MovePlayListPicturesToOwnedType")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260717164632_MovePlayListPicturesToOwnedType") ]
     partial class MovePlayListPicturesToOwnedType
     {
 

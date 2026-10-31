@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260714114537_AddTrackDuration")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260714114537_AddTrackDuration") ]
     partial class AddTrackDuration
     {
 

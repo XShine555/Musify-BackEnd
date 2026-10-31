@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260705123932_AddTrackProcessingStateSaga")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260705123932_AddTrackProcessingStateSaga") ]
     partial class AddTrackProcessingStateSaga
     {
 

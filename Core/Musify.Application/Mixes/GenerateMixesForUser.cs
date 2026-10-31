@@ -89,20 +89,18 @@ namespace Musify.Application.Mixes
         }
 
         private List<Guid> Take(IEnumerable<Guid> trackIds) =>
-            [.. trackIds.Take(mixConfiguration.ItemsPerMix)];
+            [.. trackIds.Take(mixConfiguration.ItemsPerMix) ];
 
         private static List<Guid> Shuffle(IEnumerable<Guid> trackIds) =>
-            [.. trackIds.OrderBy(_ => Guid.NewGuid())];
+            [.. trackIds.OrderBy(_ => Guid.NewGuid()) ];
 
         private static List<Guid> Interleave(IReadOnlyList<Guid> first, IReadOnlyList<Guid> second)
         {
             var merged = new List<Guid>(first.Count + second.Count);
             for (var index = 0; index < Math.Max(first.Count, second.Count); index++)
             {
-                if (index < first.Count)
-                    merged.Add(first[index]);
-                if (index < second.Count)
-                    merged.Add(second[index]);
+                if (index < first.Count) merged.Add(first[index]);
+                if (index < second.Count) merged.Add(second[index]);
             }
 
             return merged;

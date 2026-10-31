@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260724170051_DurationAsDouble")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260724170051_DurationAsDouble") ]
     partial class DurationAsDouble
     {
 

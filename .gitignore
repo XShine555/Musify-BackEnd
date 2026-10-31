@@ -18,3 +18,7 @@ DesignSettings.json
 
 # Local planning archive
 /Docs/Plans/
+
+# Personal documentation and scripts
+/Docs/Personal/
+/Scripts/Personal/

@@ -13,8 +13,7 @@ namespace Musify.Infrastructure.Services
             try
             {
                 logger.LogDebug("Resizing picture to {Width}x{Height}", width, height);
-                if (pictureStream.CanSeek && pictureStream.Position > 0)
-                    pictureStream.Position = 0;
+                if (pictureStream.CanSeek && pictureStream.Position > 0) pictureStream.Position = 0;
 
                 using var picture = await Image.LoadAsync(pictureStream, cancellationToken);
                 picture.Mutate(options => options.Resize(new ResizeOptions

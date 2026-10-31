@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260717223358_MakePlayListPicturesNullable")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260717223358_MakePlayListPicturesNullable") ]
     partial class MakePlayListPicturesNullable
     {
 

@@ -11,18 +11,18 @@ public static class ConfigEndpoints
         var group = app.MapGroup("/config")
             .WithTags("Config");
 
-        group.MapGet("/playback", GetPlaybackPublicConfig)
-            .WithName("GetPlaybackPublicConfig")
-            .WithSummary("Get The Public Playback Configuration (Whether Anonymous Listening Is Allowed). Works Anonymously.")
-            .Produces<PlaybackPublicConfigResponse>();
+        group.MapGet("/playBack", GetPlayBackPublicConfig)
+            .WithName("GetPlayBackPublicConfig")
+            .WithSummary("Get The Public PlayBack Configuration (Whether Anonymous Listening Is Allowed). Works Anonymously.")
+            .Produces<PlayBackPublicConfigResponse>();
 
         return app;
     }
 
-    private static async Task<PlaybackPublicConfigResponse> GetPlaybackPublicConfig(
+    private static async Task<PlayBackPublicConfigResponse> GetPlayBackPublicConfig(
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        return await mediator.Send(new GetPlaybackPublicConfigQuery(), cancellationToken);
+        return await mediator.Send(new GetPlayBackPublicConfigQuery(), cancellationToken);
     }
 }

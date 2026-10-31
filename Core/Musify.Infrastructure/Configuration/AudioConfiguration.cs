@@ -27,10 +27,10 @@ namespace Musify.Infrastructure.Configuration
         [Required]
         public string AudioBitrate { get; set; } = "128k";
 
-        [Range(1, 8)]
+        [Range(1, 8) ]
         public int AudioChannels { get; set; } = 2;
 
-        [Range(8000, 192000)]
+        [Range(8000, 192000) ]
         public int AudioSampleRate { get; set; } = 48000;
 
         [Required]

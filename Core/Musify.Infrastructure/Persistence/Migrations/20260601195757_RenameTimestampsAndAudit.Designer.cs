@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260601195757_RenameTimestampsAndAudit")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260601195757_RenameTimestampsAndAudit") ]
     partial class RenameTimestampsAndAudit
     {
 

@@ -5,7 +5,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Domain.Entities
 {
-    [Table("UploadIntents")]
+    [Table("UploadIntents") ]
     public class UploadIntent
     {
         [Key]
@@ -14,16 +14,16 @@ namespace Musify.Domain.Entities
         [Required]
         public required long UserId { get; set; }
 
-        [Required, MaxLength(128)]
+        [Required, MaxLength(128) ]
         public required string Bucket { get; set; }
 
-        [Required, MaxLength(512)]
+        [Required, MaxLength(512) ]
         public required string Key { get; set; }
 
-        [Required, MaxLength(128)]
+        [Required, MaxLength(128) ]
         public required string ObjectName { get; set; }
 
-        [Required, MaxLength(128)]
+        [Required, MaxLength(128) ]
         public required string ContentType { get; set; }
 
         public long? ExpectedSizeBytes { get; set; }

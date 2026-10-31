@@ -19,12 +19,12 @@ public sealed class JwtBearerEventsHandler(
     private static readonly TimeSpan UserSyncCacheTtl = TimeSpan.FromMinutes(15);
 
     private sealed record UserInfoResponse(
-        [property: JsonPropertyName("name")] string? Name,
-        [property: JsonPropertyName("preferred_username")] string? PreferredUsername,
-        [property: JsonPropertyName("email")] string? Email,
-        [property: JsonPropertyName("given_name")] string? GivenName,
-        [property: JsonPropertyName("family_name")] string? FamilyName,
-        [property: JsonPropertyName("picture")] string? Picture);
+        [property: JsonPropertyName("name") ] string? Name,
+        [property: JsonPropertyName("preferred_username") ] string? PreferredUsername,
+        [property: JsonPropertyName("email") ] string? Email,
+        [property: JsonPropertyName("given_name") ] string? GivenName,
+        [property: JsonPropertyName("family_name") ] string? FamilyName,
+        [property: JsonPropertyName("picture") ] string? Picture);
 
     public override async Task TokenValidated(TokenValidatedContext tokenValidatedContext)
     {
@@ -38,8 +38,7 @@ public sealed class JwtBearerEventsHandler(
         }
 
         var cacheKey = $"user-synced:{userId}";
-        if (cache.TryGetValue(cacheKey, out _))
-            return;
+        if (cache.TryGetValue(cacheKey, out _)) return;
 
         var userInfo = await FetchUserInfoAsync(tokenValidatedContext, tokenValidatedContext.HttpContext.RequestAborted);
 
@@ -67,7 +66,7 @@ public sealed class JwtBearerEventsHandler(
                 new SyncUserCommand(userId, username, firstName, lastName, profilePictureUrl),
                 tokenValidatedContext.HttpContext.RequestAborted);
 
-            cache.Set(cacheKey, true, UserSyncCacheTtl);
+            cache.Set(cacheKey, value: true, UserSyncCacheTtl);
         }
         catch (Exception exception)
         {
@@ -79,12 +78,10 @@ public sealed class JwtBearerEventsHandler(
         TokenValidatedContext tokenValidatedContext, CancellationToken cancellationToken)
     {
         var authorizationHeader = tokenValidatedContext.HttpContext.Request.Headers.Authorization.ToString();
-        if (!authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-            return null;
+        if (!authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return null;
 
         var accessToken = authorizationHeader["Bearer ".Length..].Trim();
-        if (accessToken.Length == 0)
-            return null;
+        if (accessToken.Length == 0) return null;
 
         try
         {

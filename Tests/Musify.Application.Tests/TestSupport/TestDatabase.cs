@@ -128,6 +128,10 @@ namespace Musify.Application.Tests.TestSupport
                 .IsUnique();
         }
 
+        public DbSet<PlayBackSession> PlayBackSessions => Set<PlayBackSession>();
+
+        public DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts => Set<PlayBackCommandReceipt>();
+
         public DbSet<User> Users => Set<User>();
 
         public DbSet<PlayList> PlayLists => Set<PlayList>();

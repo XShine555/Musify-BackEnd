@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260717164812_RenameTrackDurationToDurationSeconds")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260717164812_RenameTrackDurationToDurationSeconds") ]
     partial class RenameTrackDurationToDurationSeconds
     {
 

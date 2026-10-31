@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Musify.Domain.Entities
 {
 #pragma warning disable CS8618
-    [Table("PlayListHasTrack")]
+    [Table("PlayListHasTrack") ]
     public class PlayListHasTrack
     {
         public Guid Id { get; set; } = Guid.NewGuid();

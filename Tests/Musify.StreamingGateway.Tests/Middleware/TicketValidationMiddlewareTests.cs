@@ -39,8 +39,7 @@ namespace Musify.StreamingGateway.Tests.Middleware
         private string IssueValidToken(string prefix = Prefix, long? maxBytes = null)
         {
             var claims = new Dictionary<string, object> { ["prefix"] = prefix };
-            if (maxBytes != null)
-                claims["maxBytes"] = maxBytes.Value.ToString();
+            if (maxBytes != null) claims["maxBytes"] = maxBytes.Value.ToString();
 
             return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
             {
@@ -130,8 +129,8 @@ namespace Musify.StreamingGateway.Tests.Middleware
         }
 
         [Theory]
-        [InlineData($"/media/{Prefix}/../../etc/passwd")]
-        [InlineData($"/media/{Prefix}/./audio.m4a")]
+        [InlineData($"/media/{Prefix}/../../etc/passwd") ]
+        [InlineData($"/media/{Prefix}/./audio.m4a") ]
         public async Task InvokeAsync_PathTraversalSegment_ReturnsBadRequest(string path)
         {
             var (middleware, wasNextCalled) = CreateMiddleware();

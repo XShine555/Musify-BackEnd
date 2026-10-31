@@ -5,6 +5,10 @@ namespace Musify.Application.Contracts
 {
     public interface IDatabase
     {
+        DbSet<PlayBackSession> PlayBackSessions { get; }
+
+        DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts { get; }
+
         DbSet<User> Users { get; }
 
         DbSet<PlayList> PlayLists { get; }

@@ -25,10 +25,7 @@ public sealed class TicketValidationMiddleware(
         }
 
         var token = context.Request.Query[options.QueryParameterName].ToString();
-        if (string.IsNullOrEmpty(token))
-        {
-            token = context.Request.Headers[options.HeaderName].ToString();
-        }
+        if (string.IsNullOrEmpty(token)) token = context.Request.Headers[options.HeaderName].ToString();
 
         var validation = await ticketValidator.ValidateTicketAsync(token);
 
@@ -81,13 +78,11 @@ public sealed class TicketValidationMiddleware(
             return true;
         }
 
-        if (!RangeHeaderValue.TryParse(rangeHeader.ToString(), out var range) || range.Ranges.Count != 1)
-            return true;
+        if (!RangeHeaderValue.TryParse(rangeHeader.ToString(), out var range) || range.Ranges.Count != 1) return true;
 
         var requested = range.Ranges.Single();
         var start = requested.From ?? 0;
-        if (start >= maxBytes)
-            return false;
+        if (start >= maxBytes) return false;
 
         var end = requested.To is { } requestedEnd ? Math.Min(requestedEnd, maxBytes - 1) : maxBytes - 1;
         context.Request.Headers.Range = $"bytes={start}-{end}";

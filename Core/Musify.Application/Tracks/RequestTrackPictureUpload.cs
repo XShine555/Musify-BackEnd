@@ -69,8 +69,7 @@ namespace Musify.Application.Tracks
                     expectedSizeBytes,
                     1,
                     cancellationToken);
-                if (quotaCheck.IsError)
-                    return quotaCheck.Errors;
+                if (quotaCheck.IsError) return quotaCheck.Errors;
 
                 var intent = new UploadIntent
                 {

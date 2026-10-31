@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260724182659_AddExternalAlbumThumbnail")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260724182659_AddExternalAlbumThumbnail") ]
     partial class AddExternalAlbumThumbnail
     {
 

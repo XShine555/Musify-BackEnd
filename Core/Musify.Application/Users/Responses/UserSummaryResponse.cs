@@ -4,7 +4,7 @@ using Musify.Application.Serialization;
 namespace Musify.Application.Users.Responses
 {
     public record UserSummaryResponse(
-        [property: JsonConverter(typeof(LongAsStringConverter))] long Id,
+        [property: JsonConverter(typeof(LongAsStringConverter)) ] long Id,
         string Name,
         string? FirstName,
         string? SecondName,

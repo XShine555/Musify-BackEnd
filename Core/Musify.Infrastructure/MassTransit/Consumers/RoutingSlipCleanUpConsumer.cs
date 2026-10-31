@@ -1,4 +1,4 @@
-﻿using MassTransit;
+using MassTransit;
 using MassTransit.Courier.Contracts;
 using Microsoft.Extensions.Logging;
 
@@ -19,13 +19,11 @@ namespace Musify.Infrastructure.MassTransit.Consumers
 
         Task DeleteFolder(IDictionary<string, object> variables) 
         {
-            if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.TemporalDirectory, out var pathObject))
-                return Task.CompletedTask;
+            if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.TemporalDirectory, out var pathObject)) return Task.CompletedTask;
 
             var pathString = pathObject.ToString();
 
-            if (string.IsNullOrEmpty(pathString))
-                return Task.CompletedTask;
+            if (string.IsNullOrEmpty(pathString)) return Task.CompletedTask;
 
             try
             {

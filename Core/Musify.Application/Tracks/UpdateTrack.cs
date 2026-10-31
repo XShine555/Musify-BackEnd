@@ -52,8 +52,7 @@ namespace Musify.Application.Tracks
             }
 
             var tags = request.NewTags.Distinct().ToList();
-            if (tags.Count == 0)
-                return Error.Validation(description: "At least one tag is required.");
+            if (tags.Count == 0) return Error.Validation(description: "At least one tag is required.");
 
             var conflicts = GenreCompatibility.FindConflicts(tags);
             if (conflicts.Count > 0)
@@ -70,8 +69,7 @@ namespace Musify.Application.Tracks
                     request.NewPictureIntentId.Value,
                     request.UserId,
                     cancellationToken);
-                if (validation.IsError)
-                    return validation.Errors;
+                if (validation.IsError) return validation.Errors;
 
                 pictureIntent = validation.Value;
                 if (pictureIntent.Purpose != UploadIntentPurpose.TrackPicture)

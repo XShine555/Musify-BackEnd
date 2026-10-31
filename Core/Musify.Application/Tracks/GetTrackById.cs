@@ -21,8 +21,7 @@ namespace Musify.Application.Tracks
                 .Select(t => new { Track = t, ListensCount = t.ListeningHistories.Count(l => l.IsCounted) })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (entity == null)
-                return Error.NotFound();
+            if (entity == null) return Error.NotFound();
 
             return TrackApplicationResponse.FromEntity(entity.Track, entity.ListensCount);
         }

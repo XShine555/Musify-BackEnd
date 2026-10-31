@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260923203135_AddTrackIsExplicit")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260923203135_AddTrackIsExplicit") ]
     partial class AddTrackIsExplicit
     {
         /// <inheritdoc />

@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260720180629_WidenTrackTitle")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260720180629_WidenTrackTitle") ]
     partial class WidenTrackTitle
     {
 

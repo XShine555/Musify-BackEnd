@@ -2,12 +2,22 @@
 
 ## Principles
 
-- **Clean architecture / layers**: the domain and application layers don't depend on infrastructure; infrastructure implements their interfaces (`Application/Contracts`).
-- **CQRS**: every operation is a `Command` or `Query` with its own handler (Mediator). Handlers return `Ardalis.Result` (Ok/NotFound/Unauthorized/Conflict/Invalid…), which the API translates into HTTP status codes.
+- **Clean architecture / layers**: Domain and Application do not depend on Infrastructure; Infrastructure implements their interfaces (`Application/Contracts`), and Hosts compose the layers. Keep web concerns (ASP.NET Core, HTTP context, routes, controllers, and HTTP-specific models) in the appropriate Host. A justified exception in Domain, Application, or Infrastructure must have its architectural reason and boundary documented.
+- **CQRS**: CQRS is required for backend use cases. Represent application operations as commands or queries handled through the established Mediator pattern and returning `ErrorOr<T>`; the API translates results into HTTP status codes. Supporting application services encapsulate behavior shared by a feature's entry points.
 - **Heavy bytes never touch the API**: uploads use presigned URLs (client → S3) and playback goes through a dedicated reverse proxy (gateway → S3). The API only moves metadata and issues permissions.
 - **Async processing**: creating a track doesn't transcode it on the spot. It publishes an event, and a worker does the heavy lifting, with compensation (MassTransit sagas/routing slips).
 
 ## Components
+
+### Application feature layout
+
+Organize Application code around business features, following `Tracks` and `PlayLists`. Command/query use-case files stay at the feature root with their handler when appropriate. Group contracts returned to clients under `Responses`. Features that need supporting state and context types use `Models`; supporting resolution, orchestration and queue behavior belongs in feature-local `Services`.
+
+`PlayBack` uses these three folders because each has an existing responsibility. Its root does not contain miscellaneous types or empty use-case scaffolding. Application-wide `Contracts` and `Services` remain reserved for cross-feature concerns. Namespaces follow the folder hierarchy, and each independently meaningful type keeps its own named file.
+
+See [PlayBackQueue.md](PlayBackQueue.md) for the concrete layout. HTTP routing and SSE framing remain in the API host; persisted entities remain in Domain and EF mappings/migrations remain in Infrastructure.
+
+### Runtime components
 
 | Component | Responsibility | Why it's separate |
 |---|---|---|
@@ -32,7 +42,7 @@ Track owners can edit a track's title and genres with `PUT /tracks/{trackId}`. T
 
 See [MediaProcessing.md](MediaProcessing.md) and [Storage.md](Storage.md) for details.
 
-### 2. Playback (streaming)
+### 2. PlayBack (streaming)
 1. The client requests `GET /tracks/{id}/stream` (authenticated). The API authorizes it and returns `{ manifestUrl, ticket }` (a URL to the `.m4a` plus an RS256 ticket scoped to that track's folder).
 2. The player opens the audio URL with `?t=<ticket>` appended (or an `X-Stream-Ticket` header) and downloads it via HTTP range requests.
 3. The **StreamingGateway** validates the ticket and forwards the request to the SeaweedFS filer. The bytes flow storage → client.

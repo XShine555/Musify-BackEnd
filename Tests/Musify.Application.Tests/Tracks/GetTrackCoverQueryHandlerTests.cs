@@ -11,10 +11,10 @@ namespace Musify.Application.Tests.Tracks
             new(Database, TestConfigurations.Storage("covers-bucket"), TestConfigurations.Track());
 
         [Theory]
-        [InlineData("small", "small.webp")]
-        [InlineData("medium", "medium.webp")]
-        [InlineData("large", "large.webp")]
-        [InlineData("unknown-size-falls-back-to-medium", "medium.webp")]
+        [InlineData("small", "small.webp") ]
+        [InlineData("medium", "medium.webp") ]
+        [InlineData("large", "large.webp") ]
+        [InlineData("unknown-size-falls-back-to-medium", "medium.webp") ]
         public async Task Handle_ProcessedTrack_ReturnsRequestedSize(string size, string expectedFileName)
         {
             var owner = TestEntities.User();

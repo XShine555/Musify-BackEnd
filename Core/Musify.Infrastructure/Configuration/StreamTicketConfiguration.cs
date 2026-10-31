@@ -15,7 +15,7 @@ namespace Musify.Infrastructure.Configuration
         [Required]
         public string Issuer { get; set; } = "musify-webapi";
 
-        [Range(60, 86400)]
+        [Range(60, 86400) ]
         public int TicketTtlSeconds { get; set; } = 3600;
     }
 }

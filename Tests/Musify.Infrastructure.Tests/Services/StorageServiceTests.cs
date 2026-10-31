@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Musify.Infrastructure.Tests.Services
 {
-    [Collection(InfrastructureCollection.Name)]
+    [Collection(InfrastructureCollection.Name) ]
     public sealed class StorageServiceTests(InfrastructureTestFixture fixture) : IAsyncLifetime
     {
         private Database database = null!;

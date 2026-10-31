@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260713234847_AddListeningHistory")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260713234847_AddListeningHistory") ]
     partial class AddListeningHistory
     {
 

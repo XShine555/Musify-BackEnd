@@ -12,8 +12,7 @@ namespace Musify.Infrastructure.MassTransit.Consumers
         {
             var variables = context.Message.Variables;
 
-            if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.ProcessKind, out var kindObject))
-                return;
+            if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.ProcessKind, out var kindObject)) return;
 
             if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.SubjectId, out var subjectObject)
                 || !Guid.TryParse(subjectObject?.ToString(), out var subjectId))

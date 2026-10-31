@@ -173,8 +173,7 @@ public static class AlbumEndpoints
         string size = "medium")
     {
         var result = await mediator.Send(new GetAlbumCoverQuery(id, size), cancellationToken);
-        if (result.IsError)
-            return Results.NotFound();
+        if (result.IsError) return Results.NotFound();
 
         var location = result.Value;
         var stream = await storageService.GetFileAsync(location.Bucket, location.Key, cancellationToken);

@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260914151900_AddUserFollows")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260914151900_AddUserFollows") ]
     partial class AddUserFollows
     {
 

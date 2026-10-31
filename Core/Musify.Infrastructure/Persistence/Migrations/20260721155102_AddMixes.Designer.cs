@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260721155102_AddMixes")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260721155102_AddMixes") ]
     partial class AddMixes
     {
 

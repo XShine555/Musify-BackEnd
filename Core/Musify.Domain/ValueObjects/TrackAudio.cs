@@ -17,7 +17,7 @@ namespace Musify.Domain.ValueObjects
 
         public DateTime? LastRetryAt { get; set; }
 
-        [MemberNotNullWhen(true, nameof(FolderName))]
+        [MemberNotNullWhen(true, nameof(FolderName)) ]
         public bool IsProcessed => TranscodeStatus == ProcessingStatus.Completed;
 
         public bool IsFailed => TranscodeStatus == ProcessingStatus.Failed;

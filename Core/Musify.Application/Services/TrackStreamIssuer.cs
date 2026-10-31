@@ -10,7 +10,7 @@ public sealed class TrackStreamIssuer(
     IStreamTicketService ticketService,
     TrackConfiguration trackConfiguration,
     StreamGatewayConfiguration streamGatewayConfiguration,
-    PlaybackConfiguration playbackConfiguration)
+    PlayBackConfiguration playbackConfiguration)
 {
     public async Task<TrackStreamResponse> IssueAsync(
         Guid trackId,
@@ -46,10 +46,9 @@ public sealed class TrackStreamIssuer(
         return new TrackStreamResponse(manifestUrl, ticket.Token, ticket.ExpiresInSeconds, listenId);
     }
 
-    private long? AnonymousFragmentBytes(long? userId)
+    long? AnonymousFragmentBytes(long? userId)
     {
-        if (userId != null || playbackConfiguration.AnonymousFragmentSeconds <= 0)
-            return null;
+        if (userId !=null || playbackConfiguration.AnonymousFragmentSeconds <= 0) return null;
 
         return (long)playbackConfiguration.AnonymousFragmentSeconds * playbackConfiguration.EstimatedAudioBytesPerSecond;
     }

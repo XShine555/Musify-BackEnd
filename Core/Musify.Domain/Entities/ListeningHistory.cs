@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Musify.Domain.Entities
 {
 #pragma warning disable CS8618
-    [Table("ListeningHistory")]
+    [Table("ListeningHistory") ]
     public class ListeningHistory
     {
         [Key]
@@ -25,7 +25,7 @@ namespace Musify.Domain.Entities
 
         public bool IsCounted { get; set; }
 
-        [ForeignKey(nameof(UserId) )]
+        [ForeignKey(nameof(UserId) ) ]
         public User User { get; set; }
 
         [ForeignKey(nameof(TrackId)) ]

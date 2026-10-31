@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260721162102_DropMixGeneratedOn")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260721162102_DropMixGeneratedOn") ]
     partial class DropMixGeneratedOn
     {
 

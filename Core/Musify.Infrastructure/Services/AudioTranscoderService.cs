@@ -13,7 +13,7 @@ namespace Musify.Infrastructure.Services
     {
         record FfmpegExecutionResult(int ExitCode, string StandardOutput, string StandardError);
 
-        [GeneratedRegex(@"Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)", RegexOptions.IgnoreCase)]
+        [GeneratedRegex(@"Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)", RegexOptions.IgnoreCase) ]
         private static partial Regex DurationRegex();
 
         public async Task<AudioTranscodeResult> TranscodeToAudioFileAsync(Stream audioStream, string destinationPath, CancellationToken cancellationToken)
@@ -65,8 +65,7 @@ namespace Musify.Infrastructure.Services
                 cancellationToken);
 
             var match = DurationRegex().Match(executionResult.StandardError);
-            if (!match.Success)
-                throw new InvalidOperationException($"Could not determine audio duration for {filePath}.");
+            if (!match.Success) throw new InvalidOperationException($"Could not determine audio duration for {filePath}.");
 
             var hours = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
             var minutes = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
@@ -131,8 +130,7 @@ namespace Musify.Infrastructure.Services
             var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
             var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
 
-            if (inputStream.CanSeek)
-                inputStream.Position = 0;
+            if (inputStream.CanSeek) inputStream.Position = 0;
 
             await inputStream.CopyToAsync(process.StandardInput.BaseStream, cancellationToken);
             process.StandardInput.Close();
@@ -209,8 +207,7 @@ namespace Musify.Infrastructure.Services
         {
             try
             {
-                if (!process.HasExited)
-                    process.Kill();
+                if (!process.HasExited) process.Kill();
             }
             catch (Exception exception)
             {

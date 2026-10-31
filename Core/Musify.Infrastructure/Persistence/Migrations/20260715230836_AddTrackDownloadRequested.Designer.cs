@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database))]
-    [Migration("20260715230836_AddTrackDownloadRequested")]
+    [DbContext(typeof(Database)) ]
+    [Migration("20260715230836_AddTrackDownloadRequested") ]
     partial class AddTrackDownloadRequested
     {
 

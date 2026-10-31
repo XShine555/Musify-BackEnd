@@ -36,8 +36,7 @@ namespace Musify.StreamingGateway.Tests.Authentication
             DateTime? expires = null, DateTime? notBefore = null, long? maxBytes = null)
         {
             var claims = new Dictionary<string, object> { ["prefix"] = prefix };
-            if (maxBytes != null)
-                claims["maxBytes"] = maxBytes.Value.ToString();
+            if (maxBytes != null) claims["maxBytes"] = maxBytes.Value.ToString();
 
             var descriptor = new SecurityTokenDescriptor
             {
@@ -75,9 +74,9 @@ namespace Musify.StreamingGateway.Tests.Authentication
         }
 
         [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("   ")]
+        [InlineData(null) ]
+        [InlineData("") ]
+        [InlineData("   ") ]
         public async Task ValidateTicketAsync_BlankToken_ReturnsInvalid(string? token)
         {
             var result = await CreateValidator().ValidateTicketAsync(token);
