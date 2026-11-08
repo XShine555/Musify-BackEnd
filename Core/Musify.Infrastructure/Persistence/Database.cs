@@ -167,9 +167,43 @@ namespace Musify.Infrastructure.Persistence
             albumProcessing.HasKey(state => state.CorrelationId);
             albumProcessing.Property(state => state.CorrelationId).ValueGeneratedNever();
             albumProcessing.Property(state => state.CurrentState).HasMaxLength(64);
+
+            modelBuilder.Entity<PlayBackSession>()
+                .HasKey(session => session.UserId);
+            modelBuilder.Entity<PlayBackSession>()
+                .Property(session => session.Version)
+                .IsConcurrencyToken();
+            modelBuilder.Entity<PlayBackSession>()
+                .Property(session => session.ContextType)
+                .HasConversion<int>();
+            modelBuilder.Entity<PlayBackSession>()
+                .Property(session => session.ContextLibrarySort)
+                .HasConversion<int>();
+
+            modelBuilder.Entity<PlayBackQueueEntry>()
+                .HasKey(entry => entry.Id);
+            modelBuilder.Entity<PlayBackQueueEntry>()
+                .HasIndex(entry => new { entry.UserId, entry.Position });
+            modelBuilder.Entity<PlayBackQueueEntry>()
+                .HasOne<PlayBackSession>()
+                .WithMany()
+                .HasForeignKey(entry => entry.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlayBackContextSelectionTrack>()
+                .HasKey(entry => new { entry.UserId, entry.Position });
+            modelBuilder.Entity<PlayBackContextSelectionTrack>()
+                .HasOne<PlayBackSession>()
+                .WithMany()
+                .HasForeignKey(entry => entry.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
 
         public DbSet<PlayBackSession> PlayBackSessions => Set<PlayBackSession>();
+
+        public DbSet<PlayBackQueueEntry> PlayBackQueueEntries => Set<PlayBackQueueEntry>();
+
+        public DbSet<PlayBackContextSelectionTrack> PlayBackContextSelectionTracks => Set<PlayBackContextSelectionTrack>();
 
         public DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts => Set<PlayBackCommandReceipt>();
 

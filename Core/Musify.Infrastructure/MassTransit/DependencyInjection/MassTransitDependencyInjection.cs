@@ -10,7 +10,10 @@ namespace Musify.Infrastructure.MassTransit
 {
     public static partial class MassTransitDependencyInjection
     {
-        public static IServiceCollection AddMassTransitClient(this IServiceCollection serviceDescriptors, IConfiguration configuration)
+        public static IServiceCollection AddMassTransitClient(
+            this IServiceCollection serviceDescriptors,
+            IConfiguration configuration,
+            Action<IBusRegistrationConfigurator>? configureConsumers = null)
         {
             RegisterValidatedOptions<MassTransitConfiguration>(
                 serviceDescriptors,
@@ -20,6 +23,12 @@ namespace Musify.Infrastructure.MassTransit
             serviceDescriptors.AddScoped<IEventBus, MassTransitEventBus>();
             serviceDescriptors.AddMassTransit(options =>
             {
+                options.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(
+                    $"api-{Environment.MachineName}-",
+                    includeNamespace: false));
+
+                configureConsumers?.Invoke(options);
+
                 options.AddEntityFrameworkOutbox<Database>(outbox =>
                 {
                     outbox.UsePostgres();
@@ -30,9 +39,13 @@ namespace Musify.Infrastructure.MassTransit
                 } );
 
                 options.UsingRabbitMq((busRegistrationContext, busFactoryConfigurator) =>
+                {
                     ConfigureRabbitMqHost(
                         busFactoryConfigurator,
-                        busRegistrationContext.GetRequiredService<MassTransitConfiguration>()));
+                        busRegistrationContext.GetRequiredService<MassTransitConfiguration>());
+
+                    busFactoryConfigurator.ConfigureEndpoints(busRegistrationContext);
+                });
             } );
 
             return serviceDescriptors;

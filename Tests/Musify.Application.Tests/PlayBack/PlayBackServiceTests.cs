@@ -1,5 +1,6 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Musify.Application.Contracts;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
@@ -11,13 +12,17 @@ using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities;
 using Musify.Domain.ValueObjects;
 using Xunit;
+using NSubstitute;
 
 namespace Musify.Application.Tests.PlayBack
 {
     public sealed class PlayBackServiceTests : HandlerTestBase
     {
         readonly Guid deviceId = Guid.NewGuid();
-        PlayBackService Service => new(Database, new PlayBackContextResolver(Database));
+        PlayBackService Service => new(
+            Database,
+            new PlayBackContextResolver(Database),
+            Substitute.For<IEventBus>());
         CancellationToken Token => TestContext.Current.CancellationToken;
 
         PlayBackCommand Command(PlayBackOperation operation, long version = 0) =>
@@ -33,27 +38,6 @@ namespace Musify.Application.Tests.PlayBack
             var second = TestEntities.Track(owner, "Second");
             await SeedAsync(owner, first, second);
             return (first, second);
-        }
-
-        [Fact]
-        public async Task Restore_LegacyQueueRepeat_NormalizesToOff()
-        {
-            var (first, _) = await SeedTracksAsync();
-            var started = await Service.ExecuteAsync(
-                1,
-                Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart())),
-                Token);
-
-            Assert.False(started.IsError);
-
-            var session = await Database.PlayBackSessions.SingleAsync(Token);
-            session.State = session.State.Replace("\"repeat\":\"Off\"", "\"repeat\":\"Queue\"");
-            await Database.SaveChangesAsync(Token);
-
-            var restored = await Service.GetAsync(1, Token);
-
-            Assert.Equal(RepeatMode.Off, restored.State.Repeat);
-            Assert.Equal(started.Value.State.CurrentEntryId, restored.State.CurrentEntryId);
         }
 
         [Fact]

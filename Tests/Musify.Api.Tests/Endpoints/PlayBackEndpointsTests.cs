@@ -46,7 +46,7 @@ namespace Musify.Api.Tests.Endpoints
         {
             using var client = fixture.CreateAnonymousClient();
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/PlayBack/Queue", Token)).StatusCode);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/PlayBack/Events", Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/PlayBack/Hub", Token)).StatusCode);
             var command = new PlayBackCommand(Guid.NewGuid(), 0, Guid.NewGuid(), new TakeOverPlayBackOperation());
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/PlayBack/Queue/Commands", command, Token)).StatusCode);
         }

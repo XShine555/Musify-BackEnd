@@ -79,6 +79,34 @@ namespace Musify.Application.Tests.TestSupport
                 .HasIndex(albumTrack => new { albumTrack.AlbumId, albumTrack.TrackId })
                 .IsUnique();
 
+            modelBuilder.Entity<PlayBackSession>()
+                .HasKey(session => session.UserId);
+
+            modelBuilder.Entity<PlayBackSession>()
+                .Property(session => session.Version)
+                .IsConcurrencyToken();
+
+            modelBuilder.Entity<PlayBackQueueEntry>()
+                .HasKey(entry => entry.Id);
+
+            modelBuilder.Entity<PlayBackQueueEntry>()
+                .HasIndex(entry => new { entry.UserId, entry.Position });
+
+            modelBuilder.Entity<PlayBackQueueEntry>()
+                .HasOne<PlayBackSession>()
+                .WithMany()
+                .HasForeignKey(entry => entry.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlayBackContextSelectionTrack>()
+                .HasKey(entry => new { entry.UserId, entry.Position });
+
+            modelBuilder.Entity<PlayBackContextSelectionTrack>()
+                .HasOne<PlayBackSession>()
+                .WithMany()
+                .HasForeignKey(entry => entry.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             modelBuilder.Entity<Mix>()
                 .HasIndex(mix => new { mix.UserId, mix.Position });
 
@@ -130,6 +158,10 @@ namespace Musify.Application.Tests.TestSupport
 
         public DbSet<PlayBackSession> PlayBackSessions => Set<PlayBackSession>();
 
+        public DbSet<PlayBackQueueEntry> PlayBackQueueEntries => Set<PlayBackQueueEntry>();
+
+        public DbSet<PlayBackContextSelectionTrack> PlayBackContextSelectionTracks => Set<PlayBackContextSelectionTrack>();
+
         public DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts => Set<PlayBackCommandReceipt>();
 
         public DbSet<User> Users => Set<User>();
@@ -164,7 +196,10 @@ namespace Musify.Application.Tests.TestSupport
 
         public async Task<IDatabaseTransaction> BeginTransactionAsync(System.Data.IsolationLevel isolationLevel, CancellationToken cancellationToken)
         {
-            var transaction = await Database.BeginTransactionAsync(isolationLevel, cancellationToken);
+            var sqliteIsolationLevel = isolationLevel == System.Data.IsolationLevel.RepeatableRead
+                ? System.Data.IsolationLevel.Serializable
+                : isolationLevel;
+            var transaction = await Database.BeginTransactionAsync(sqliteIsolationLevel, cancellationToken);
             return new SqliteDatabaseTransaction(transaction);
         }
 

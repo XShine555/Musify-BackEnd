@@ -7,6 +7,10 @@ namespace Musify.Application.Contracts
     {
         DbSet<PlayBackSession> PlayBackSessions { get; }
 
+        DbSet<PlayBackQueueEntry> PlayBackQueueEntries { get; }
+
+        DbSet<PlayBackContextSelectionTrack> PlayBackContextSelectionTracks { get; }
+
         DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts { get; }
 
         DbSet<User> Users { get; }

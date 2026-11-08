@@ -15,7 +15,7 @@ Organize Application code around business features, following `Tracks` and `Play
 
 `PlayBack` uses these three folders because each has an existing responsibility. Its root does not contain miscellaneous types or empty use-case scaffolding. Application-wide `Contracts` and `Services` remain reserved for cross-feature concerns. Namespaces follow the folder hierarchy, and each independently meaningful type keeps its own named file.
 
-See [PlayBackQueue.md](PlayBackQueue.md) for the concrete layout. HTTP routing and SSE framing remain in the API host; persisted entities remain in Domain and EF mappings/migrations remain in Infrastructure.
+See [PlayBackQueue.md](PlayBackQueue.md) for the concrete layout. HTTP routing and SignalR hub transport remain in the API host; persisted entities remain in Domain and EF mappings/migrations remain in Infrastructure.
 
 ### Runtime components
 

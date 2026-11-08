@@ -18,6 +18,19 @@ public sealed class JwtBearerEventsHandler(
 {
     private static readonly TimeSpan UserSyncCacheTtl = TimeSpan.FromMinutes(15);
 
+    public override Task MessageReceived(MessageReceivedContext context)
+    {
+        // SignalR transports the bearer token in the query string for WebSocket/SSE
+        // connections. Restrict query-string token handling to the playback hub.
+        if (context.Request.Path.StartsWithSegments("/PlayBack/Hub")
+            && context.Request.Query.TryGetValue("access_token", out var accessToken))
+        {
+            context.Token = accessToken;
+        }
+
+        return Task.CompletedTask;
+    }
+
     private sealed record UserInfoResponse(
         [property: JsonPropertyName("name") ] string? Name,
         [property: JsonPropertyName("preferred_username") ] string? PreferredUsername,

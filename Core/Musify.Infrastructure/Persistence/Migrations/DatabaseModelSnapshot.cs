@@ -372,12 +372,38 @@ namespace Musify.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Musify.Domain.Entities.PlayBackSession", b =>
                 {
+                    b.Property<Guid?>("ActiveDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CurrentEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ContextId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("ContextLibrarySort")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ContextType")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPlaying")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("PositionSeconds")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("Repeat")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Shuffle")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<long>("UserId")
                         .HasColumnType("bigint");
-
-                    b.Property<string>("State")
-                        .IsRequired()
-                        .HasColumnType("text");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -386,6 +412,56 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("PlayBackSessions");
+                });
+
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBackQueueEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsPriority")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("OriginalOrder")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SourceItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Position");
+
+                    b.ToTable("PlayBackQueueEntries");
+                });
+
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBackContextSelectionTrack", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "Position");
+
+                    b.ToTable("PlayBackContextSelectionTracks");
                 });
 
             modelBuilder.Entity("Musify.Domain.Entities.PlayList", b =>
@@ -973,6 +1049,24 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("Pictures");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBackQueueEntry", b =>
+                {
+                    b.HasOne("Musify.Domain.Entities.PlayBackSession", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBackContextSelectionTrack", b =>
+                {
+                    b.HasOne("Musify.Domain.Entities.PlayBackSession", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Musify.Domain.Entities.PlayListHasTrack", b =>

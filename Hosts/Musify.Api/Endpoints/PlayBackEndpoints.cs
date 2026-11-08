@@ -1,9 +1,10 @@
 using Musify.Api.Authentication;
 using Musify.Api.Extensions;
 using Musify.Api.PlayBack;
+using Mediator;
+using Musify.Application.PlayBack;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Responses;
-using Musify.Application.PlayBack.Services;
 
 namespace Musify.Api.Endpoints
 {
@@ -26,25 +27,26 @@ namespace Musify.Api.Endpoints
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status409Conflict);
 
-            group.MapGet("/Events", PlayBackEventStream.WriteAsync)
-                .WithName("GetPlayBackEvents")
-                .Produces(StatusCodes.Status200OK, contentType: "text/event-stream");
+            app.MapHub<PlayBackHub>("/PlayBack/Hub")
+                .RequireAuthorization();
 
             return app;
         }
 
         static async Task<IResult> GetQueue(
-            PlayBackService playbackService,
+            IMediator mediator,
             CurrentUser currentUser,
             CancellationToken cancellationToken)
         {
-            var snapshot = await playbackService.GetAsync(currentUser.RequiredId, cancellationToken);
+            var snapshot = await mediator.Send(
+                new GetPlayBackSnapshotQuery(currentUser.RequiredId),
+                cancellationToken);
 
             return Results.Ok(snapshot);
         }
 
         static async Task<IResult> ExecuteCommand(
-            PlayBackService playbackService,
+            IMediator mediator,
             CurrentUser currentUser,
             HttpRequest request,
             CancellationToken cancellationToken)
@@ -53,7 +55,9 @@ namespace Musify.Api.Endpoints
 
             if (command.IsError) return command.ToHttpResult();
 
-            var result = await playbackService.ExecuteAsync(currentUser.RequiredId, command.Value, cancellationToken);
+            var result = await mediator.Send(
+                new ExecutePlayBackCommand(currentUser.RequiredId, command.Value),
+                cancellationToken);
 
             return result.ToHttpResult();
         }
