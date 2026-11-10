@@ -3,8 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
-using Musify.Domain.ValueObjects;
 using Musify.Application.Contracts;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Infrastructure.Jobs
 {
@@ -26,7 +26,11 @@ namespace Musify.Infrastructure.Jobs
                 {
                     await RunAsync(stoppingToken);
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception exception)
                 {
                     logger.LogError(exception, "Error in UploadIntentExpirationJob");
                 }
@@ -34,40 +38,35 @@ namespace Musify.Infrastructure.Jobs
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
 
-        async Task RunAsync(CancellationToken cancellationToken)
+        internal async Task RunAsync(CancellationToken cancellationToken)
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var database = scope.ServiceProvider.GetRequiredService<IDatabase>();
-
             var now = DateTime.UtcNow;
 
-            var expiredIntents = await database.UploadIntents
-                .Where(i => i.Status == UploadIntentStatus.Issued && i.ExpiresAt < now)
-                .ToListAsync(cancellationToken);
+            var expiredCount = await database.UploadIntents
+                .Where(intent => intent.Status == UploadIntentStatus.Issued && intent.ExpiresAt < now)
+                .ExecuteUpdateAsync(updates => updates.SetProperty(intent => intent.Status, UploadIntentStatus.Expired),
+                    cancellationToken);
 
-            if (expiredIntents.Count > 0)
+            if (expiredCount > 0)
             {
-                foreach (var intent in expiredIntents)
-                    intent.Status = UploadIntentStatus.Expired;
-
-                await database.SaveChangesAsync(cancellationToken);
-                logger.LogInformation("Marked {Count} upload intents as Expired", expiredIntents.Count);
+                logger.LogInformation("Marked {Count} upload intents as Expired", expiredCount);
             }
 
-            if (uploadIntentConfiguration.ExpiredIntentsRetentionDays >= 0)
+            if (uploadIntentConfiguration.ExpiredIntentsRetentionDays < 0)
             {
-                var retentionCutoff = now.AddDays(-uploadIntentConfiguration.ExpiredIntentsRetentionDays);
+                return;
+            }
 
-                var oldExpiredIntents = await database.UploadIntents
-                    .Where(i => i.Status == UploadIntentStatus.Expired && i.ExpiresAt < retentionCutoff)
-                    .ToListAsync(cancellationToken);
+            var retentionCutoff = now.AddDays(-uploadIntentConfiguration.ExpiredIntentsRetentionDays);
+            var deletedCount = await database.UploadIntents
+                .Where(intent => intent.Status == UploadIntentStatus.Expired && intent.ExpiresAt < retentionCutoff)
+                .ExecuteDeleteAsync(cancellationToken);
 
-                if (oldExpiredIntents.Count > 0)
-                {
-                    database.UploadIntents.RemoveRange(oldExpiredIntents);
-                    await database.SaveChangesAsync(cancellationToken);
-                    logger.LogInformation("Deleted {Count} old Expired upload intents past retention window", oldExpiredIntents.Count);
-                }
+            if (deletedCount > 0)
+            {
+                logger.LogInformation("Deleted {Count} old Expired upload intents past retention window", deletedCount);
             }
         }
     }

@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
-using Musify.Application.PlayBack.Models.Contexts;
-using Musify.Application.PlayBack.Models.Operations;
-using Musify.Application.PlayBack.Models.Settings;
-using Musify.Application.PlayBack.Models.Starts;
+using Musify.Api.DataTransferObjects.PlayBack.Contexts;
+using Musify.Api.DataTransferObjects.PlayBack.Operations;
+using Musify.Api.DataTransferObjects.PlayBack.Settings;
+using Musify.Api.DataTransferObjects.PlayBack.Starts;
+using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Api.OpenApi
 {
@@ -16,8 +17,15 @@ namespace Musify.Api.OpenApi
         {
             var baseType = context.JsonTypeInfo.Type.BaseType;
 
-            if (baseType == typeof(PlayBackOperation) || baseType == typeof(PlayBackContext)
-                || baseType == typeof(PlayBackStart) || baseType == typeof(PlayBackSetting))
+            if (context.JsonTypeInfo.Type == typeof(PlayBackLibrarySort) && schema.Enum != null)
+            {
+                schema.Enum = schema.Enum
+                    .Where(value => value?.ToString() != nameof(PlayBackLibrarySort.None))
+                    .ToList();
+            }
+
+            if (baseType == typeof(PlayBackOperationRequest) || baseType == typeof(PlayBackContextDto)
+                || baseType == typeof(PlayBackStartRequest) || baseType == typeof(PlayBackSettingRequest))
             {
                 schema.Required ??= new HashSet<string>();
                 schema.Required.Add("type");

@@ -14,7 +14,10 @@ public static class ApplicationDependencyInjection
         services.AddScoped<UploadIntentValidator>();
         services.AddScoped<TrackStreamIssuer>();
         services.AddScoped<PlayBackService>();
+        services.AddScoped<PlayBackSnapshotReader>();
+        services.AddScoped<PlayBackStateStore>();
         services.AddScoped<PlayBackContextResolver>();
+        services.AddSingleton<PlayBackQueue>();
 
         services.AddValidatedOptions<ApplicationStorageConfiguration>(configuration, ApplicationStorageConfiguration.SectionName);
         services.AddValidatedOptions<PlayListConfiguration>(configuration, PlayListConfiguration.SectionName);

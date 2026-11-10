@@ -2,6 +2,7 @@ using Hangfire;
 using Musify.Application.Configuration;
 using Musify.Infrastructure.Jobs;
 using Musify.Infrastructure.MassTransit;
+using Musify.Infrastructure.Observability;
 using Musify.Infrastructure.Persistence;
 using Musify.Infrastructure.Services;
 
@@ -27,9 +28,11 @@ services.AddHttpClient();
 services.AddPictureService(configuration);
 services.AddDatabase(configuration);
 services.AddMassTransitConsumers(configuration);
+services.AddObservability(configuration);
 services.AddUploadIntentJobs(configuration);
 services.AddMediator();
 services.AddDailyMixGenerationJob(configuration);
+services.AddScoped<PlayBackReceiptCleanupJob>();
 
 var host = builder.Build();
 
@@ -45,6 +48,11 @@ using (var scope = host.Services.CreateScope())
         "listening-history-cleanup",
         job => job.RunAsync(CancellationToken.None),
         Cron.Daily(3),
+        new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+    recurringJobManager.AddOrUpdate<PlayBackReceiptCleanupJob>(
+        "playback-receipt-cleanup",
+        job => job.RunAsync(CancellationToken.None),
+        Cron.Daily(4),
         new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
 }
 

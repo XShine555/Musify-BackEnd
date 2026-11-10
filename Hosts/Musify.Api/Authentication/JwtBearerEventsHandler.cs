@@ -51,7 +51,8 @@ public sealed class JwtBearerEventsHandler(
         }
 
         var cacheKey = $"user-synced:{userId}";
-        if (cache.TryGetValue(cacheKey, out _)) return;
+        if (cache.TryGetValue(cacheKey, out _))
+            return;
 
         var userInfo = await FetchUserInfoAsync(tokenValidatedContext, tokenValidatedContext.HttpContext.RequestAborted);
 
@@ -91,10 +92,12 @@ public sealed class JwtBearerEventsHandler(
         TokenValidatedContext tokenValidatedContext, CancellationToken cancellationToken)
     {
         var authorizationHeader = tokenValidatedContext.HttpContext.Request.Headers.Authorization.ToString();
-        if (!authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            return null;
 
         var accessToken = authorizationHeader["Bearer ".Length..].Trim();
-        if (accessToken.Length == 0) return null;
+        if (accessToken.Length == 0)
+            return null;
 
         try
         {

@@ -1,11 +1,14 @@
 using Mediator;
+using Musify.Api.Authentication;
+using Musify.Api.DataTransferObjects.Likes;
+using Musify.Api.DataTransferObjects.Shared;
+using Musify.Api.DataTransferObjects.Tracks;
+using Musify.Api.Extensions;
+using Musify.Api.Filters;
+using Musify.Api.Mappers;
 using Musify.Application.Likes;
 using Musify.Application.Shared;
 using Musify.Application.Tracks.Responses;
-using Musify.Api.Authentication;
-using Musify.Api.DataTransferObjects.Likes;
-using Musify.Api.Extensions;
-using Musify.Api.Filters;
 
 namespace Musify.Api.Endpoints;
 
@@ -20,7 +23,7 @@ public static class LikeEndpoints
         group.MapGet("/", GetLikedTracks)
             .WithName("GetLikedTracks")
             .WithSummary("Get The Current User'S Liked Tracks.")
-            .Produces<PaginatedResponse<TrackApplicationResponse>>()
+            .Produces<PageResponse<TrackResponse>>()
             .Produces(StatusCodes.Status401Unauthorized);
 
         group.MapPost("/toggle", ToggleTrackLike)
@@ -41,7 +44,7 @@ public static class LikeEndpoints
         int pageSize = 10)
     {
         var result = await mediator.Send(new GetLikedTracksQuery(currentUser.RequiredId, pageNumber, pageSize), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(TrackResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> ToggleTrackLike(

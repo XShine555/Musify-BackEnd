@@ -10,14 +10,6 @@ namespace Musify.Infrastructure.MassTransit
             internal const string ProcessKind = "Workflow.ProcessKind";
         }
 
-        internal static class ProcessKinds
-        {
-            internal const string TrackPicture = "TrackPicture";
-            internal const string TrackAudio = "TrackAudio";
-            internal const string PlayListPicture = "PlayListPicture";
-            internal const string AlbumPicture = "AlbumPicture";
-        }
-
         internal static class Audio
         {
             internal const string SourceFilePath = "Audio.SourceFilePath";

@@ -7,7 +7,9 @@ using Musify.Application.Shared;
 using Musify.Application.Events;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Services;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Application.Contracts;
 
@@ -44,7 +46,8 @@ namespace Musify.Application.Albums
 
             var pictureIntent = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration, request.PictureIntentId, request.UserId, cancellationToken);
-            if (pictureIntent.IsError) return pictureIntent.Errors;
+            if (pictureIntent.IsError)
+                return pictureIntent.Errors;
 
             var intent = pictureIntent.Value;
             var title = request.Title.Trim();
@@ -69,13 +72,14 @@ namespace Musify.Application.Albums
 
             var finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, intent.ObjectName);
             var publishResult = await PublishCreateAlbumEventAsync(album.Id, intent, finalPictureKey, cancellationToken);
-            if (publishResult.IsError) return publishResult.Errors;
+            if (publishResult.IsError)
+                return publishResult.Errors;
 
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to save album for user {UserId}", request.UserId);
                 return Error.Failure(description: $"Failed to create album for user {request.UserId}");
@@ -86,7 +90,7 @@ namespace Musify.Application.Albums
             return AlbumApplicationResponse.FromEntity(album, trackCount: 0);
         }
 
-        private async Task<ErrorOr<Success>> PublishCreateAlbumEventAsync(
+        async Task<ErrorOr<Success>> PublishCreateAlbumEventAsync(
             Guid albumId,
             UploadIntent pictureIntent,
             string finalPictureKey,
@@ -116,7 +120,7 @@ namespace Musify.Application.Albums
                     cancellationToken);
                 return new Success();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish create album event for album {AlbumId}", albumId);
                 return Error.Failure(description: $"Failed to publish create album event for album {albumId}");

@@ -1,13 +1,13 @@
-using Microsoft.Extensions.Logging;
-using Musify.Application.Contracts;
-using Musify.Infrastructure.Configuration;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
+using Musify.Application.Contracts;
+using Musify.Infrastructure.Configuration;
 
 namespace Musify.Infrastructure.Services
 {
-    public partial class AudioService(ILogger<AudioService> logger,
+    public partial class AudioTranscoderService(ILogger<AudioTranscoderService> logger,
         AudioConfiguration audioConfiguration)
         : IAudioTranscoderService
     {
@@ -18,42 +18,29 @@ namespace Musify.Infrastructure.Services
 
         public async Task<AudioTranscodeResult> TranscodeToAudioFileAsync(Stream audioStream, string destinationPath, CancellationToken cancellationToken)
         {
-            try
+            Directory.CreateDirectory(destinationPath);
+
+            logger.LogInformation("Starting audio transcoding for {DestinationPath}", destinationPath);
+
+            var executionResult = await ExecuteFfmpegAsync(
+                BuildAudioFileArguments(destinationPath, audioConfiguration.Ffmpeg),
+                destinationPath,
+                "TranscodeToAudioFile",
+                cancellationToken,
+                inputStream: audioStream);
+
+            if (executionResult.ExitCode != 0)
             {
-                Directory.CreateDirectory(destinationPath);
-
-                logger.LogInformation("Starting audio transcoding for {DestinationPath}", destinationPath);
-
-                var executionResult = await ExecuteFfmpegWithInputAsync(
-                    BuildAudioFileArguments(destinationPath, audioConfiguration.Ffmpeg),
-                    destinationPath,
-                    audioStream,
-                    "TranscodeToAudioFile",
-                    cancellationToken);
-
-                if (executionResult.ExitCode != 0)
-                {
-                    logger.LogError("Audio transcoding failed with exit code {ExitCode}. Output: {StandardOutput}, Error: {StandardError}",
-                        executionResult.ExitCode, executionResult.StandardOutput, executionResult.StandardError);
-                    return new AudioTranscodeResult(executionResult.ExitCode, TimeSpan.Zero);
-                }
-
-                logger.LogInformation("Audio transcoding completed for {DestinationPath}", destinationPath);
-
-                var outputPath = Path.Combine(destinationPath, audioConfiguration.Ffmpeg.OutputFileName);
-                var duration = await GetAudioDurationAsync(outputPath, cancellationToken);
-                return new AudioTranscodeResult(executionResult.ExitCode, duration);
+                logger.LogError("Audio transcoding failed with exit code {ExitCode}. Output: {StandardOutput}, Error: {StandardError}",
+                    executionResult.ExitCode, executionResult.StandardOutput, executionResult.StandardError);
+                return new AudioTranscodeResult(executionResult.ExitCode, TimeSpan.Zero);
             }
-            catch (TimeoutException timeoutException)
-            {
-                logger.LogError(timeoutException, "Audio transcoding timed out after {Timeout} for {DestinationPath}", audioConfiguration.TranscodingTimeout, destinationPath);
-                throw;
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to transcode audio for {DestinationPath}", destinationPath);
-                throw;
-            }
+
+            logger.LogInformation("Audio transcoding completed for {DestinationPath}", destinationPath);
+
+            var outputPath = Path.Combine(destinationPath, audioConfiguration.Ffmpeg.OutputFileName);
+            var duration = await GetAudioDurationAsync(outputPath, cancellationToken);
+            return new AudioTranscodeResult(executionResult.ExitCode, duration);
         }
 
         async Task<TimeSpan> GetAudioDurationAsync(string filePath, CancellationToken cancellationToken)
@@ -65,7 +52,8 @@ namespace Musify.Infrastructure.Services
                 cancellationToken);
 
             var match = DurationRegex().Match(executionResult.StandardError);
-            if (!match.Success) throw new InvalidOperationException($"Could not determine audio duration for {filePath}.");
+            if (!match.Success)
+                throw new InvalidOperationException($"Could not determine audio duration for {filePath}.");
 
             var hours = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
             var minutes = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
@@ -108,51 +96,80 @@ namespace Musify.Infrastructure.Services
             {
                 logger.LogError(timeoutException, "Audio validation timed out for {FilePath}", filePath);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to validate audio file {FilePath}", filePath);
             }
             return false;
         }
 
-        async Task<FfmpegExecutionResult> ExecuteFfmpegWithInputAsync(
-            string arguments,
-            string workingDirectory,
-            Stream inputStream,
-            string operationName,
-            CancellationToken cancellationToken)
-        {
-            using var process = BuildProcess(arguments, workingDirectory, redirectStandardInput: true);
-            process.Start();
-
-            logger.LogDebug("[{Operation}] ffmpeg started (PID: {ProcessId} ) in {WorkingDirectory}", operationName, process.Id, workingDirectory);
-
-            var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-
-            if (inputStream.CanSeek) inputStream.Position = 0;
-
-            await inputStream.CopyToAsync(process.StandardInput.BaseStream, cancellationToken);
-            process.StandardInput.Close();
-
-            return await WaitForProcessResultAsync(process, outputTask, errorTask, operationName, cancellationToken);
-        }
-
         async Task<FfmpegExecutionResult> ExecuteFfmpegAsync(
             string arguments,
             string workingDirectory,
             string operationName,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            Stream? inputStream = null)
         {
-            using var process = BuildProcess(arguments, workingDirectory, redirectStandardInput: false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            using var executionCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            executionCancellation.CancelAfter(audioConfiguration.TranscodingTimeout);
+            var executionToken = executionCancellation.Token;
+
+            using var process = BuildProcess(arguments, workingDirectory, redirectStandardInput: inputStream != null);
             process.Start();
 
-            logger.LogDebug("[{Operation}] ffmpeg started (PID: {ProcessId} ) in {WorkingDirectory}", operationName, process.Id, workingDirectory);
+            logger.LogDebug("[{Operation}] ffmpeg started (PID: {ProcessId})", operationName, process.Id);
 
-            var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            var errorTask = process.StandardError.ReadToEndAsync();
 
-            return await WaitForProcessResultAsync(process, outputTask, errorTask, operationName, cancellationToken);
+            try
+            {
+                if (inputStream != null)
+                {
+                    if (inputStream.CanSeek)
+                    {
+                        inputStream.Position = 0;
+                    }
+
+                    await inputStream.CopyToAsync(process.StandardInput.BaseStream, executionToken);
+                    process.StandardInput.Close();
+                }
+
+                await process.WaitForExitAsync(executionToken);
+
+                return new FfmpegExecutionResult(process.ExitCode, await outputTask, await errorTask);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested
+                && executionCancellation.IsCancellationRequested)
+            {
+                throw new TimeoutException($"ffmpeg execution exceeded timeout {audioConfiguration.TranscodingTimeout}.");
+            }
+            finally
+            {
+                if (!process.HasExited)
+                {
+                    try
+                    {
+                        process.Kill(entireProcessTree: true);
+                        await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                    }
+                    catch (Exception exception)
+                    {
+                        logger.LogWarning(exception, "Failed to stop ffmpeg process {ProcessId}", process.Id);
+                    }
+                }
+
+                try
+                {
+                    await Task.WhenAll(outputTask, errorTask).WaitAsync(TimeSpan.FromSeconds(5));
+                }
+                catch (Exception exception)
+                {
+                    logger.LogWarning(exception, "Failed to drain ffmpeg output for process {ProcessId}", process.Id);
+                }
+            }
         }
 
         Process BuildProcess(string arguments, string workingDirectory, bool redirectStandardInput)
@@ -170,50 +187,6 @@ namespace Musify.Infrastructure.Services
                     CreateNoWindow = true,
                 }
             };
-
-        async Task<FfmpegExecutionResult> WaitForProcessResultAsync(
-            Process process,
-            Task<string> outputTask,
-            Task<string> errorTask,
-            string operationName,
-            CancellationToken cancellationToken)
-        {
-            using var linkedCancellationTokens = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            linkedCancellationTokens.CancelAfter(audioConfiguration.TranscodingTimeout);
-
-            try
-            {
-                await process.WaitForExitAsync(linkedCancellationTokens.Token);
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError("[{Operation}] ffmpeg timed out after {Timeout} (PID: {ProcessId} )",
-                    operationName, audioConfiguration.TranscodingTimeout, process.Id);
-
-                TryKillProcess(process);
-                throw new TimeoutException($"ffmpeg execution exceeded timeout {audioConfiguration.TranscodingTimeout}.");
-            }
-
-            var standardError = await errorTask;
-            var standardOutput = await outputTask;
-
-            logger.LogDebug("[{Operation}] ffmpeg finished (PID: {ProcessId} ). Exit code: {ExitCode}, Output: {OutputLength}B, Error: {ErrorLength}B",
-                operationName, process.Id, process.ExitCode, standardOutput.Length, standardError.Length);
-
-            return new FfmpegExecutionResult(process.ExitCode, standardOutput, standardError);
-        }
-
-        void TryKillProcess(Process process)
-        {
-            try
-            {
-                if (!process.HasExited) process.Kill();
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to kill ffmpeg process (PID: {ProcessId} )", process.Id);
-            }
-        }
 
         static string BuildAudioFileArguments(string outputDirectory, FfmpegConfiguration ffmpegConfiguration)
         {

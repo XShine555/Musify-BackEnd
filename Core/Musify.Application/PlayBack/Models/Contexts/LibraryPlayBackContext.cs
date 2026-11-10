@@ -1,11 +1,10 @@
-using System.Text.Json.Serialization;
-using Musify.Application.PlayBack.Models.Enums;
+using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Models.Contexts
 {
-    public sealed record LibraryPlayBackContext(LibrarySort Sort = LibrarySort.Title) : PlayBackContext
+    public sealed record LibraryPlayBackContext(
+        PlayBackLibrarySort Sort = PlayBackLibrarySort.Title) : PlayBackContext
     {
-        [JsonIgnore]
-        public override PlayBackContextType Type => PlayBackContextType.Library;
+        public override PlayBackContextKind Type => PlayBackContextKind.Library;
     }
 }

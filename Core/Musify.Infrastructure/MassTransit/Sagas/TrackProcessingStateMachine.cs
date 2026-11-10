@@ -1,5 +1,6 @@
 using MassTransit;
 using Musify.Application.Events;
+using Musify.Infrastructure.MassTransit.RoutingSlip.Builders;
 
 namespace Musify.Infrastructure.MassTransit.Sagas
 {
@@ -14,7 +15,7 @@ namespace Musify.Infrastructure.MassTransit.Sagas
         public Event<TrackPictureProcessingFailed> PictureFailed { get; private set; } = null!;
         public Event<TrackAudioProcessingFailed> AudioFailed { get; private set; } = null!;
 
-        public TrackProcessingStateMachine()
+        public TrackProcessingStateMachine(CreateTrackRoutingSlipBuilder routingSlipBuilder)
         {
             InstanceState(state => state.CurrentState);
 
@@ -34,9 +35,15 @@ namespace Musify.Infrastructure.MassTransit.Sagas
                         context.Saga.PictureKey = context.Message.PictureDestinationKey;
                         context.Saga.AudioKey = context.Message.AudioDestinationKey;
                     } )
+                    .ThenAsync(context =>
+                    {
+                        var routingSlip = routingSlipBuilder.Build(context.Message, context.CorrelationId).Build();
+                        return routingSlip.Execute(context, context, context.CancellationToken);
+                    })
                     .TransitionTo(Processing));
 
             During(Processing,
+                Ignore(ProcessingStarted),
                 When(PictureProcessed)
                     .Then(context =>
                     {
@@ -69,6 +76,7 @@ namespace Musify.Infrastructure.MassTransit.Sagas
                         context.Saga.AudioKey)));
 
             During(Failed,
+                Ignore(ProcessingStarted),
                 Ignore(PictureProcessed),
                 Ignore(AudioProcessed),
                 Ignore(PictureFailed),

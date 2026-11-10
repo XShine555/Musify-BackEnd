@@ -24,7 +24,8 @@ namespace Musify.Application.Tracks
                 .Select(t => new { t.Pictures.SmallName, t.Pictures.MediumName, t.Pictures.LargeName })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (track == null) return Error.NotFound();
+            if (track == null)
+                return Error.NotFound();
 
             var routes = trackConfiguration.Routes;
             var (name, key) = request.Size.ToLowerInvariant() switch
@@ -34,7 +35,8 @@ namespace Musify.Application.Tracks
                 _ => (track.MediumName, BuildKey(routes.BuildMediumPicturePath, track.MediumName))
             };
 
-            if (string.IsNullOrEmpty(name) || key == null) return Error.NotFound();
+            if (string.IsNullOrEmpty(name) || key == null)
+                return Error.NotFound();
 
             var contentType = name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
                 ? "image/webp"

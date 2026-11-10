@@ -14,11 +14,15 @@ user-facing conversation language rule is documented separately in
 ## Index
 
 - [Architecture.md](Architecture.md): overview, components, how they fit together, and the main flows.
+- [PlayBackFingerprints.md](PlayBackFingerprints.md): canonical command fingerprint format, retry identity, and fixed hash fixtures.
 - [Projects.md](Projects.md): what each project/solution is and what it's for.
 - [Authentication.md](Authentication.md): Zitadel (OIDC), JWT validation, user provisioning/sync.
 - [Storage.md](Storage.md): SeaweedFS (S3), key layout, presigned URLs, what's public vs. private.
 - [Streaming.md](Streaming.md): audio streaming (`.m4a` over HTTP range) with stream tickets (RS256) and the reverse proxy (StreamingGateway).
 - [MediaProcessing.md](MediaProcessing.md): the worker and its MassTransit workflows (audio transcoding, thumbnails).
+- [MessageQueueReview.md](MessageQueueReview.md): investigated queue architecture, complete findings, file inventory and completed refactoring plan.
+- [MessageQueueRefactoringReport.md](MessageQueueRefactoringReport.md): implemented changes, verification evidence, rollout requirements and remaining limitations.
+- [EnumValidationReview.md](EnumValidationReview.md): decisions and verification for removing redundant enum validation while retaining input-boundary checks.
 - [Development.md](Development.md): running everything locally, containers, ports, commands.
 - Deployment is owned by the independent Deploy repository. Use its README for Compose, release, and production operations.
 

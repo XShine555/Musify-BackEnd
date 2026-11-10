@@ -2,6 +2,7 @@ using ErrorOr;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using NSubstitute;
 using Xunit;
@@ -11,7 +12,7 @@ namespace Musify.Application.Tests.Services
     public sealed class UploadIntentValidatorTests : HandlerTestBase
     {
         private readonly IStorageService storageService = Substitute.For<IStorageService>();
-        private readonly Domain.Entities.User owner = TestEntities.User();
+        private readonly User owner = TestEntities.User();
 
         private UploadIntentValidator CreateValidator() => new(Database, storageService);
 

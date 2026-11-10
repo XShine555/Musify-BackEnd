@@ -1,12 +1,10 @@
 using MassTransit;
-using MassTransit.Courier.Contracts;
-using Musify.Application.Shared;
 using Musify.Application.Events;
+using Musify.Application.Shared;
 using Musify.Infrastructure.MassTransit.Activities.Files;
 using Musify.Infrastructure.MassTransit.Activities.PlayLists;
 using Musify.Infrastructure.MassTransit.Activities.UploadIntents;
 using Musify.Infrastructure.MassTransit.Arguments;
-using Musify.Infrastructure.MassTransit.Consumers;
 
 namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 {
@@ -47,12 +45,10 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
             ImageSize large,
             Guid? correlationId)
         {
-            var routingSlipBuilder = new RoutingSlipBuilder(NewId.NextGuid());
-            routingSlipBuilder.AddVariable(RoutingSlipVariableNames.Workflow.CorrelationId, correlationId ?? Guid.Empty);
-
-            routingSlipBuilder.AddSubscription(
-                EndpointHelper.BuildConsumerUri(RoutingSlipCleanUpConsumer.QueueName),
-                RoutingSlipEvents.Completed | RoutingSlipEvents.Faulted);
+            var routingSlipBuilder = RoutingSlipBuilderFactory.CreateProcessing(
+                playListId,
+                ProcessingWorkflowKind.PlayListPicture,
+                correlationId);
 
             routingSlipBuilder.AddActivity(
                 ActivityNames.CopyPictureToFinal,

@@ -4,9 +4,6 @@ using Microsoft.AspNetCore.Http;
 using Musify.Api.PlayBack;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Operations;
-using Musify.Application.PlayBack.Models.Enums;
-using Musify.Application.PlayBack.Models.Contexts;
-using Musify.Application.PlayBack.Models.Starts;
 using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
@@ -31,6 +28,33 @@ namespace Musify.Api.Tests.Endpoints
                 ["deviceId"] = Guid.NewGuid(),
                 ["operation"] = operation
             };
+        }
+
+        [Theory]
+        [InlineData("commandId", "\"00000000-0000-0000-0000-000000000000\"")]
+        [InlineData("deviceId", "\"00000000-0000-0000-0000-000000000000\"")]
+        [InlineData("expectedVersion", "-1")]
+        public async Task InvalidEnvelopeField_IsRejected(string field, string value)
+        {
+            var body = Envelope(new JsonObject { ["type"] = "Clear" });
+            body[field] = JsonNode.Parse(value);
+
+            Assert.True((await ReadAsync(body)).IsError);
+        }
+
+        [Theory]
+        [InlineData("""{"type":"Seek","expectedEntryId":"3f17b352-2fa8-4cf0-93f0-a10c7e2c3a84","positionSeconds":-1}""")]
+        [InlineData("""{"type":"Start","context":{"type":"Track","id":"00000000-0000-0000-0000-000000000000"},"start":{"type":"Beginning"}}""")]
+        [InlineData("""{"type":"Start","context":{"type":"Library","sort":"None"},"start":{"type":"Beginning"}}""")]
+        [InlineData("""{"type":"Insert","context":{"type":"Favorites"},"placement":"None"}""")]
+        [InlineData("""{"type":"Settings","changes":[null]}""")]
+        [InlineData("""{"type":"Settings","changes":[{"type":"Shuffle","shuffle":true},{"type":"Shuffle","shuffle":false}]}""")]
+        [InlineData("""{"type":"Settings","changes":[{"type":"Shuffle","shuffle":true},{"type":"Repeat","repeat":99}]}""")]
+        public async Task InvalidOperationFields_AreRejected(string operation)
+        {
+            var body = Envelope(Assert.IsType<JsonObject>(JsonNode.Parse(operation)));
+
+            Assert.True((await ReadAsync(body)).IsError);
         }
 
         [Fact]
@@ -72,44 +96,27 @@ namespace Musify.Api.Tests.Endpoints
             Assert.True(unknown.IsError);
         }
 
-        [Fact]
-        public async Task LegacyStart_IsTranslatedToSpecificContextAndStartSelection()
+        [Theory]
+        [InlineData("Clear")]
+        [InlineData("Start")]
+        [InlineData("Checkpoint")]
+        [InlineData("takeover")]
+        public async Task FlatCommandFormat_IsRejected(string type)
         {
-            var trackId = Guid.NewGuid();
             var body = Envelope(new JsonObject());
             body.Remove("operation");
-            body["type"] = "Start";
-            body["context"] = new JsonObject
-            {
-                ["type"] = "Track",
-                ["id"] = trackId,
-                ["trackIds"] = null,
-                ["sort"] = "Title"
-            };
-            body["trackId"] = trackId;
+            body["type"] = type;
 
-            var result = await ReadAsync(body);
-
-            Assert.False(result.IsError);
-            var start = (StartPlayBackOperation)result.Value.Operation;
-            Assert.Equal(trackId, ((TrackPlayBackContext)start.Context).Id);
-            Assert.Equal(trackId, ((TrackPlayBackStart)start.Start).TrackId);
+            Assert.True((await ReadAsync(body)).IsError);
         }
 
         [Fact]
-        public async Task LegacyPartialCheckpoint_MapsToExplicitPlayingOperation()
+        public async Task FlatFieldsAlongsideOperation_AreRejected()
         {
-            var body = Envelope(new JsonObject());
-            body.Remove("operation");
-            body["type"] = "Checkpoint";
-            body["expectedEntryId"] = Guid.NewGuid();
-            body["isPlaying"] = false;
+            var body = Envelope(new JsonObject { ["type"] = "Clear" });
+            body["type"] = "Clear";
 
-            var result = await ReadAsync(body);
-
-            Assert.False(result.IsError);
-            Assert.Equal(PlayBackCommandType.SetPlaying, result.Value.Operation.Type);
-            Assert.False(((SetPlayingPlayBackOperation)result.Value.Operation).IsPlaying);
+            Assert.True((await ReadAsync(body)).IsError);
         }
     }
 }

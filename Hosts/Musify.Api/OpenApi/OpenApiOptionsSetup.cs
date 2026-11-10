@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Musify.Api.Authentication;
-using Musify.Application.Serialization;
 
 namespace Musify.Api.OpenApi;
 
@@ -41,17 +40,6 @@ public sealed class OpenApiOptionsSetup(IOptions<AuthenticationConfiguration> op
             return Task.CompletedTask;
         } );
 
-        options.AddSchemaTransformer((schema, context, _) =>
-        {
-            if (context.JsonPropertyInfo?.CustomConverter is LongAsStringConverter or NullableLongAsStringConverter)
-            {
-                schema.Type = JsonSchemaType.String;
-                schema.Format = null;
-            }
-
-            return Task.CompletedTask;
-        } );
-
         options.AddOperationTransformer((operation, context, _) =>
         {
             var requiresAuthorization = context.Description.ActionDescriptor.EndpointMetadata
@@ -62,7 +50,8 @@ public sealed class OpenApiOptionsSetup(IOptions<AuthenticationConfiguration> op
                 .OfType<IAllowAnonymous>()
                 .Any();
 
-            if (!requiresAuthorization || allowsAnonymous) return Task.CompletedTask;
+            if (!requiresAuthorization || allowsAnonymous)
+                return Task.CompletedTask;
 
             operation.Security ??= new List<OpenApiSecurityRequirement>();
             operation.Security.Add(new OpenApiSecurityRequirement

@@ -4,16 +4,16 @@ using Musify.Application.PlayBack.Services;
 
 namespace Musify.Application.PlayBack
 {
-    public record GetPlayBackSnapshotQuery(long UserId) : IQuery<PlayBackSnapshot>;
+    public record GetPlayBackSnapshotQuery(long UserId) : IQuery<PlayBackSnapShot>;
 
-    public class GetPlayBackSnapshotQueryHandler(PlayBackService playBackService)
-        : IQueryHandler<GetPlayBackSnapshotQuery, PlayBackSnapshot>
+    public class GetPlayBackSnapshotQueryHandler(PlayBackSnapshotReader snapshotReader)
+        : IQueryHandler<GetPlayBackSnapshotQuery, PlayBackSnapShot>
     {
-        public ValueTask<PlayBackSnapshot> Handle(
+        public ValueTask<PlayBackSnapShot> Handle(
             GetPlayBackSnapshotQuery query,
             CancellationToken cancellationToken)
         {
-            return new ValueTask<PlayBackSnapshot>(playBackService.GetAsync(query.UserId, cancellationToken));
+            return new ValueTask<PlayBackSnapShot>(snapshotReader.GetAsync(query.UserId, cancellationToken));
         }
     }
 }

@@ -1,0 +1,17 @@
+using Musify.Domain.ValueObjects;
+
+namespace Musify.Api.DataTransferObjects.Tracks
+{
+    public sealed record TrackResponse(
+        Guid Id,
+        string Title,
+        string? Artist,
+        ProcessingStatus AudioStatus,
+        double Duration,
+        int ListensCount,
+        DateTime CreatedAt,
+        DateTime UpdatedAt,
+        string OwnerUserId,
+        IReadOnlyCollection<Genre> Tags,
+        bool IsExplicit);
+}

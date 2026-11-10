@@ -8,7 +8,9 @@ using Musify.Application.Events;
 using Musify.Application.Services;
 using Musify.Application.Shared;
 using Musify.Application.Tracks.Responses;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
@@ -52,7 +54,8 @@ namespace Musify.Application.Tracks
             }
 
             var tags = request.NewTags.Distinct().ToList();
-            if (tags.Count == 0) return Error.Validation(description: "At least one tag is required.");
+            if (tags.Count == 0)
+                return Error.Validation(description: "At least one tag is required.");
 
             var conflicts = GenreCompatibility.FindConflicts(tags);
             if (conflicts.Count > 0)
@@ -69,7 +72,8 @@ namespace Musify.Application.Tracks
                     request.NewPictureIntentId.Value,
                     request.UserId,
                     cancellationToken);
-                if (validation.IsError) return validation.Errors;
+                if (validation.IsError)
+                    return validation.Errors;
 
                 pictureIntent = validation.Value;
                 if (pictureIntent.Purpose != UploadIntentPurpose.TrackPicture)
@@ -116,7 +120,7 @@ namespace Musify.Application.Tracks
                                 trackConfiguration.PicturesSizes.LargePictureHeight)),
                         cancellationToken);
                 }
-                catch (Exception exception)
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                 {
                     logger.LogError(exception, "Failed to publish track picture update for track {TrackId}", track.Id);
                     return Error.Failure(description: $"Failed to update track {track.Id}");
@@ -127,7 +131,7 @@ namespace Musify.Application.Tracks
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to update track {TrackId}", track.Id);
                 return Error.Failure(description: $"Failed to update track {track.Id}");

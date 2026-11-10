@@ -1,7 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using MassTransit;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Listening;
+using Musify.Domain.Entities.Mixes;
+using Musify.Domain.Entities.PlayBack;
+using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.MassTransit.Sagas;
@@ -168,6 +176,13 @@ namespace Musify.Infrastructure.Persistence
             albumProcessing.Property(state => state.CorrelationId).ValueGeneratedNever();
             albumProcessing.Property(state => state.CurrentState).HasMaxLength(64);
 
+            modelBuilder.Entity<PlayBackCommandReceipt>()
+                .HasIndex(receipt => receipt.CreatedAt);
+
+            modelBuilder.Entity<PlayBackCommandReceipt>()
+                .Property(receipt => receipt.UpdatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
             modelBuilder.Entity<PlayBackSession>()
                 .HasKey(session => session.UserId);
             modelBuilder.Entity<PlayBackSession>()
@@ -242,6 +257,9 @@ namespace Musify.Infrastructure.Persistence
             var transaction = await Database.BeginTransactionAsync(isolationLevel, cancellationToken);
             return new DatabaseTransaction(transaction);
         }
+
+        public bool IsUniqueConstraintViolation(DbUpdateException exception) =>
+            exception.InnerException is PostgresException postgresException && postgresException.SqlState == PostgresErrorCodes.UniqueViolation;
 
         private sealed class DatabaseTransaction(IDbContextTransaction inner) : IDatabaseTransaction
         {

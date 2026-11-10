@@ -11,7 +11,8 @@ public sealed class CurrentUser : IBindableFromHttpContext<CurrentUser>
         IsAuthenticated = principal.Identity?.IsAuthenticated ?? false;
 
         var rawId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (long.TryParse(rawId, out var id) && id != 0) Id = id;
+        if (long.TryParse(rawId, out var id) && id != 0)
+            Id = id;
 
         Username = principal.FindFirstValue(ClaimTypes.Name);
         FirstName = principal.FindFirstValue(ClaimTypes.GivenName);

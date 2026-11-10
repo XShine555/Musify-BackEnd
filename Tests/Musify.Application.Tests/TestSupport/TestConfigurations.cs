@@ -20,7 +20,7 @@ namespace Musify.Application.Tests.TestSupport
         public static StreamGatewayConfiguration StreamGateway(string publicBaseUrl = "https://stream.musify.test") =>
             new() { PublicBaseUrl = publicBaseUrl };
 
-        public static PlayBackConfiguration PlayBack(bool allowAnonymousListening = false, int anonymousFragmentSeconds = 0) =>
-            new() { AllowAnonymousListening = allowAnonymousListening, AnonymousFragmentSeconds = anonymousFragmentSeconds };
+        public static PlayBackConfiguration PlayBack(bool allowAnonymousListening = false, int anonymousFragmentSeconds = 0, int maximumItems = 10_000) =>
+            new() { AllowAnonymousListening = allowAnonymousListening, AnonymousFragmentSeconds = anonymousFragmentSeconds, MaximumItems = maximumItems };
     }
 }

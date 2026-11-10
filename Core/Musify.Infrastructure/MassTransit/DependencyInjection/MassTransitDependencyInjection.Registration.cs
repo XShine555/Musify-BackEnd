@@ -1,9 +1,9 @@
 using MassTransit;
 using Microsoft.Extensions.DependencyInjection;
-using Musify.Infrastructure.MassTransit.Activities.Pictures;
 using Musify.Infrastructure.MassTransit.Activities.Albums;
 using Musify.Infrastructure.MassTransit.Activities.Audio;
 using Musify.Infrastructure.MassTransit.Activities.Files;
+using Musify.Infrastructure.MassTransit.Activities.Pictures;
 using Musify.Infrastructure.MassTransit.Activities.PlayLists;
 using Musify.Infrastructure.MassTransit.Activities.Tracks;
 using Musify.Infrastructure.MassTransit.Activities.UploadIntents;
@@ -22,9 +22,9 @@ namespace Musify.Infrastructure.MassTransit
             services.AddScoped<PictureWorkflowRoutingSlipBuilder>();
             services.AddScoped<DeleteTrackRoutingSlipBuilder>();
             services.AddScoped<DeletePlayListRoutingSlipBuilder>();
-            services.AddScoped<CreateTrackRoutingSlipBuilder>();
-            services.AddScoped<PlayListPictureSourceRoutingSlipBuilder>();
-            services.AddScoped<AlbumPictureSourceRoutingSlipBuilder>();
+            services.AddSingleton<CreateTrackRoutingSlipBuilder>();
+            services.AddSingleton<PlayListPictureSourceRoutingSlipBuilder>();
+            services.AddSingleton<AlbumPictureSourceRoutingSlipBuilder>();
             services.AddScoped<TrackPictureSourceRoutingSlipBuilder>();
         }
 
@@ -36,13 +36,10 @@ namespace Musify.Infrastructure.MassTransit
             options.AddConsumer<UpdateTrackAudioConsumer>();
             options.AddConsumer<DeleteTrackConsumer>();
             options.AddConsumer<DeletePlayListConsumer>();
-            options.AddConsumer<CreateTrackConsumer>();
-            options.AddConsumer<CreatePlayListConsumer>();
             options.AddConsumer<UpdatePlayListPictureSourceConsumer>();
             options.AddConsumer<ProcessingSlipFaultConsumer>();
             options.AddConsumer<TrackProcessingFailedConsumer>();
             options.AddConsumer<PlayListProcessingFailedConsumer>();
-            options.AddConsumer<CreateAlbumConsumer>();
             options.AddConsumer<UpdateAlbumPictureSourceConsumer>();
             options.AddConsumer<UpdateTrackPictureSourceConsumer>();
             options.AddConsumer<UpdateAlbumPictureConsumer>();

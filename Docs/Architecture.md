@@ -3,6 +3,8 @@
 ## Principles
 
 - **Clean architecture / layers**: Domain and Application do not depend on Infrastructure; Infrastructure implements their interfaces (`Application/Contracts`), and Hosts compose the layers. Keep web concerns (ASP.NET Core, HTTP context, routes, controllers, and HTTP-specific models) in the appropriate Host. A justified exception in Domain, Application, or Infrastructure must have its architectural reason and boundary documented.
+- **Domain persistence**. Group persisted entities by business area under `Core/Musify.Domain/Entities`, with namespaces that match their folders. Each entity declares its existing database table with `[Table]`. Composite keys, indexes, and relationship rules that need EF Core's fluent API live in the Infrastructure context.
+- **Request validation**. The API Host validates incoming request structure and values before dispatch. Application and Domain enforce business rules and invariants.
 - **CQRS**: CQRS is required for backend use cases. Represent application operations as commands or queries handled through the established Mediator pattern and returning `ErrorOr<T>`; the API translates results into HTTP status codes. Supporting application services encapsulate behavior shared by a feature's entry points.
 - **Heavy bytes never touch the API**: uploads use presigned URLs (client → S3) and playback goes through a dedicated reverse proxy (gateway → S3). The API only moves metadata and issues permissions.
 - **Async processing**: creating a track doesn't transcode it on the spot. It publishes an event, and a worker does the heavy lifting, with compensation (MassTransit sagas/routing slips).
@@ -65,3 +67,11 @@ See [Authentication.md](Authentication.md).
 - **UserHasTrack**: ownership, which user owns which track.
 - **UploadIntent**: an upload reservation (key, bucket, expected size, status, expiration) used for validation and quota.
 - **Upload**: a record of objects uploaded or transferred to storage.
+
+### Playback HTTP and real-time contracts
+
+`Hosts/Musify.Api/DataTransferObjects/PlayBack` owns transport contracts for commands and snapshots, including nested polymorphic payloads. The Host validates requests before mapping them into application commands, and maps application snapshots to response records for REST and SignalR. Application playback models have public mutable state and no JSON annotations. Command receipts use an explicit, versioned canonical binary fingerprint, without JSON metadata, reflection registration or a dependency on HTTP DTOs. See [Playback command fingerprints](PlayBackFingerprints.md) for the byte contract.
+
+### User identifiers at the HTTP boundary
+
+Application responses keep user identifiers as `long`, including playback queue artist identifiers. They do not use JSON ID converters. The API owns user, track and album response DTOs and maps identifiers to invariant decimal strings in `Hosts/Musify.Api/Mappers`; playback uses its own response mapper. The mapping also covers nested search results, paginated collections, listening history and playlist tracks. Pagination and other numeric metadata retain their numeric types. OpenAPI derives string identifier schemas directly from the API DTOs, without a converter schema override. This preserves exact IDs above JavaScript's safe integer limit without changing the response JSON field names.

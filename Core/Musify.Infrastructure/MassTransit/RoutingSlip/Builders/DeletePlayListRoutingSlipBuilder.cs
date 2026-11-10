@@ -1,12 +1,10 @@
 using MassTransit;
-using MassTransit.Courier.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Configuration;
+using Musify.Application.Contracts;
 using Musify.Infrastructure.MassTransit.Activities.Files;
 using Musify.Infrastructure.MassTransit.Activities.PlayLists;
 using Musify.Infrastructure.MassTransit.Arguments;
-using Musify.Infrastructure.MassTransit.Consumers;
-using Musify.Application.Contracts;
 
 namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 {
@@ -21,12 +19,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
             Guid? correlationId,
             CancellationToken cancellationToken)
         {
-            var routingSlipBuilder = new RoutingSlipBuilder(NewId.NextGuid());
-            routingSlipBuilder.AddVariable(RoutingSlipVariableNames.Workflow.CorrelationId, correlationId ?? Guid.Empty);
-
-            routingSlipBuilder.AddSubscription(
-                EndpointHelper.BuildConsumerUri(RoutingSlipCleanUpConsumer.QueueName),
-                RoutingSlipEvents.Completed | RoutingSlipEvents.Faulted);
+            var routingSlipBuilder = RoutingSlipBuilderFactory.Create(correlationId);
 
             var playList = await database.PlayLists
                 .AsNoTracking()
@@ -37,49 +30,49 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 EndpointHelper.BuildExecuteActivityUri(MarkPlayListAsRemovingActivity.ExecuteEndpointName),
                 new MarkPlayListAsRemovingArguments(playListId));
 
-            if (playList?.Pictures != null)
+            if (playList != null && playList.Pictures != null)
             {
                 var bucket = storageConfiguration.Bucket;
                 var routes = playListConfiguration.Routes;
 
-                if (playList.Pictures.OriginalName is { } originalName)
+                if (!string.IsNullOrEmpty(playList.Pictures.OriginalName))
                 {
                     routingSlipBuilder.AddActivity(
                         ActivityNames.RemovePlayListOriginalPicture,
                         EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                         new RemoveFileFromBucketArguments(
                             bucket,
-                            routes.BuildOriginalPicturePath(userId, originalName)));
+                            routes.BuildOriginalPicturePath(userId, playList.Pictures.OriginalName)));
                 }
 
-                if (playList.Pictures.SmallName is { } smallName)
+                if (!string.IsNullOrEmpty(playList.Pictures.SmallName))
                 {
                     routingSlipBuilder.AddActivity(
                         ActivityNames.RemovePlayListSmallPicture,
                         EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                         new RemoveFileFromBucketArguments(
                             bucket,
-                            routes.BuildSmallPicturePath(smallName)));
+                            routes.BuildSmallPicturePath(playList.Pictures.SmallName)));
                 }
 
-                if (playList.Pictures.MediumName is { } mediumName)
+                if (!string.IsNullOrEmpty(playList.Pictures.MediumName))
                 {
                     routingSlipBuilder.AddActivity(
                         ActivityNames.RemovePlayListMediumPicture,
                         EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                         new RemoveFileFromBucketArguments(
                             bucket,
-                            routes.BuildMediumPicturePath(mediumName)));
+                            routes.BuildMediumPicturePath(playList.Pictures.MediumName)));
                 }
 
-                if (playList.Pictures.LargeName is { } largeName)
+                if (!string.IsNullOrEmpty(playList.Pictures.LargeName))
                 {
                     routingSlipBuilder.AddActivity(
                         ActivityNames.RemovePlayListLargePicture,
                         EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                         new RemoveFileFromBucketArguments(
                             bucket,
-                            routes.BuildLargePicturePath(largeName)));
+                            routes.BuildLargePicturePath(playList.Pictures.LargeName)));
                 }
             }
 

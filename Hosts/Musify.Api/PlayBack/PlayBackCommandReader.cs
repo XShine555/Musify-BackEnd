@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using ErrorOr;
+using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Application.PlayBack.Models;
 
 namespace Musify.Api.PlayBack
@@ -24,15 +25,18 @@ namespace Musify.Api.PlayBack
             {
                 var body = await JsonNode.ParseAsync(request.Body, cancellationToken: cancellationToken) as JsonObject;
 
-                if (body == null) return Error.Validation(description: "A playback command object is required.");
+                if (body == null)
+                    return Error.Validation(description: "A playback command object is required.");
 
-                if (!body.ContainsKey("operation")) body = LegacyPlayBackCommandAdapter.Convert(body);
+                var command = body.Deserialize<PlayBackCommandRequest>(JsonOptions);
 
-                var command = body.Deserialize<PlayBackCommand>(JsonOptions);
+                if (command == null)
+                    return Error.Validation(description: "A playback command is required.");
 
-                if (command == null) return Error.Validation(description: "A playback command is required.");
+                var validated = PlayBackCommandValidator.Validate(command);
+                if (validated.IsError) return validated.Errors;
 
-                return command;
+                return PlayBackRequestMapper.ToApplication(validated.Value);
             }
             catch (JsonException)
             {

@@ -1,14 +1,14 @@
 using Amazon.S3;
-using Hangfire;
 using Hangfire.PostgreSql;
+using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Musify.Application.Configuration;
+using Musify.Application.Contracts;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.Jobs;
-using Musify.Application.Contracts;
 
 namespace Musify.Infrastructure.Services
 {
@@ -103,7 +103,7 @@ namespace Musify.Infrastructure.Services
             serviceDescriptors.AddSingleton(serviceProvider =>
                 serviceProvider.GetRequiredService<IOptions<AudioConfiguration>>().Value);
 
-            serviceDescriptors.AddScoped<IAudioTranscoderService, AudioService>();
+            serviceDescriptors.AddScoped<IAudioTranscoderService, AudioTranscoderService>();
             return serviceDescriptors;
         }
     }

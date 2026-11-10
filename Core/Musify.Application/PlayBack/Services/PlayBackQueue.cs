@@ -1,15 +1,17 @@
 using ErrorOr;
+using Musify.Application.Configuration;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Models.Settings;
+using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Services
 {
-    public static class PlayBackQueue
+    public sealed class PlayBackQueue(PlayBackConfiguration configuration)
     {
-        public static ErrorOr<Success> Apply(
+        public ErrorOr<Success> Apply(
             PlayBackState state,
             PlayBackCommand command,
             IReadOnlyList<QueueEntry> resolved,
@@ -17,12 +19,17 @@ namespace Musify.Application.PlayBack.Services
         {
             var operation = command.Operation;
 
-            if (operation.Type != PlayBackCommandType.Start
-                && operation.Type != PlayBackCommandType.TakeOver
+            if ((operation.Type == PlayBackCommandType.Checkpoint || operation.Type == PlayBackCommandType.Ended)
                 && state.ActiveDeviceId != command.DeviceId)
-                return Error.Conflict(description: "Another device owns playback. Take over explicitly.");
+                return Error.Conflict(description: "Only the active device can report playback progress or track completion.");
 
-            var currentIndex = state.Items.FindIndex(item => item.Id == state.CurrentEntryId);
+            var currentIndex = state.FindEntryIndex(state.CurrentEntryId);
+            var wasPlaying = state.IsPlaying;
+
+            if (state.IsPlaying && state.UpdatedAt != null
+                && operation.Type != PlayBackCommandType.Checkpoint
+                && operation.Type != PlayBackCommandType.Seek)
+                state.PositionSeconds += Math.Max(0, (now - state.UpdatedAt.Value).TotalSeconds);
 
             ErrorOr<Success> result = operation.Type switch
             {
@@ -41,13 +48,24 @@ namespace Musify.Application.PlayBack.Services
                 PlayBackCommandType.Checkpoint => UpdateCheckpoint(state, (CheckpointPlayBackOperation)operation, currentIndex),
                 PlayBackCommandType.Seek => Seek(state, (SeekPlayBackOperation)operation, currentIndex),
                 PlayBackCommandType.SetPlaying => SetPlaying(state, (SetPlayingPlayBackOperation)operation, currentIndex),
-                _ => Error.Validation(description: "Unknown playback command.")
+                _ => throw new ArgumentOutOfRangeException(nameof(command), "UnSupported PlayBack operation.")
             };
 
-            if (!result.IsError) state.UpdatedAt = now;
+            if (!result.IsError)
+            {
+                if (ChangesPosition(operation.Type) || wasPlaying != state.IsPlaying)
+                    state.PositionRevision++;
+
+                state.UpdatedAt = now;
+            }
 
             return result;
         }
+
+        static bool ChangesPosition(PlayBackCommandType type) =>
+            type == PlayBackCommandType.Start || type == PlayBackCommandType.Select
+            || type == PlayBackCommandType.Next || type == PlayBackCommandType.Previous
+            || type == PlayBackCommandType.Ended || type == PlayBackCommandType.Seek;
 
         static ErrorOr<Success> Start(
             PlayBackState state,
@@ -55,9 +73,8 @@ namespace Musify.Application.PlayBack.Services
             Guid deviceId,
             IReadOnlyList<QueueEntry> resolved)
         {
-            if (resolved.Count == 0) return Error.Validation(description: "The playback context has no playable tracks.");
-
-            if (operation.Start == null) return Error.Validation(description: "A start selection is required.");
+            if (resolved.Count < 1)
+                return Error.Validation(description: "The PlayBack context has no playable tracks.");
 
             var selection = operation.Start.Type switch
             {
@@ -66,9 +83,10 @@ namespace Musify.Application.PlayBack.Services
                     entry.TrackId == ((TrackPlayBackStart)operation.Start).TrackId),
                 PlayBackStartType.SourceItem => FindStartingEntry(resolved, entry =>
                     entry.SourceItemId == ((SourceItemPlayBackStart)operation.Start).SourceItemId),
-                _ => Error.Validation(description: "Unknown start selection.")
+                _ => throw new ArgumentOutOfRangeException(nameof(operation), "UnSupported PlayBack start selection.")
             };
-            if (selection.IsError) return selection.Errors;
+            if (selection.IsError)
+                return selection.Errors;
 
             var selectedEntry = selection.Value;
 
@@ -80,7 +98,8 @@ namespace Musify.Application.PlayBack.Services
             state.ActiveDeviceId = deviceId;
             state.Shuffle = false;
 
-            if (operation.Shuffle) SetShuffle(state, enabled: true);
+            if (operation.Shuffle)
+                SetShuffle(state, enabled: true);
 
             return new Success();
         }
@@ -91,10 +110,11 @@ namespace Musify.Application.PlayBack.Services
         {
             foreach (var entry in entries)
             {
-                if (matches(entry)) return entry;
+                if (matches(entry))
+                    return entry;
             }
 
-            return Error.Validation(description: "Starting item is outside the playback context.");
+            return Error.Validation(description: "Starting item is outside the PlayBack context.");
         }
 
         static ErrorOr<Success> TakeOver(PlayBackState state, Guid deviceId)
@@ -104,17 +124,16 @@ namespace Musify.Application.PlayBack.Services
             return new Success();
         }
 
-        static ErrorOr<Success> Insert(
+        ErrorOr<Success> Insert(
             PlayBackState state,
             InsertPlayBackOperation operation,
             IReadOnlyList<QueueEntry> resolved,
             int currentIndex)
         {
-            if (resolved.Count == 0
-                || (operation.Placement != QueuePlacement.Next && operation.Placement != QueuePlacement.End))
-                return Error.Validation(description: "Playable items and a valid placement are required.");
+            if (resolved.Count == 0)
+                return Error.Validation(description: "Playable items are required.");
 
-            if (state.Items.Count + resolved.Count > PlayBackContextResolver.MaximumItems)
+            if (resolved.Count > configuration.MaximumItems - state.Items.Count)
                 return Error.Validation(description: "Queue limit exceeded.");
 
             var firstOriginalOrder = state.Items.Count == 0
@@ -129,8 +148,15 @@ namespace Musify.Application.PlayBack.Services
                 } )
                 .ToList();
 
-            var insertionIndex = operation.Placement == QueuePlacement.Next ? currentIndex + 1 : state.Items.Count;
-            state.Items.InsertRange(insertionIndex, insertedEntries);
+            if (state.Items.Count == 0)
+            {
+                state.Items = insertedEntries;
+            }
+            else
+            {
+                var insertionIndex = operation.Placement == QueuePlacement.Next ? currentIndex + 1 : state.Items.Count;
+                state.Items.InsertRange(insertionIndex, insertedEntries);
+            }
 
             if (currentIndex < 0)
             {
@@ -144,9 +170,10 @@ namespace Musify.Application.PlayBack.Services
 
         static ErrorOr<Success> Advance(PlayBackState state, Guid expectedEntryId, int currentIndex, bool ended)
         {
-            if (currentIndex < 0 || expectedEntryId != state.CurrentEntryId) return Error.Conflict(description: "The current queue entry changed.");
+            if (currentIndex < 0 || expectedEntryId != state.CurrentEntryId)
+                return Error.Conflict(description: "The current queue entry changed.");
 
-            if (ended && state.Repeat == RepeatMode.Track)
+            if (ended && state.Repeat == PlayBackRepeatMode.Track)
             {
                 state.PositionSeconds = 0;
             }
@@ -165,16 +192,18 @@ namespace Musify.Application.PlayBack.Services
 
         static ErrorOr<Success> Previous(PlayBackState state, int currentIndex)
         {
-            if (currentIndex >= 0) Select(state, Math.Max(0, currentIndex - 1));
+            if (currentIndex >= 0)
+                Select(state, Math.Max(0, currentIndex - 1));
 
             return new Success();
         }
 
         static ErrorOr<Success> SelectEntry(PlayBackState state, Guid entryId)
         {
-            var targetIndex = state.Items.FindIndex(item => item.Id == entryId);
+            var targetIndex = state.FindEntryIndex(entryId);
 
-            if (targetIndex < 0) return Error.Validation(description: "Queue entry was not found.");
+            if (targetIndex < 0)
+                return Error.Validation(description: "Queue entry was not found.");
 
             Select(state, targetIndex);
 
@@ -183,9 +212,10 @@ namespace Musify.Application.PlayBack.Services
 
         static ErrorOr<Success> RemoveEntry(PlayBackState state, Guid entryId, int currentIndex)
         {
-            var entryIndex = state.Items.FindIndex(item => item.Id == entryId);
+            var entryIndex = state.FindEntryIndex(entryId);
 
-            if (entryIndex <= currentIndex) return Error.Validation(description: "Only upcoming entries can be changed.");
+            if (entryIndex <= currentIndex)
+                return Error.Validation(description: "Only upcoming entries can be changed.");
 
             state.Items.RemoveAt(entryIndex);
 
@@ -194,65 +224,54 @@ namespace Musify.Application.PlayBack.Services
 
         static ErrorOr<Success> MoveEntry(PlayBackState state, MovePlayBackOperation operation, int currentIndex)
         {
-            var entryIndex = state.Items.FindIndex(item => item.Id == operation.EntryId);
-            var destinationIndex = state.Items.FindIndex(item => item.Id == operation.BeforeEntryId);
+            var entryIndex = state.FindEntryIndex(operation.EntryId);
+            var destinationIndex = state.FindEntryIndex(operation.BeforeEntryId);
 
             if (entryIndex <= currentIndex || destinationIndex <= currentIndex)
             {
                 return Error.Validation(description: "Only upcoming entries can be moved.");
             }
 
-            if (operation.BeforeEntryId == operation.EntryId) return new Success();
+            if (operation.BeforeEntryId == operation.EntryId)
+                return new Success();
 
-            var entry = state.Items[entryIndex];
-            state.Items.RemoveAt(entryIndex);
+            var items = state.Items;
+            var entry = items[entryIndex];
+            items.RemoveAt(entryIndex);
 
-            if (destinationIndex > entryIndex) destinationIndex--;
+            if (destinationIndex > entryIndex)
+                destinationIndex--;
 
-            state.Items.Insert(destinationIndex, entry);
+            items.Insert(destinationIndex, entry);
 
             return new Success();
         }
 
         static ErrorOr<Success> MoveToEnd(PlayBackState state, Guid entryId, int currentIndex)
         {
-            var entryIndex = state.Items.FindIndex(item => item.Id == entryId);
+            var entryIndex = state.FindEntryIndex(entryId);
 
-            if (entryIndex <= currentIndex) return Error.Validation(description: "Only upcoming entries can be moved.");
+            if (entryIndex <= currentIndex)
+                return Error.Validation(description: "Only upcoming entries can be moved.");
 
-            var entry = state.Items[entryIndex];
-            state.Items.RemoveAt(entryIndex);
-            state.Items.Add(entry);
+            var items = state.Items;
+            var entry = items[entryIndex];
+            items.RemoveAt(entryIndex);
+            items.Add(entry);
 
             return new Success();
         }
 
         static ErrorOr<Success> ClearUpcoming(PlayBackState state, int currentIndex)
         {
-            state.Items.RemoveRange(currentIndex + 1, state.Items.Count - currentIndex - 1);
+            var upcomingCount = state.Items.Count - currentIndex - 1;
+            if (upcomingCount > 0) state.Items.RemoveRange(currentIndex + 1, upcomingCount);
 
             return new Success();
         }
 
         static ErrorOr<Success> UpdateSettings(PlayBackState state, SettingsPlayBackOperation operation)
         {
-            if (operation.Changes.Count == 0
-                || operation.Changes.Any(change => change == null)
-                || operation.Changes.Select(change => change.Type).Distinct().Count() != operation.Changes.Count)
-            {
-                return Error.Validation(description: "Distinct setting changes are required.");
-            }
-
-            foreach (var change in operation.Changes)
-            {
-                if (!Enum.IsDefined(change.Type)
-                    || (change.Type == PlayBackSettingType.Repeat
-                        && !Enum.IsDefined(((RepeatPlayBackSetting)change).Repeat)))
-                {
-                    return Error.Validation(description: "Unknown setting value.");
-                }
-            }
-
             foreach (var change in operation.Changes)
             {
                 if (change.Type == PlayBackSettingType.Repeat)
@@ -278,11 +297,6 @@ namespace Musify.Application.PlayBack.Services
                 return Error.Conflict(description: "The current queue entry changed.");
             }
 
-            if (!double.IsFinite(operation.PositionSeconds) || operation.PositionSeconds < 0)
-            {
-                return Error.Validation(description: "Invalid playback position.");
-            }
-
             state.PositionSeconds = operation.PositionSeconds;
             state.IsPlaying = operation.IsPlaying;
 
@@ -296,7 +310,10 @@ namespace Musify.Application.PlayBack.Services
                 currentIndex);
         }
 
-        static ErrorOr<Success> SetPlaying(PlayBackState state, SetPlayingPlayBackOperation operation, int currentIndex)
+        static ErrorOr<Success> SetPlaying(
+            PlayBackState state,
+            SetPlayingPlayBackOperation operation,
+            int currentIndex)
         {
             return UpdateCheckpoint(state,
                 new CheckpointPlayBackOperation(operation.ExpectedEntryId, state.PositionSeconds, IsPlaying: operation.IsPlaying),
@@ -312,9 +329,13 @@ namespace Musify.Application.PlayBack.Services
 
         static void SetShuffle(PlayBackState state, bool enabled)
         {
-            if (state.Shuffle == enabled) return;
+            if (state.Shuffle == enabled)
+                return;
 
-            var currentIndex = state.Items.FindIndex(item => item.Id == state.CurrentEntryId);
+            state.Shuffle = enabled;
+            var currentIndex = state.FindEntryIndex(state.CurrentEntryId);
+            if (currentIndex + 1 == state.Items.Count) return;
+
             var upcomingEntries = state.Items.Skip(currentIndex + 1).ToArray();
             var priorityEntries = upcomingEntries.Where(item => item.IsPriority).ToArray();
             var remainingEntries = upcomingEntries.Where(item => !item.IsPriority).ToArray();
@@ -328,10 +349,10 @@ namespace Musify.Application.PlayBack.Services
                 remainingEntries = remainingEntries.OrderBy(item => item.OriginalOrder).ToArray();
             }
 
-            state.Items.RemoveRange(currentIndex + 1, upcomingEntries.Length);
-            state.Items.AddRange(priorityEntries);
-            state.Items.AddRange(remainingEntries);
-            state.Shuffle = enabled;
+            var items = state.Items;
+            items.RemoveRange(currentIndex + 1, upcomingEntries.Length);
+            items.AddRange(priorityEntries);
+            items.AddRange(remainingEntries);
         }
     }
 }

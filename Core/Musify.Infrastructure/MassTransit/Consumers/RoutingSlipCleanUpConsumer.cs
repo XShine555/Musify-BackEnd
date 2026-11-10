@@ -1,43 +1,67 @@
-using MassTransit;
 using MassTransit.Courier.Contracts;
+using MassTransit;
 using Microsoft.Extensions.Logging;
+using Musify.Infrastructure.Configuration;
 
 namespace Musify.Infrastructure.MassTransit.Consumers
 {
     public class RoutingSlipCleanUpConsumer(
-        ILogger<RoutingSlipCleanUpConsumer> logger) :
-        IConsumer<RoutingSlipCompleted>,
-        IConsumer<RoutingSlipFaulted>
+        WorkerConfiguration configuration,
+        ILogger<RoutingSlipCleanUpConsumer> logger)
+        : IConsumer<RoutingSlipCompleted>, IConsumer<RoutingSlipFaulted>
     {
         public const string QueueName = "routing-slip-clean-up";
 
-        public Task Consume(ConsumeContext<RoutingSlipCompleted> consumeContext)
-            => DeleteFolder(consumeContext.Message.Variables);
-
-        public Task Consume(ConsumeContext<RoutingSlipFaulted> consumeContext)
-            => DeleteFolder(consumeContext.Message.Variables);
-
-        Task DeleteFolder(IDictionary<string, object> variables) 
+        public Task Consume(ConsumeContext<RoutingSlipCompleted> context)
         {
-            if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.TemporalDirectory, out var pathObject)) return Task.CompletedTask;
+            return DeleteDirectoryAsync(context.Message.Variables, context.CancellationToken);
+        }
 
-            var pathString = pathObject.ToString();
+        public Task Consume(ConsumeContext<RoutingSlipFaulted> context)
+        {
+            return DeleteDirectoryAsync(context.Message.Variables, context.CancellationToken);
+        }
 
-            if (string.IsNullOrEmpty(pathString)) return Task.CompletedTask;
+        Task DeleteDirectoryAsync(IDictionary<string, object> variables, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.TemporalDirectory, out var value))
+            {
+                return Task.CompletedTask;
+            }
+
+            var path = value?.ToString();
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+            var root = Path.TrimEndingDirectorySeparator(configuration.Routes.TemporaryFilesDirectory);
+            var directory = new DirectoryInfo(path);
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+            if (directory.Parent == null
+                || !string.Equals(Path.TrimEndingDirectorySeparator(directory.Parent.FullName), root, comparison)
+                || !Guid.TryParse(directory.Name, out _))
+            {
+                throw new InvalidOperationException("The cleanup path must be a workflow directory directly beneath the configured temporary root.");
+            }
 
             try
             {
-                Directory.Delete(pathString, recursive: true);
-                logger.LogInformation("Deleted temporal directory at path {Path}", pathString);
+                if ((File.GetAttributes(directory.FullName) & FileAttributes.ReparsePoint) != 0)
+                {
+                    throw new InvalidOperationException("The cleanup path must not be a symbolic link or junction.");
+                }
+
+                directory.Delete(recursive: true);
+                logger.LogDebug("Deleted workflow directory {Path}", directory.FullName);
             }
-            catch (DirectoryNotFoundException directoryNotFoundException)
+            catch (DirectoryNotFoundException)
             {
-                logger.LogWarning(directoryNotFoundException, "Temporal directory at path {Path} was not found for deletion", pathString);
+                // Completion and compensation can both remove the same working directory.
             }
-            catch (Exception exception)
+            catch (FileNotFoundException)
             {
-                logger.LogError(exception, "Failed to delete temporal directory at path {Path}", pathString);
-                throw;
+                // A missing workflow directory is already clean.
             }
 
             return Task.CompletedTask;

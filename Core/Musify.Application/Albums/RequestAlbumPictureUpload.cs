@@ -5,7 +5,9 @@ using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Services;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Application.Contracts;
 

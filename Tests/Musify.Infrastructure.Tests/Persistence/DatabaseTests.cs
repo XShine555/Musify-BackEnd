@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Tests.TestSupport;
 using Xunit;

@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Mixes.Responses;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Mixes;
+using Musify.Domain.Entities.Tracks;
 
 namespace Musify.Application.Mixes
 {

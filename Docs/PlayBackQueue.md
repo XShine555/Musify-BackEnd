@@ -2,7 +2,15 @@
 
 The API owns one persistent playback session per authenticated user. Session metadata and typed source-context fields are stored in columns in `PlayBackSessions`. Every queue occurrence, including repeated tracks, is stored as a separate ordered row in `PlayBackQueueEntries`. Selection-context track IDs are stored in ordered `PlayBackContextSelectionTracks` rows. Playback state and source context do not use JSON columns. The existing streaming and listening-history contracts remain separate.
 
-`PlayBackService` loads queue rows in position order for queue operations and snapshots. Periodic checkpoints take a fast path: they load only the current entry to validate the command and update only session columns; they do not rewrite queue-entry rows. The existing command response still includes a full snapshot, so the response path reads all entries after saving. Queue mutations synchronize ordered rows in the same save transaction as the session version and command receipt.
+`PlayBack:MaximumItems` limits the number of entries in a resolved context and the total queue size after an insertion. The API ships with a limit of 10,000. Override it with the API environment variable `PlayBack__MaximumItems`. The API validates the setting at startup.
+
+`PlayBackService` loads queue rows in position order for queue operations and snapshots. Checkpoints load only the current entry to validate the command and update session progress without rewriting queue rows. Clients can send a `Checkpoint` command to `POST /PlayBack/Queue/Checkpoint` for a `204 No Content` acknowledgment without a full queue read. A successful acknowledgment means the command advanced the supplied version by one, including when the server deduplicates a retry. On conflict, clients reload the queue. `POST /PlayBack/Queue/Commands` continues to return a full snapshot. Queue mutations synchronize ordered rows in the same save transaction as the session version and command receipt.
+
+## Database rollout
+
+Apply `AddPlayBackCommandReceiptUpdatedAt` before deploying the backend that writes receipt audit timestamps. It initializes existing receipts from `CreatedAt` and supplies a database default for inserts from older instances during rollout.
+
+`UseNoneForPlayBackContextEnums` backfills absent context kinds and library sorts to `None` and makes both columns required. Stop older API instances before applying it, then start the updated API. Existing context and sort values keep their numeric representation.
 
 ## Code responsibilities
 
@@ -10,13 +18,12 @@ The feature follows the Application layout documented in [Architecture.md](Archi
 
 ```text
 Core/Musify.Application/PlayBack/
+  Extensions/
+    PlayBackTrackQueryExtension.cs
   Models/
     Enums/
-      LibrarySort.cs
       PlayBackCommandType.cs
-      PlayBackContextType.cs
       QueuePlacement.cs
-      RepeatMode.cs
     PlayBackCommand.cs
     Contexts/
       PlayBackContext.cs
@@ -39,13 +46,19 @@ Core/Musify.Application/PlayBack/
     PlayBackContextResolver.cs
     PlayBackQueue.cs
     PlayBackService.cs
+    PlayBackSnapshotReader.cs
+    PlayBackStateStore.cs
 ```
 
 `Models` contains a four-field command envelope, specific operations and contexts, explicit start selections/settings changes, and queue state. `Responses` contains the snapshot and track metadata returned to clients. `Services` contains orchestration, context resolution and queue behavior. Each independently meaningful type has its own named file and uses the namespace matching its folder.
 
+`PlayBackService`, `PlayBackContextResolver`, `PlayBackSnapshotReader`, and `PlayBackStateStore` are scoped so they share the same database context within an operation. `PlayBackQueue` is a singleton. It keeps no session state and applies commands to the state passed by the caller.
+
+Application uses the Domain enums directly for context kind, library sort, repeat mode, and queue entry origin. JSON models keep their string representation, and EF Core stores the existing numeric values.
+
 Required operation data is non-nullable. Nullable state fields retain their real meaning: an empty session has no current entry or owner, an explicitly assembled queue may have no originating context, and a standalone entry has no external source occurrence.
 
-`PlayBackService` coordinates commands, validates the current track and persists the session and receipt. `PlayBackContextResolver` resolves each source through a focused method and filters availability. `PlayBackQueue` applies in-memory queue rules through separate operations. `PlayBackEndpoints` maps HTTP requests to Mediator commands and queries; `PlayBackHub` owns SignalR connection lifetime and per-user groups. Database entities remain in Domain and EF mappings remain in Infrastructure.
+`PlayBackService` coordinates commands and commits the session, receipt, and any outbox event together. `PlayBackStateStore` translates between playback state and the tracked session, queue, and selection rows. `PlayBackSnapshotReader` builds a consistent snapshot for queries and command responses. `PlayBackContextResolver` resolves each source and filters availability. `PlayBackQueue` applies in-memory queue rules. `PlayBackEndpoints` maps HTTP requests to Mediator commands and queries, and `PlayBackHub` owns SignalR connection lifetime and per-user groups. Database entities remain in Domain and EF mappings remain in Infrastructure.
 
 Keep validation, resolution, mutation and persistence as distinct readable blocks. Do not recombine the contracts into a catch-all file or compress several actions onto one line. Follow the one-class-per-file rule and its narrowly justified exceptions in [AGENTS.md](../AGENTS.md).
 
@@ -73,7 +86,7 @@ All routes require authentication and derive the user from the identity, never f
 
 - `GET /PlayBack/Queue`: authoritative snapshot and track metadata.
 - `POST /PlayBack/Queue/Commands`: execute a versioned command and return the committed snapshot.
-- `/PlayBack/Hub`: authenticated SignalR hub. On connection, the server sends `QueueSnapshot` with the current snapshot. After a committed command changes the current `TrackId`, the server sends `QueueChanged` with the new version to every connection for that user. Clients fetch `GET /PlayBack/Queue` when the notification version is newer than their snapshot.
+- `/PlayBack/Hub`: authenticated SignalR hub. On connection, the server sends `QueueSnapshot` with the current snapshot. After a committed command changes the queue, ownership, or playback controls, the server sends `QueueChanged` with the new version to every connection for that user. Clients fetch `GET /PlayBack/Queue` when the notification version is newer than their snapshot.
 
 Every command includes a unique `commandId`, `expectedVersion`, `deviceId` and a required `operation`. The operation's `type` selects its specific payload. Supported types are `Start`, `Insert`, `Next`, `Ended`, `Previous`, `Select`, `Remove`, `Move`, `MoveToEnd`, `Clear`, `Settings`, `TakeOver`, `Checkpoint`, `Seek` and `SetPlaying`.
 
@@ -91,22 +104,32 @@ Every command includes a unique `commandId`, `expectedVersion`, `deviceId` and a
 
 Start requires a context and `start` selection (`Beginning`, `Track` with `trackId`, or `SourceItem` with `sourceItemId`). Settings requires a nonempty `changes` array containing distinct Repeat/Shuffle changes, each with its required value. Checkpoint requires `expectedEntryId`, `positionSeconds` and `isPlaying`; Seek and SetPlaying change only their named value. Move requires a destination `beforeEntryId`; MoveToEnd explicitly represents the end destination.
 
-The API reader rejects missing/null required fields and unrelated fields. The HTTP-only `LegacyPlayBackCommandAdapter` still accepts the previous flat `type` format, translating omitted fields into explicit operations and selections. Application code never consumes that optional bag. Existing stored contexts remain readable. A retry using a command ID whose receipt was fingerprinted by the older format may return conflict; it is never replayed and the client reloads authoritative state.
+The API Host validates request structure and values before dispatch. Application services enforce queue limits, device ownership, version checks, access, and track availability. Only the typed command envelope with a required `operation` is accepted. The previous flat `type` format is rejected; clients must send explicit operations and selections. Existing stored contexts remain readable. Receipts use the canonical fingerprint format described in [Playback command fingerprints](PlayBackFingerprints.md).
 
 `Insert` resolves a context with placement `Next` or `End`. Next inserts precede existing upcoming items. Only upcoming entries can be moved or removed. `Clear` removes upcoming entries, preserving the current track and played entries. Repeat accepts `Off` or `Track` only. Repeat never loops the queue: Off stops at the end, while Track restarts the current entry on Ended. Manual Next advances even in repeat-track mode. Shuffle persists an actual upcoming order and keeps explicit next entries first; disabling it restores the remaining source order.
 
 Command/context types, placements, library sorting, origins and repeat are typed enums in C#. JSON uses named string discriminators; numeric enum input and unknown values are rejected. Omit a Repeat change to leave that mode unchanged; an explicit Repeat change requires a value. Queue logic uses explicit equality and null comparisons, following [CSharpConventions.md](CSharpConventions.md).
 
-Next, Ended and Checkpoint include `expectedEntryId`. This prevents a late event from acting on a different track. Queue version is an EF concurrency token. Session updates and command receipts commit in one SaveChanges transaction. The same command ID and payload are deduplicated even after the expected version becomes stale; reusing the ID with a different payload fails. Clients reload on `409` and must not automatically replay a stale mutation. Infrastructure failures remain server failures rather than being reported as version conflicts.
+Next, Ended and Checkpoint include `expectedEntryId`. This prevents a late event from acting on a different track. Queue version is an EF concurrency token. Session updates and command receipts commit in one SaveChanges transaction. The same command ID and payload are deduplicated even after the expected version becomes stale; reusing the ID with a different payload fails. Clients reload on `409`. Explicit SetPlaying, Seek and Settings controls may retry once against the refreshed version. Queue edits may retry once only when the control state is unchanged and the conflict came from progress alone. Checkpoint and Ended reports are never replayed against a newer version. Infrastructure failures remain server failures rather than being reported as version conflicts.
 
-Start and TakeOver explicitly acquire device ownership. Other commands require that device. TakeOver preserves position and pauses the session. The web client restores paused and acquires playback when the user resumes. SignalR does not announce ownership changes or queue edits; another tab discovers a stale version when its next command is rejected and reloads. Audio is rendered only by the owning client; this is not synchronized multiroom audio. PlayBack status is the last reported checkpoint, not proof that a disconnected device is still playing.
+Start and TakeOver explicitly acquire device ownership. Only Checkpoint and Ended require the active device; other authenticated clients of the same user may control pause/resume, seeking, settings and queue edits without changing the audio device. TakeOver preserves position and pauses the session. The web client never starts audio during restoration; observing clients display the shared playback state and normal resume controls the existing audio device. The existing device button explicitly plays on the current device through TakeOver. SignalR announces ownership changes and queue edits so other tabs can refresh and a previous owner can pause. Audio is rendered only by the owning client; this is not synchronized multiroom audio. PlayBack status is the last reported state, not proof that a disconnected device is still playing. A remote pause projects the last playing position to the command time and clamps it to the track duration. Volume and mute remain device-local.
 
-SignalR sends `QueueChanged` only when the current `TrackId` changes. Queue edits, checkpoints, seeks, play/pause changes, takeover and a new occurrence of the same track do not broadcast this event. New connections still receive `QueueSnapshot`. Track-change notifications are delivered through RabbitMQ after the session, queue rows, command receipt and outbox message commit together. Each API instance has its own RabbitMQ consumer endpoint, so every API instance can relay changes to its local SignalR clients without database polling. The WebApp BFF connects to the authenticated Hub server-to-server and relays snapshots through its existing same-origin SSE endpoint, keeping access tokens on the server. The network path from the BFF to the API must allow WebSocket upgrades. PlayBack checkpoints are sent every 15 seconds while playing and on explicit pause/seek/page lifecycle notifications. Abrupt termination can lose the last checkpoint interval.
+SignalR sends `QueueChanged` for queue commands, takeover, seek, and play/pause changes. A periodic checkpoint that only updates position skips the broadcast. New connections still receive `QueueSnapshot`. Playback notifications are delivered through RabbitMQ after the session, queue rows, command receipt and outbox message commit together. Each API instance has its own RabbitMQ consumer endpoint, so every API instance can relay changes to its local SignalR clients without database polling. The WebApp BFF connects to the authenticated Hub server-to-server and relays snapshots through its existing same-origin SSE endpoint, keeping access tokens on the server. The network path from the BFF to the API must allow WebSocket upgrades. PlayBack checkpoints are sent every 15 seconds while playing and on explicit pause/seek/page lifecycle notifications. Abrupt termination can lose the last checkpoint interval.
+
+Snapshots include a persisted `positionRevision`. Explicit seeks, selection/navigation/restarts and play-state transitions advance it; ordinary progress checkpoints and settings/queue edits do not. The owning browser applies a changed revision to native audio even when the queue entry ID is unchanged. SSE reconnects can therefore recover a missed seek or restart without interrupting audio for an ordinary settings update.
 
 ## Rollout and verification
 
 1. Apply migrations through `20261101000000_NormalizePlayBackQueue` using the existing migration deployment process. This migration deliberately drops existing playback sessions and command receipts, then creates the relational queue tables. Existing queue contents and retry receipts are discarded; they are not converted from the old JSON state.
-2. Coordinate the destructive session reset with the API and WebApp rollout. Stop old API instances before applying the migration, then start the updated API and deploy the updated WebApp BFF. No new environment variables or external services are required.
+2. Deploy clients that send the required `operation` envelope before removing support for flat commands. Coordinate the destructive session reset with the API and WebApp rollout. Stop old API instances before applying the migration, then start the updated API and deploy the updated WebApp BFF. No new environment variables or external services are required.
 3. Verify playlist start at a chosen track, explicit next/append, shuffle, repeat, reload restoration, queue-row persistence, checkpoints, and track-change notifications.
 
-API integration tests apply the migration to an isolated PostgreSQL container and require Docker. Application tests use SQLite for context resolution, relational queue persistence and command semantics. Command receipts continue to preserve retry deduplication; monitor table growth, especially with periodic checkpoints.
+API integration tests apply the migrations to an isolated PostgreSQL container and require Docker. Application tests use SQLite for context resolution, relational queue persistence and command semantics. The worker deletes command receipts older than seven days each day at 04:00 UTC. Set `Workers__PlayBackReceiptRetentionDays` on the worker to override the retention period. After expiry, a replay of a committed command receives a stale-version conflict. Apply the receipt creation-date index migration before deploying the worker to keep cleanup efficient.
+
+Apply `20261110011406_AddPlayBackPositionRevision` before deploying this API revision, then deploy WebApp with its regenerated playback contract. This additive migration initializes existing sessions to revision zero and preserves their queue contents. No database migration was applied to a deployed environment during implementation.
+
+Verification for remote controls: both builds and the frontend type check passed; backend playback application tests (36) and PostgreSQL API/reader tests (22) passed. The PostgreSQL tests ran in an isolated Linux SDK container because the Windows Testcontainers runner cannot reach the WSL Docker socket. Frontend tests cover independent audio devices and the SignalR-to-SSE relay; compiled-server smoke checks passed. The repository-wide frontend formatter still reports an existing unrelated issue in PendingWork.md. Real deployed browser/gateway/broker behavior remains a deployment check.
+
+`PlayBackState` is a mutable application model with public setters and a nullable `UpdatedAt` for an untouched session. It has no JSON attributes. Persistence still requires the timestamp established by a successful command; the database timestamp remains required.
+
+The Web API owns playback request/response DTOs under `DataTransferObjects/PlayBack`, including nested operations, contexts, starts, settings and queue entries. HTTP request validation runs on API DTOs before mapping to application commands. HTTP responses and initial SignalR snapshots are mapped to constructor-based API response records, copying queue/context collections. JSON polymorphism and strict enum converters belong to the API. `PlayBackCommandFingerPrint` computes a versioned canonical binary fingerprint in the application service layer, independently of API DTOs or JSON metadata. The undeployed JSON fingerprint implementation was replaced directly without compatibility code. See [Playback command fingerprints](PlayBackFingerprints.md) for the persisted byte contract and tests. Routes, discriminator strings and JSON field names are unchanged; regenerate the WebApp OpenAPI types because schema component names now describe DTOs. No additional database migration is required.

@@ -4,6 +4,6 @@ namespace Musify.Application.PlayBack.Responses
         Guid Id,
         string Title,
         string Artist,
-        string ArtistUserId,
+        long ArtistUserId,
         double DurationSeconds);
 }

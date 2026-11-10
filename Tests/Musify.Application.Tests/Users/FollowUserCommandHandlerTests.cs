@@ -4,6 +4,8 @@ using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Xunit;
 
+using Musify.Domain.Entities.Users;
+
 namespace Musify.Application.Tests.Users
 {
     public sealed class FollowUserCommandHandlerTests : HandlerTestBase
@@ -28,7 +30,7 @@ namespace Musify.Application.Tests.Users
         {
             var follower = TestEntities.User(1, "follower");
             var followed = TestEntities.User(2, "followed");
-            await SeedAsync(follower, followed, new Musify.Domain.Entities.UserFollow { FollowerId = follower.Id, FollowedId = followed.Id });
+            await SeedAsync(follower, followed, new UserFollow { FollowerId = follower.Id, FollowedId = followed.Id });
 
             var result = await CreateHandler().Handle(new FollowUserCommand(follower.Id, followed.Id), TestContext.Current.CancellationToken);
 

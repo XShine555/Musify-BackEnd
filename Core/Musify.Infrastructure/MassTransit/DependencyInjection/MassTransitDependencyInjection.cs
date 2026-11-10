@@ -1,6 +1,9 @@
+using System.Net;
+using Amazon.S3;
 using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.MassTransit.Sagas;
@@ -15,8 +18,7 @@ namespace Musify.Infrastructure.MassTransit
             IConfiguration configuration,
             Action<IBusRegistrationConfigurator>? configureConsumers = null)
         {
-            RegisterValidatedOptions<MassTransitConfiguration>(
-                serviceDescriptors,
+            serviceDescriptors.AddValidatedOptions<MassTransitConfiguration>(
                 configuration,
                 MassTransitConfiguration.SectionName);
 
@@ -53,15 +55,25 @@ namespace Musify.Infrastructure.MassTransit
 
         public static IServiceCollection AddMassTransitConsumers(this IServiceCollection serviceDescriptors, IConfiguration configuration)
         {
-            RegisterValidatedOptions<MassTransitConfiguration>(
-                serviceDescriptors,
+            serviceDescriptors.AddValidatedOptions<MassTransitConfiguration>(
                 configuration,
                 MassTransitConfiguration.SectionName);
 
-            RegisterValidatedOptions<WorkerConfiguration>(
-                serviceDescriptors,
+            serviceDescriptors.AddValidatedOptions<WorkerConfiguration>(
                 configuration,
                 WorkerConfiguration.SectionName);
+
+            serviceDescriptors.AddOptions<WorkerConfiguration>()
+                .PostConfigure(options =>
+                {
+                    if (options.Routes != null && !string.IsNullOrWhiteSpace(options.Routes.TemporaryFilesDirectory))
+                    {
+                        options.Routes.TemporaryFilesDirectory = Path.GetFullPath(options.Routes.TemporaryFilesDirectory);
+                    }
+                })
+                .Validate(options => options.Routes != null
+                    && !string.IsNullOrWhiteSpace(options.Routes.TemporaryFilesDirectory),
+                    "Workers:Routes:TemporaryFilesDirectory is required.");
 
             RegisterRoutingSlipBuilders(serviceDescriptors);
 
@@ -125,11 +137,17 @@ namespace Musify.Infrastructure.MassTransit
 
         static void UseStandardRetry(IReceiveEndpointConfigurator endpointConfigurator) =>
             endpointConfigurator.UseMessageRetry(retryConfigurator =>
+            {
+                retryConfigurator.Ignore<ArgumentException>();
+                retryConfigurator.Ignore<AmazonS3Exception>(exception =>
+                    exception.StatusCode == HttpStatusCode.NotFound || exception.ErrorCode == "NoSuchKey");
+
                 retryConfigurator.Exponential(
                     retryLimit: 5,
                     minInterval: TimeSpan.FromSeconds(1),
                     maxInterval: TimeSpan.FromSeconds(30),
-                    intervalDelta: TimeSpan.FromSeconds(2)));
+                    intervalDelta: TimeSpan.FromSeconds(2));
+            });
 
         static void ConfigureRabbitMqHost(
             IRabbitMqBusFactoryConfigurator busFactoryConfigurator,

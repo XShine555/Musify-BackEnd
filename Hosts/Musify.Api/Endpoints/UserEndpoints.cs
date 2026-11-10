@@ -1,13 +1,15 @@
 using Mediator;
 using Musify.Api.Authentication;
+using Musify.Api.DataTransferObjects.Shared;
+using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Extensions;
 using Musify.Api.Filters;
+using Musify.Api.Mappers;
 using Musify.Application.Shared;
-using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks;
 using Musify.Application.Users;
-using Musify.Application.Users.Responses;
 
 namespace Musify.Api.Endpoints;
 
@@ -21,18 +23,18 @@ public static class UserEndpoints
         group.MapGet("/", GetUsers)
             .WithName("GetUsers")
             .WithSummary("Get Paginated Users.")
-            .Produces<PaginatedResponse<UserSummaryResponse>>();
+            .Produces<PageResponse<UserSummaryResponse>>();
 
         group.MapGet("/{id}", GetUserById)
             .WithName("GetUserById")
             .WithSummary("Get A User By Id.")
-            .Produces<UserApplicationResponse>()
+            .Produces<UserResponse>()
             .Produces(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/listening-history", GetListeningHistory)
             .WithName("GetListeningHistory")
             .WithSummary("Get A User'S Listening History.")
-            .Produces<IEnumerable<TrackApplicationResponse>>()
+            .Produces<IEnumerable<TrackResponse>>()
             .Produces(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/listening-stats", GetListeningStats)
@@ -43,7 +45,7 @@ public static class UserEndpoints
         group.MapGet("/{id}/last-listened-track", GetLastTrackListenedByUserId)
             .WithName("GetLastTrackListenedByUserId")
             .WithSummary("Get The Last Track A User Listened To.")
-            .Produces<TrackApplicationResponse>()
+            .Produces<TrackResponse>()
             .Produces(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/profile", GetUserProfile)
@@ -55,14 +57,14 @@ public static class UserEndpoints
         group.MapGet("/{id}/followers", GetFollowers)
             .WithName("GetUserFollowers")
             .WithSummary("Get The Users Following A User. Visible To The User And To Mutual Followers.")
-            .Produces<PaginatedResponse<UserSummaryResponse>>()
+            .Produces<PageResponse<UserSummaryResponse>>()
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/following", GetFollowing)
             .WithName("GetUserFollowing")
             .WithSummary("Get The Users A User Follows.")
-            .Produces<PaginatedResponse<UserSummaryResponse>>()
+            .Produces<PageResponse<UserSummaryResponse>>()
             .Produces(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/is-following", IsFollowing)
@@ -92,7 +94,7 @@ public static class UserEndpoints
             .WithName("CreateUser")
             .WithSummary("Create A New User.")
             .AddEndpointFilter<ValidationFilter<CreateUserRequest>>()
-            .Produces<UserApplicationResponse>(StatusCodes.Status201Created)
+            .Produces<UserResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status409Conflict);
 
@@ -108,7 +110,7 @@ public static class UserEndpoints
         int pageSize = 10)
     {
         var result = await mediator.Send(new GetUsersQuery(pageNumber, pageSize, usernameSearch, currentUser.Id), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(UserResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> GetUserById(
@@ -117,15 +119,16 @@ public static class UserEndpoints
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new GetUserByIdQuery(id), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(UserResponseMapper.ToResponse);
     }
 
-    private static async Task<IEnumerable<TrackApplicationResponse>> GetListeningHistory(
+    private static async Task<IReadOnlyList<TrackResponse>> GetListeningHistory(
         IMediator mediator,
         long id,
         CancellationToken cancellationToken)
     {
-        return await mediator.Send(new GetListeningHistoryQuery(id), cancellationToken);
+        var tracks = await mediator.Send(new GetListeningHistoryQuery(id), cancellationToken);
+        return TrackResponseMapper.ToResponse(tracks);
     }
 
     private static async Task<ListeningStatsResponse> GetListeningStats(
@@ -142,7 +145,7 @@ public static class UserEndpoints
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new GetLastTrackListenedByUserIdQuery(id), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(TrackResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> GetUserProfile(
@@ -152,7 +155,7 @@ public static class UserEndpoints
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new GetUserProfileQuery(id, currentUser.Id), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(UserResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> GetFollowers(
@@ -164,7 +167,7 @@ public static class UserEndpoints
         int pageSize = 20)
     {
         var result = await mediator.Send(new GetUserFollowersQuery(currentUser.Id, id, pageNumber, pageSize), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(UserResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> GetFollowing(
@@ -176,7 +179,7 @@ public static class UserEndpoints
         int pageSize = 20)
     {
         var result = await mediator.Send(new GetUserFollowingQuery(currentUser.Id, id, pageNumber, pageSize), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(UserResponseMapper.ToResponse);
     }
 
     private static async Task<bool> IsFollowing(
@@ -217,6 +220,6 @@ public static class UserEndpoints
             new CreateUserCommand(request.Id, request.Name, request.FirstName, request.SecondName),
             cancellationToken);
 
-        return result.ToCreatedResult(user => $"/users/{user.Id}");
+        return result.ToCreatedResult(UserResponseMapper.ToResponse, user => $"/users/{user.Id}");
     }
 }

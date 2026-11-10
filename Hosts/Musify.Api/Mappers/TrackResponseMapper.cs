@@ -1,0 +1,27 @@
+using System.Globalization;
+using Musify.Api.DataTransferObjects.Shared;
+using Musify.Api.DataTransferObjects.Tracks;
+using Musify.Application.Shared;
+using Musify.Application.Tracks.Responses;
+
+namespace Musify.Api.Mappers
+{
+    public static class TrackResponseMapper
+    {
+        public static TrackResponse ToResponse(TrackApplicationResponse value) => new(
+            value.Id, value.Title, value.Artist, value.AudioStatus, value.Duration, value.ListensCount,
+            value.CreatedAt, value.UpdatedAt, value.OwnerUserId.ToString(CultureInfo.InvariantCulture),
+            value.Tags.ToArray(), value.IsExplicit);
+
+        public static PageResponse<TrackResponse> ToResponse(PaginatedResponse<TrackApplicationResponse> value) =>
+            PageResponse<TrackResponse>.FromApplication(value, ToResponse);
+
+        public static IReadOnlyList<TrackResponse> ToResponse(IEnumerable<TrackApplicationResponse> value) =>
+            value.Select(ToResponse).ToArray();
+
+        public static TrackSearchResultsResponse ToResponse(TracksSearchResponse value) => new(
+            value.Items.Select(item => new TrackSearchResultResponse(ToResponse(item.Track))).ToArray(),
+            value.PageNumber, value.PageSize, value.PageCount, value.TotalItemCount,
+            value.HasPreviousPage, value.HasNextPage);
+    }
+}

@@ -1,11 +1,9 @@
-using System.Text.Json.Serialization;
-using Musify.Application.PlayBack.Models.Enums;
+using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Models.Contexts
 {
     public sealed record FavoritesPlayBackContext() : PlayBackContext
     {
-        [JsonIgnore]
-        public override PlayBackContextType Type => PlayBackContextType.Favorites;
+        public override PlayBackContextKind Type => PlayBackContextKind.Favorites;
     }
 }

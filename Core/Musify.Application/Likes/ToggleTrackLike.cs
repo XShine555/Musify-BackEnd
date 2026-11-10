@@ -3,7 +3,8 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Likes
 {

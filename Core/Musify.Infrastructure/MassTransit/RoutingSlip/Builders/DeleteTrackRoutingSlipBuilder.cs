@@ -1,12 +1,10 @@
 using MassTransit;
-using MassTransit.Courier.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Configuration;
+using Musify.Application.Contracts;
 using Musify.Infrastructure.MassTransit.Activities.Files;
 using Musify.Infrastructure.MassTransit.Activities.Tracks;
 using Musify.Infrastructure.MassTransit.Arguments;
-using Musify.Infrastructure.MassTransit.Consumers;
-using Musify.Application.Contracts;
 
 namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 {
@@ -21,12 +19,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
             Guid? correlationId,
             CancellationToken cancellationToken)
         {
-            var routingSlipBuilder = new RoutingSlipBuilder(NewId.NextGuid());
-            routingSlipBuilder.AddVariable(RoutingSlipVariableNames.Workflow.CorrelationId, correlationId ?? Guid.Empty);
-
-            routingSlipBuilder.AddSubscription(
-                EndpointHelper.BuildConsumerUri(RoutingSlipCleanUpConsumer.QueueName),
-                RoutingSlipEvents.Completed | RoutingSlipEvents.Faulted);
+            var routingSlipBuilder = RoutingSlipBuilderFactory.Create(correlationId);
 
             var track = await database.Tracks
                 .AsNoTracking()
@@ -92,7 +85,8 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                         EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                         new RemoveFileFromBucketArguments(
                             bucket,
-                            trackConfiguration.Routes.BuildProcessedAudioPath(track.Audio.FolderName)));
+                            trackConfiguration.Routes.BuildProcessedAudioPath(track.Audio.FolderName),
+                            IsFolder: true));
                 }
             }
 

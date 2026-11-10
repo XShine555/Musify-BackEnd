@@ -3,7 +3,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Users
 {
@@ -48,7 +48,8 @@ namespace Musify.Application.Users
             user.ProfilePictureUrl = request.ProfilePictureUrl;
 
             var written = await database.SaveChangesAsync(cancellationToken);
-            if (written > 0) logger.LogInformation("Synced profile for user {UserId}", request.Id);
+            if (written > 0)
+                logger.LogInformation("Synced profile for user {UserId}", request.Id);
 
             return new Success();
         }

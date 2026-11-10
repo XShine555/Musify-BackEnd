@@ -1,9 +1,9 @@
-using MassTransit;
-using Amazon.S3;
-using Microsoft.Extensions.Logging;
-using Musify.Infrastructure.MassTransit.Arguments;
 using System.Net;
+using Amazon.S3;
+using MassTransit;
+using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Files
 {
@@ -18,10 +18,16 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
         {
             try
             {
-                await storageHandler.RemoveFileAsync(
-                    executeContext.Arguments.Bucket,
-                    executeContext.Arguments.Key,
-                    executeContext.CancellationToken);
+                var arguments = executeContext.Arguments;
+
+                if (arguments.IsFolder)
+                {
+                    await storageHandler.RemoveFolderAsync(arguments.Bucket, arguments.Key, executeContext.CancellationToken);
+                }
+                else
+                {
+                    await storageHandler.RemoveFileAsync(arguments.Bucket, arguments.Key, executeContext.CancellationToken);
+                }
                 return executeContext.Completed();
             }
             catch (AmazonS3Exception exception) when (
@@ -33,13 +39,6 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
                     executeContext.Arguments.Key,
                     executeContext.Arguments.Bucket);
                 return executeContext.Completed();
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to remove {Key} from bucket {Bucket}",
-                    executeContext.Arguments.Key,
-                    executeContext.Arguments.Bucket);
-                throw;
             }
         }
     }

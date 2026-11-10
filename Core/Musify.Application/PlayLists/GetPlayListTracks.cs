@@ -23,7 +23,8 @@ namespace Musify.Application.PlayLists
             var playListExists = await database.PlayLists
                 .AsNoTracking()
                 .AnyAsync(p => p.Id == request.PlayListId, cancellationToken);
-            if (!playListExists) return Error.NotFound();
+            if (!playListExists)
+                return Error.NotFound();
 
             var tracksQuery = database.PlayListHasTracks
                 .AsNoTracking()

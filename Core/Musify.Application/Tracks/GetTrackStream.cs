@@ -30,7 +30,8 @@ namespace Musify.Application.Tracks
                 .Select(t => new { t.Id, t.Audio })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (track == null) return Error.NotFound();
+            if (track == null)
+                return Error.NotFound();
 
             if (!track.Audio.IsProcessed)
             {

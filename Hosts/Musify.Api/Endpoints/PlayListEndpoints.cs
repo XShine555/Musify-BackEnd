@@ -1,14 +1,17 @@
 using Mediator;
-using Musify.Application.PlayLists;
-using Musify.Application.PlayLists.Responses;
-using Musify.Application.Tracks;
-using Musify.Application.Tracks.Responses;
-using Musify.Application.Shared;
-using Musify.Application.Contracts;
 using Musify.Api.Authentication;
 using Musify.Api.DataTransferObjects.PlayLists;
+using Musify.Api.DataTransferObjects.Shared;
+using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.Extensions;
 using Musify.Api.Filters;
+using Musify.Api.Mappers;
+using Musify.Application.Contracts;
+using Musify.Application.PlayLists.Responses;
+using Musify.Application.PlayLists;
+using Musify.Application.Shared;
+using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks;
 
 namespace Musify.Api.Endpoints;
 
@@ -38,7 +41,7 @@ public static class PlayListEndpoints
         group.MapGet("/{playlistId}/tracks", GetPlayListTracks)
             .WithName("GetPlayListTracks")
             .WithSummary("Get Paginated Tracks Of A PlayList.")
-            .Produces<PaginatedResponse<TrackApplicationResponse>>()
+            .Produces<PageResponse<TrackResponse>>()
             .Produces(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/cover", GetPlayListCover)
@@ -89,7 +92,7 @@ public static class PlayListEndpoints
             .WithName("AddPlayListTrack")
             .WithSummary("Add One Of Your Tracks To A PlayList.")
             .RequireAuthorization()
-            .Produces<TrackApplicationResponse>(StatusCodes.Status201Created)
+            .Produces<TrackResponse>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
@@ -146,7 +149,7 @@ public static class PlayListEndpoints
         int pageSize = 10)
     {
         var result = await mediator.Send(new GetPlayListTracksQuery(playlistId, pageNumber, pageSize), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(TrackResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> GetPlayListCover(
@@ -158,7 +161,8 @@ public static class PlayListEndpoints
         string size = "medium")
     {
         var result = await mediator.Send(new GetPlayListCoverQuery(id, size), cancellationToken);
-        if (result.IsError) return Results.NotFound();
+        if (result.IsError)
+            return Results.NotFound();
 
         var location = result.Value;
         var stream = await storageService.GetFileAsync(location.Bucket, location.Key, cancellationToken);
@@ -226,10 +230,11 @@ public static class PlayListEndpoints
         var addResult = await mediator.Send(
             new AddTrackToPlayListCommand(currentUser.RequiredId, playlistId, request.TrackId),
             cancellationToken);
-        if (addResult.IsError) return addResult.ToHttpResult();
+        if (addResult.IsError)
+            return addResult.ToHttpResult();
 
         var trackResult = await mediator.Send(new GetTrackByIdQuery(request.TrackId), cancellationToken);
-        return trackResult.ToCreatedResult(track => $"/tracks/{track.Id}");
+        return trackResult.ToCreatedResult(TrackResponseMapper.ToResponse, track => $"/tracks/{track.Id}");
     }
 
     private static async Task<IResult> RemoveTrackFromPlayList(

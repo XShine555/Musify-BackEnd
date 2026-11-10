@@ -24,7 +24,7 @@ namespace Musify.Api.PlayBack
 
             await Clients.Caller.SendAsync(
                 "QueueSnapshot",
-                snapshot,
+                PlayBackResponseMapper.ToResponse(snapshot),
                 Context.ConnectionAborted);
 
             await base.OnConnectedAsync();
@@ -34,7 +34,8 @@ namespace Musify.Api.PlayBack
         {
             var rawUserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            if (long.TryParse(rawUserId, out var userId) && userId != 0) return userId;
+            if (long.TryParse(rawUserId, out var userId) && userId != 0)
+                return userId;
 
             throw new HubException("The authenticated user ID claim is missing or invalid.");
         }

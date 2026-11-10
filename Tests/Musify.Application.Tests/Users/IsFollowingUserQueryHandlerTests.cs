@@ -1,6 +1,6 @@
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Users;
 using Xunit;
 
 namespace Musify.Application.Tests.Users

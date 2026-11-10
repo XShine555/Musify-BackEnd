@@ -1,4 +1,10 @@
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Listening;
+using Musify.Domain.Entities.Mixes;
+using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tests.TestSupport

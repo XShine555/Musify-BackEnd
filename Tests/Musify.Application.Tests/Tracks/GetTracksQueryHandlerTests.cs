@@ -1,5 +1,7 @@
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Xunit;
 
@@ -17,8 +19,8 @@ namespace Musify.Application.Tests.Tracks
             var trackB = TestEntities.Track(owner, "Beta");
             await SeedAsync(
                 owner, trackA, trackB,
-                new Musify.Domain.Entities.UserHasTrack { UserId = owner.Id, TrackId = trackA.Id },
-                new Musify.Domain.Entities.UserHasTrack { UserId = owner.Id, TrackId = trackB.Id });
+                new UserHasTrack { UserId = owner.Id, TrackId = trackA.Id },
+                new UserHasTrack { UserId = owner.Id, TrackId = trackB.Id });
 
             var result = await CreateHandler().Handle(new GetTracksQuery(Name: null, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
@@ -35,8 +37,8 @@ namespace Musify.Application.Tests.Tracks
             var other = TestEntities.Track(owner, "Imagine");
             await SeedAsync(
                 owner, match, other,
-                new Musify.Domain.Entities.UserHasTrack { UserId = owner.Id, TrackId = match.Id },
-                new Musify.Domain.Entities.UserHasTrack { UserId = owner.Id, TrackId = other.Id });
+                new UserHasTrack { UserId = owner.Id, TrackId = match.Id },
+                new UserHasTrack { UserId = owner.Id, TrackId = other.Id });
 
             var result = await CreateHandler().Handle(new GetTracksQuery(Name: "rhapsody", PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
@@ -53,8 +55,8 @@ namespace Musify.Application.Tests.Tracks
             var jazz = TestEntities.Track(owner, "Smooth", tags: [Genre.Jazz]);
             await SeedAsync(
                 owner, rock, jazz,
-                new Musify.Domain.Entities.UserHasTrack { UserId = owner.Id, TrackId = rock.Id },
-                new Musify.Domain.Entities.UserHasTrack { UserId = owner.Id, TrackId = jazz.Id });
+                new UserHasTrack { UserId = owner.Id, TrackId = rock.Id },
+                new UserHasTrack { UserId = owner.Id, TrackId = jazz.Id });
 
             var result = await CreateHandler().Handle(new GetTracksQuery(null, 1, 10, Genre.Indie), TestContext.Current.CancellationToken);
 

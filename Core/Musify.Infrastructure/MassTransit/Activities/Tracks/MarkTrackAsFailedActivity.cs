@@ -22,6 +22,17 @@ namespace Musify.Infrastructure.MassTransit.Activities.Tracks
             if (track != null)
             {
                 track.LifeCycleStatus = LifeCycleStatus.Failed;
+
+                if (track.Pictures.ProcessingStatus != ProcessingStatus.Completed)
+                {
+                    track.Pictures.ProcessingStatus = ProcessingStatus.Failed;
+                }
+
+                if (track.Audio.TranscodeStatus != ProcessingStatus.Completed)
+                {
+                    track.Audio.TranscodeStatus = ProcessingStatus.Failed;
+                }
+
                 await database.SaveChangesAsync(executeContext.CancellationToken);
                 logger.LogInformation("Marked track {TrackId} as failed", executeContext.Arguments.TrackId);
             }

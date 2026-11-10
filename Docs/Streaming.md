@@ -16,7 +16,7 @@ Access is authorized for **the track's folder prefix** via a short-lived *stream
 
 ## Flow
 
-1. `GET /tracks/{id}/stream` (authenticated) → the API authorizes the request and returns:
+1. `GET /tracks/{id}/stream` (authenticated, or anonymous when enabled) → the API authorizes the request and returns:
    ```json
    { "manifestUrl": "http://<gateway>/media/Tracks/ProcessedAudios/<folder>/audio.m4a",
      "ticket": "<JWT RS256>", "expiresInSeconds": 3600 }
@@ -53,3 +53,9 @@ Yes. Each ticket is scoped to **one** folder (one track). Playing a different on
 - Today, the policy for who can request a ticket is "any authenticated user" (TODO: restrict it with `UserHasTrack`/visibility).
 - The prefix check is a literal `StartsWith`; it would be worth hardening it against `..` path traversal, even though browsers and ASP.NET normalize `..`.
 - The ticket travels in the query string (`?t=`); the gateway strips it before forwarding, so it never reaches the filer's logs.
+
+## Anonymous listening
+
+`PlayBack:AllowAnonymousListening` controls whether unauthenticated users can request a track stream. When disabled, the stream endpoint returns 401. `PlayBack:AnonymousFragmentSeconds` sets the preview duration; zero keeps the existing unlimited behavior. Stream responses include `previewDurationSeconds` (null for authenticated or unlimited playback) and a null `listenId` for anonymous listeners. Anonymous streams create neither listening-history records nor playback sessions or queue entries.
+
+The WebApp plays a single current track locally, stops at the returned preview duration, and never opens queue synchronization for an anonymous visitor. The gateway independently enforces the existing signed-ticket byte cap, calculated using `EstimatedAudioBytesPerSecond`. This byte restriction is an estimate of the configured duration and can end playback earlier; the frontend duration limit does not replace server-side authorization.

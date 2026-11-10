@@ -1,5 +1,4 @@
 using MassTransit;
-using MassTransit.Courier.Contracts;
 using Musify.Application.Events;
 using Musify.Infrastructure.MassTransit.Activities.Files;
 using Musify.Infrastructure.MassTransit.Activities.Tracks;
@@ -8,16 +7,18 @@ using Musify.Infrastructure.MassTransit.RoutingSlip;
 
 namespace Musify.Infrastructure.MassTransit.Consumers
 {
-    public class TrackProcessingFailedConsumer(IBus bus) : IConsumer<TrackProcessingFailed>
+    public class TrackProcessingFailedConsumer : IConsumer<TrackProcessingFailed>
     {
         public async Task Consume(ConsumeContext<TrackProcessingFailed> context)
         {
             var message = context.Message;
 
-            var builder = new RoutingSlipBuilder(NewId.NextGuid());
-            builder.AddSubscription(
-                EndpointHelper.BuildConsumerUri(RoutingSlipCleanUpConsumer.QueueName),
-                RoutingSlipEvents.Completed | RoutingSlipEvents.Faulted);
+            var builder = RoutingSlipBuilderFactory.Create(context.CorrelationId);
+
+            builder.AddActivity(
+                ActivityNames.MarkTrackAsFailed,
+                EndpointHelper.BuildExecuteActivityUri(MarkTrackAsFailedActivity.ExecuteEndpointName),
+                new MarkTrackAsFailedArguments(message.TrackId));
 
             if (!string.IsNullOrWhiteSpace(message.Bucket) && !string.IsNullOrWhiteSpace(message.PictureKey))
                 builder.AddActivity(
@@ -31,12 +32,7 @@ namespace Musify.Infrastructure.MassTransit.Consumers
                     EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                     new RemoveFileFromBucketArguments(message.Bucket, message.AudioKey));
 
-            builder.AddActivity(
-                ActivityNames.MarkTrackAsFailed,
-                EndpointHelper.BuildExecuteActivityUri(MarkTrackAsFailedActivity.ExecuteEndpointName),
-                new MarkTrackAsFailedArguments(message.TrackId));
-
-            await bus.Execute(builder.Build());
+            await builder.Build().Execute(context, context, context.CancellationToken);
         }
     }
 }

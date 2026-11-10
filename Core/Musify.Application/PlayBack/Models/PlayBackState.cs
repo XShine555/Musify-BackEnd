@@ -1,5 +1,5 @@
-using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Contexts;
+using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Models
 {
@@ -13,14 +13,18 @@ namespace Musify.Application.PlayBack.Models
 
         public bool Shuffle { get; set; }
 
-        public RepeatMode Repeat { get; set; } = RepeatMode.Off;
+        public PlayBackRepeatMode Repeat { get; set; } = PlayBackRepeatMode.Off;
 
         public Guid? ActiveDeviceId { get; set; }
 
-        public DateTime UpdatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
 
         public double PositionSeconds { get; set; }
 
+        public long PositionRevision { get; set; }
+
         public bool IsPlaying { get; set; }
+
+        public int FindEntryIndex(Guid? entryId) => Items.FindIndex(entry => entry.Id == entryId);
     }
 }

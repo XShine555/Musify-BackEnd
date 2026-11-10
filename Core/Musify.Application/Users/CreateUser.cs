@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Users.Responses;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Users
 {

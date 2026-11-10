@@ -5,11 +5,9 @@ using Musify.Infrastructure.MassTransit.RoutingSlip.Builders;
 namespace Musify.Infrastructure.MassTransit.Consumers
 {
     public class DeletePlayListConsumer(
-        IBus bus,
         DeletePlayListRoutingSlipBuilder routingSlipBuilder)
         : IConsumer<DeletePlayListEvent>
     {
-
         public async Task Consume(ConsumeContext<DeletePlayListEvent> consumeContext)
         {
             var routingSlip = (await routingSlipBuilder
@@ -20,7 +18,7 @@ namespace Musify.Infrastructure.MassTransit.Consumers
                         consumeContext.CancellationToken))
                 .Build();
 
-            await bus.Execute(routingSlip);
+            await routingSlip.Execute(consumeContext, consumeContext, consumeContext.CancellationToken);
         }
     }
 }

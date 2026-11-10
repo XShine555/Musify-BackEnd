@@ -11,7 +11,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace Musify.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(Database)) ]
+    [DbContext(typeof(Database))]
     partial class DatabaseModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
@@ -192,7 +192,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("OutboxState");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Album", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Albums.Album", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -234,7 +234,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("Albums");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.AlbumHasTrack", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Albums.AlbumHasTrack", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -262,7 +262,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("AlbumHasTrack");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.ListeningHistory", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Listening.ListeningHistory", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -295,7 +295,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("ListeningHistory");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Mix", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Mixes.Mix", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -329,7 +329,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("Mixes");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.MixItem", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Mixes.MixItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -353,7 +353,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("MixItems");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayBackCommandReceipt", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackCommandReceipt", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("text");
@@ -361,60 +361,40 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Fingerprint")
+                    b.Property<string>("FingerPrint")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("Fingerprint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.ToTable("PlayBackCommandReceipts");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayBackSession", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackContextSelectionTrack", b =>
                 {
-                    b.Property<Guid?>("ActiveDeviceId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("CurrentEntryId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("ContextId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int?>("ContextLibrarySort")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("ContextType")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("IsPlaying")
-                        .HasColumnType("boolean");
-
-                    b.Property<double>("PositionSeconds")
-                        .HasColumnType("double precision");
-
-                    b.Property<int>("Repeat")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("Shuffle")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<long>("UserId")
                         .HasColumnType("bigint");
 
-                    b.Property<long>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint");
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
 
-                    b.HasKey("UserId");
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid");
 
-                    b.ToTable("PlayBackSessions");
+                    b.HasKey("UserId", "Position");
+
+                    b.ToTable("PlayBackContextSelectionTracks");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayBackQueueEntry", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackQueueEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -423,11 +403,11 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPriority")
                         .HasColumnType("boolean");
 
-                    b.Property<long>("OriginalOrder")
-                        .HasColumnType("bigint");
-
                     b.Property<int>("Origin")
                         .HasColumnType("integer");
+
+                    b.Property<long>("OriginalOrder")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer");
@@ -448,23 +428,54 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("PlayBackQueueEntries");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayBackContextSelectionTrack", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackSession", b =>
                 {
                     b.Property<long>("UserId")
                         .HasColumnType("bigint");
 
-                    b.Property<int>("Position")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("TrackId")
+                    b.Property<Guid?>("ActiveDeviceId")
                         .HasColumnType("uuid");
 
-                    b.HasKey("UserId", "Position");
+                    b.Property<Guid?>("ContextId")
+                        .HasColumnType("uuid");
 
-                    b.ToTable("PlayBackContextSelectionTracks");
+                    b.Property<int>("ContextLibrarySort")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ContextType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("CurrentEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsPlaying")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("PositionRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<double>("PositionSeconds")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("Repeat")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Shuffle")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("PlayBackSessions");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayList", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayLists.PlayList", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -508,7 +519,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("PlayLists");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayListHasTrack", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayLists.PlayListHasTrack", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -535,7 +546,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("PlayListHasTrack");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Track", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Tracks.Track", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -576,7 +587,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("Tracks");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.TrackLike", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Tracks.TrackLike", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -601,7 +612,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("TrackLikes");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.TrackTag", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Tracks.TrackTag", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -621,7 +632,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("TrackTags");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Upload", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Uploads.Upload", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -650,7 +661,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("Upload");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.UploadIntent", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Uploads.UploadIntent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -701,7 +712,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("UploadIntents");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.User", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Users.User", b =>
                 {
                     b.Property<long>("Id")
                         .HasColumnType("bigint");
@@ -739,7 +750,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("User");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.UserFollow", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Users.UserFollow", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -764,7 +775,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("UserFollows");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.UserHasTrack", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Users.UserHasTrack", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -887,9 +898,9 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("MessageId", "ConsumerId");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Album", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Albums.Album", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.User", "Owner")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -937,15 +948,15 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("Pictures");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.AlbumHasTrack", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Albums.AlbumHasTrack", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.Album", "Album")
+                    b.HasOne("Musify.Domain.Entities.Albums.Album", "Album")
                         .WithMany("AlbumTracks")
                         .HasForeignKey("AlbumId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Musify.Domain.Entities.Track", "Track")
+                    b.HasOne("Musify.Domain.Entities.Tracks.Track", "Track")
                         .WithMany("AlbumTracks")
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -956,15 +967,15 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("Track");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.ListeningHistory", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Listening.ListeningHistory", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.Track", "Track")
+                    b.HasOne("Musify.Domain.Entities.Tracks.Track", "Track")
                         .WithMany("ListeningHistories")
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Musify.Domain.Entities.User", "User")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "User")
                         .WithMany("ListeningHistories")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -975,9 +986,9 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Mix", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Mixes.Mix", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.User", "User")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -986,15 +997,15 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.MixItem", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Mixes.MixItem", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.Mix", "Mix")
+                    b.HasOne("Musify.Domain.Entities.Mixes.Mix", "Mix")
                         .WithMany("Items")
                         .HasForeignKey("MixId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Musify.Domain.Entities.Track", "Track")
+                    b.HasOne("Musify.Domain.Entities.Tracks.Track", "Track")
                         .WithMany()
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1005,9 +1016,27 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("Track");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayList", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackContextSelectionTrack", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.User", "User")
+                    b.HasOne("Musify.Domain.Entities.PlayBack.PlayBackSession", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackQueueEntry", b =>
+                {
+                    b.HasOne("Musify.Domain.Entities.PlayBack.PlayBackSession", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Musify.Domain.Entities.PlayLists.PlayList", b =>
+                {
+                    b.HasOne("Musify.Domain.Entities.Users.User", "User")
                         .WithMany("PlayLists")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1051,33 +1080,15 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayBackQueueEntry", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayLists.PlayListHasTrack", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.PlayBackSession", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Musify.Domain.Entities.PlayBackContextSelectionTrack", b =>
-                {
-                    b.HasOne("Musify.Domain.Entities.PlayBackSession", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Musify.Domain.Entities.PlayListHasTrack", b =>
-                {
-                    b.HasOne("Musify.Domain.Entities.PlayList", "PlayList")
+                    b.HasOne("Musify.Domain.Entities.PlayLists.PlayList", "PlayList")
                         .WithMany("PlayListTracks")
                         .HasForeignKey("PlayListId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Musify.Domain.Entities.Track", "Track")
+                    b.HasOne("Musify.Domain.Entities.Tracks.Track", "Track")
                         .WithMany("PlayListTracks")
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1088,9 +1099,9 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("Track");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Track", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Tracks.Track", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.User", "Owner")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1181,15 +1192,15 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.TrackLike", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Tracks.TrackLike", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.Track", "Track")
+                    b.HasOne("Musify.Domain.Entities.Tracks.Track", "Track")
                         .WithMany()
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Musify.Domain.Entities.User", "User")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1200,9 +1211,9 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.TrackTag", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Tracks.TrackTag", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.Track", "Track")
+                    b.HasOne("Musify.Domain.Entities.Tracks.Track", "Track")
                         .WithMany("Tags")
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1211,9 +1222,9 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("Track");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.UploadIntent", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Uploads.UploadIntent", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.User", "User")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1222,15 +1233,15 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.UserFollow", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Users.UserFollow", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.User", "Followed")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "Followed")
                         .WithMany()
                         .HasForeignKey("FollowedId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Musify.Domain.Entities.User", "Follower")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "Follower")
                         .WithMany()
                         .HasForeignKey("FollowerId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1241,15 +1252,15 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("Follower");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.UserHasTrack", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Users.UserHasTrack", b =>
                 {
-                    b.HasOne("Musify.Domain.Entities.Track", "Track")
+                    b.HasOne("Musify.Domain.Entities.Tracks.Track", "Track")
                         .WithMany("UserTracks")
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Musify.Domain.Entities.User", "User")
+                    b.HasOne("Musify.Domain.Entities.Users.User", "User")
                         .WithMany("UserTracks")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1260,22 +1271,22 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Album", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Albums.Album", b =>
                 {
                     b.Navigation("AlbumTracks");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Mix", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Mixes.Mix", b =>
                 {
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.PlayList", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.PlayLists.PlayList", b =>
                 {
                     b.Navigation("PlayListTracks");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.Track", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Tracks.Track", b =>
                 {
                     b.Navigation("AlbumTracks");
 
@@ -1288,7 +1299,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("UserTracks");
                 });
 
-            modelBuilder.Entity("Musify.Domain.Entities.User", b =>
+            modelBuilder.Entity("Musify.Domain.Entities.Users.User", b =>
                 {
                     b.Navigation("ListeningHistories");
 

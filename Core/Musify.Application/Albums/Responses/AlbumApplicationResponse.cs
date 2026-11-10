@@ -1,6 +1,4 @@
-using System.Text.Json.Serialization;
-using Musify.Domain.Entities;
-using Musify.Application.Serialization;
+using Musify.Domain.Entities.Albums;
 
 namespace Musify.Application.Albums.Responses
 {
@@ -9,7 +7,7 @@ namespace Musify.Application.Albums.Responses
         string Title,
         string? Description,
         int? ReleaseYear,
-        [property: JsonConverter(typeof(LongAsStringConverter)) ] long OwnerUserId,
+        long OwnerUserId,
         int TrackCount,
         string? SmallImageKeyName,
         string? MediumImageKeyName,

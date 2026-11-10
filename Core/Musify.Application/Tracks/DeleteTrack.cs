@@ -2,7 +2,8 @@ using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Application.Events;
 using Musify.Application.Contracts;
@@ -49,7 +50,7 @@ namespace Musify.Application.Tracks
                     new DeleteTrackEvent(track.Id, request.UserId),
                     cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish delete track event for track {TrackId}", request.TrackId);
                 return Error.Failure(description: $"Failed to delete track {request.TrackId}");
@@ -59,7 +60,7 @@ namespace Musify.Application.Tracks
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to mark track {TrackId} as processing before deletion", request.TrackId);
                 return Error.Failure(description: $"Failed to delete track {request.TrackId}");

@@ -1,4 +1,4 @@
-using Musify.Application.PlayBack.Models.Enums;
+using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Models
 {
@@ -7,6 +7,6 @@ namespace Musify.Application.PlayBack.Models
         Guid TrackId,
         Guid? SourceItemId,
         long OriginalOrder,
-        PlayBackContextType Origin,
+        PlayBackEntryOrigin Origin,
         bool IsPriority = false);
 }

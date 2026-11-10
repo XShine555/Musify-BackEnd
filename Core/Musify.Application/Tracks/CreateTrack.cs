@@ -7,7 +7,8 @@ using Musify.Application.Shared;
 using Musify.Application.Events;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Services;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Application.Contracts;
 
@@ -62,12 +63,14 @@ namespace Musify.Application.Tracks
             var pictureValidation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.PictureIntentId, request.UserId, cancellationToken);
-            if (pictureValidation.IsError) return pictureValidation.Errors;
+            if (pictureValidation.IsError)
+                return pictureValidation.Errors;
 
             var audioValidation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.AudioIntentId, request.UserId, cancellationToken);
-            if (audioValidation.IsError) return audioValidation.Errors;
+            if (audioValidation.IsError)
+                return audioValidation.Errors;
 
             var pictureIntent = pictureValidation.Value;
             var audioIntent = audioValidation.Value;
@@ -137,7 +140,7 @@ namespace Musify.Application.Tracks
                             trackConfiguration.PicturesSizes.LargePictureHeight)),
                     cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish create track event for track {TrackId}", trackEntity.Id);
                 return Error.Failure(description: $"Failed to create track for {request.Title}");
@@ -147,7 +150,7 @@ namespace Musify.Application.Tracks
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to save track {Title}", request.Title);
                 return Error.Failure(description: $"Failed to create track for {request.Title}");

@@ -1,7 +1,7 @@
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Tracks.Responses;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Listening;
 
 namespace Musify.Application.Services;
 
@@ -43,12 +43,17 @@ public sealed class TrackStreamIssuer(
             listenId = newListeningHistory.Id;
         }
 
-        return new TrackStreamResponse(manifestUrl, ticket.Token, ticket.ExpiresInSeconds, listenId);
+        int? previewDurationSeconds = null;
+        if (userId == null && playbackConfiguration.AnonymousFragmentSeconds > 0)
+            previewDurationSeconds = playbackConfiguration.AnonymousFragmentSeconds;
+
+        return new TrackStreamResponse(manifestUrl, ticket.Token, ticket.ExpiresInSeconds, listenId, previewDurationSeconds);
     }
 
     long? AnonymousFragmentBytes(long? userId)
     {
-        if (userId !=null || playbackConfiguration.AnonymousFragmentSeconds <= 0) return null;
+        if (userId != null || playbackConfiguration.AnonymousFragmentSeconds <= 0)
+            return null;
 
         return (long)playbackConfiguration.AnonymousFragmentSeconds * playbackConfiguration.EstimatedAudioBytesPerSecond;
     }

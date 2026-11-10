@@ -13,6 +13,8 @@
          pin it explicitly so it doesn't win over the 10.0.8 the rest of the
          solution (and Musify.Infrastructure itself) is built against. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="NSubstitute" />
@@ -30,6 +32,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Musify.Application.Tests\TestSupport\TestDatabase.cs" Link="TestSupport\TestDatabase.cs" />
+    <Compile Include="..\Musify.Application.Tests\TestSupport\TestEntities.cs" Link="TestSupport\TestEntities.cs" />
     <ProjectReference Include="..\..\Core\Musify.Domain\Domain.csproj" />
     <ProjectReference Include="..\..\Core\Musify.Application\Application.csproj" />
     <ProjectReference Include="..\..\Core\Musify.Infrastructure\Infrastructure.csproj" />

@@ -25,7 +25,8 @@ namespace Musify.Application.PlayLists
                 .Select(p => p.Pictures)
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (pictures == null) return Error.NotFound();
+            if (pictures == null)
+                return Error.NotFound();
 
             var routes = playListConfiguration.Routes;
             var (name, key) = request.Size.ToLowerInvariant() switch
@@ -35,7 +36,8 @@ namespace Musify.Application.PlayLists
                 _ => (pictures.MediumName, BuildKey(routes.BuildMediumPicturePath, pictures.MediumName))
             };
 
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key)) return Error.NotFound();
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key))
+                return Error.NotFound();
 
             var contentType = MimeUtility.GetMimeMapping(name);
             return new PlayListCoverLocation(storageConfiguration.Bucket, key, contentType);

@@ -4,7 +4,8 @@ using Musify.Api.PlayBack;
 using Mediator;
 using Musify.Application.PlayBack;
 using Musify.Application.PlayBack.Models;
-using Musify.Application.PlayBack.Responses;
+using Musify.Application.PlayBack.Models.Enums;
+using Musify.Api.DataTransferObjects.PlayBack;
 
 namespace Musify.Api.Endpoints
 {
@@ -18,12 +19,19 @@ namespace Musify.Api.Endpoints
 
             group.MapGet("/Queue", GetQueue)
                 .WithName("GetPlayBackQueue")
-                .Produces<PlayBackSnapshot>();
+                .Produces<PlayBackSnapshotResponse>();
 
             group.MapPost("/Queue/Commands", ExecuteCommand)
                 .WithName("ExecutePlayBackCommand")
-                .Accepts<PlayBackCommand>("application/json")
-                .Produces<PlayBackSnapshot>()
+                .Accepts<PlayBackCommandRequest>("application/json")
+                .Produces<PlayBackSnapshotResponse>()
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status409Conflict);
+
+            group.MapPost("/Queue/Checkpoint", SaveCheckpoint)
+                .WithName("SavePlayBackCheckpoint")
+                .Accepts<PlayBackCommandRequest>("application/json")
+                .Produces(StatusCodes.Status204NoContent)
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status409Conflict);
 
@@ -42,7 +50,7 @@ namespace Musify.Api.Endpoints
                 new GetPlayBackSnapshotQuery(currentUser.RequiredId),
                 cancellationToken);
 
-            return Results.Ok(snapshot);
+            return Results.Ok(PlayBackResponseMapper.ToResponse(snapshot));
         }
 
         static async Task<IResult> ExecuteCommand(
@@ -53,10 +61,35 @@ namespace Musify.Api.Endpoints
         {
             var command = await PlayBackCommandReader.ReadAsync(request, cancellationToken);
 
-            if (command.IsError) return command.ToHttpResult();
+            if (command.IsError)
+                return command.ToHttpResult();
 
             var result = await mediator.Send(
                 new ExecutePlayBackCommand(currentUser.RequiredId, command.Value),
+                cancellationToken);
+
+            if (result.IsError) return result.ToHttpResult();
+
+            return Results.Ok(PlayBackResponseMapper.ToResponse(result.Value));
+        }
+
+        static async Task<IResult> SaveCheckpoint(
+            IMediator mediator,
+            CurrentUser currentUser,
+            HttpRequest request,
+            CancellationToken cancellationToken)
+        {
+            var command = await PlayBackCommandReader.ReadAsync(request, cancellationToken);
+            if (command.IsError) return command.ToHttpResult();
+
+            if (command.Value.Operation.Type != PlayBackCommandType.Checkpoint)
+            {
+                ErrorOr.ErrorOr<PlayBackCommand> error = ErrorOr.Error.Validation(description: "A checkpoint command is required.");
+                return error.ToHttpResult();
+            }
+
+            var result = await mediator.Send(
+                new SavePlayBackCheckpointCommand(currentUser.RequiredId, command.Value),
                 cancellationToken);
 
             return result.ToHttpResult();

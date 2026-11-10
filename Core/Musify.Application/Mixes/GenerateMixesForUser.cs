@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Mixes;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Mixes
@@ -44,11 +44,11 @@ namespace Musify.Application.Mixes
                 .ToListAsync(cancellationToken);
 
             var historySet = new HashSet<Guid>(historyTrackIds);
-            var unheardTrackIds = libraryTrackIds.Where(id => !historySet.Contains(id)).ToList();
+            var unHeardTrackIds = libraryTrackIds.Where(id => !historySet.Contains(id)).ToList();
 
             var drafts = new List<MixDraft>();
 
-            var discovery = Take(Shuffle(unheardTrackIds));
+            var discovery = Take(Shuffle(unHeardTrackIds));
             if (discovery.Count > 0)
             {
                 drafts.Add(new MixDraft(
@@ -57,7 +57,7 @@ namespace Musify.Application.Mixes
                     discovery));
             }
 
-            var daily = Take(Interleave(Shuffle(historyTrackIds), Shuffle(unheardTrackIds)));
+            var daily = Take(Interleave(Shuffle(historyTrackIds), Shuffle(unHeardTrackIds)));
             if (daily.Count > 0)
             {
                 drafts.Add(new MixDraft(
@@ -99,8 +99,10 @@ namespace Musify.Application.Mixes
             var merged = new List<Guid>(first.Count + second.Count);
             for (var index = 0; index < Math.Max(first.Count, second.Count); index++)
             {
-                if (index < first.Count) merged.Add(first[index]);
-                if (index < second.Count) merged.Add(second[index]);
+                if (index < first.Count)
+                    merged.Add(first[index]);
+                if (index < second.Count)
+                    merged.Add(second[index]);
             }
 
             return merged;

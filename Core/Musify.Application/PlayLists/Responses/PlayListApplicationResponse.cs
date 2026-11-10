@@ -1,4 +1,4 @@
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists.Responses

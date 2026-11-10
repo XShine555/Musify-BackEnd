@@ -7,7 +7,9 @@ using Musify.Application.Shared;
 using Musify.Application.Events;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.Services;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Application.Contracts;
 
@@ -53,21 +55,21 @@ namespace Musify.Application.PlayLists
                 playListEntity.NormalizedName = request.NewName.Trim().ToUpperInvariant();
             }
 
-            if (!string.IsNullOrWhiteSpace(request.NewDescription)) playListEntity.Description = request.NewDescription;
+            if (!string.IsNullOrWhiteSpace(request.NewDescription))
+                playListEntity.Description = request.NewDescription;
 
-            if (request.NewVisibility.HasValue) playListEntity.Visibility = request.NewVisibility.Value;
-
-            UploadIntent? pictureIntent = null;
-            string? finalPictureKey = null;
+            if (request.NewVisibility.HasValue)
+                playListEntity.Visibility = request.NewVisibility.Value;
 
             if (request.NewPictureIntentId.HasValue)
             {
                 var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                     uploadIntentConfiguration,
                     request.NewPictureIntentId.Value, request.UserId, cancellationToken);
-                if (validation.IsError) return validation.Errors;
+                if (validation.IsError)
+                    return validation.Errors;
 
-                pictureIntent = validation.Value;
+                var pictureIntent = validation.Value;
                 playListEntity.Pictures = new PlayListPictures
                 {
                     OriginalName = pictureIntent.ObjectName,
@@ -75,21 +77,19 @@ namespace Musify.Application.PlayLists
                     MediumName = pictureIntent.ObjectName,
                     LargeName = pictureIntent.ObjectName
                 };
-                finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(request.UserId, pictureIntent.ObjectName);
-            }
+                var finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(request.UserId, pictureIntent.ObjectName);
 
-            if (pictureIntent != null && finalPictureKey != null)
-            {
                 var publishResult = await PublishUpdatePlayListPictureSourceEventAsync(
                     playListEntity.Id, pictureIntent, finalPictureKey, cancellationToken);
-                if (publishResult.IsError) return publishResult.Errors;
+                if (publishResult.IsError)
+                    return publishResult.Errors;
             }
 
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to update playlist {PlayListId}", playListEntity.Id);
                 return Error.Failure(description: $"Failed to update playlist {playListEntity.Id}");
@@ -107,7 +107,7 @@ namespace Musify.Application.PlayLists
             return PlayListApplicationResponse.FromEntity(playListEntity, coverTrackIds);
         }
 
-        private async Task<ErrorOr<Success>> PublishUpdatePlayListPictureSourceEventAsync(
+        async Task<ErrorOr<Success>> PublishUpdatePlayListPictureSourceEventAsync(
             Guid playListId,
             UploadIntent pictureIntent,
             string finalPictureKey,
@@ -137,7 +137,7 @@ namespace Musify.Application.PlayLists
                     cancellationToken);
                 return new Success();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish update playlist picture source event for playlist {PlayListId}", playListId);
                 return Error.Failure(description: $"Failed to publish update playlist picture source event for playlist {playListId}");

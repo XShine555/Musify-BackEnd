@@ -40,7 +40,7 @@ namespace Musify.Application.PlayLists
                     new DeletePlayListEvent(playList.Id, request.UserId),
                     cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish delete playlist event for playlist {PlayListId}", request.PlayListId);
                 return Error.Failure(description: $"Failed to delete playlist {request.PlayListId}");
@@ -50,7 +50,7 @@ namespace Musify.Application.PlayLists
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to mark playlist {PlayListId} as removing", request.PlayListId);
                 return Error.Failure(description: $"Failed to delete playlist {request.PlayListId}");

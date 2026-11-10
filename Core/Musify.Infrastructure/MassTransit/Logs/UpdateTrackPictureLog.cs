@@ -1,3 +1,5 @@
+using Musify.Domain.ValueObjects;
+
 namespace Musify.Infrastructure.MassTransit.Logs
 {
     public record UpdateTrackPictureLog(
@@ -5,5 +7,6 @@ namespace Musify.Infrastructure.MassTransit.Logs
         string? PreviousOriginalPictureKey,
         string? PreviousSmallPictureKey,
         string? PreviousMediumPictureKey,
-        string? PreviousLargePictureKey);
+        string? PreviousLargePictureKey,
+        ProcessingStatus PreviousProcessingStatus = ProcessingStatus.Failed);
 }

@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
-using Musify.Domain.Entities;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.MassTransit.Arguments;
 using Musify.Infrastructure.MassTransit.Logs;
@@ -20,94 +19,66 @@ namespace Musify.Infrastructure.MassTransit.Activities.Audio
 
         public async Task<ExecutionResult> Execute(ExecuteContext<UpdateTrackAudioArguments> executeContext)
         {
-            Track track;
-            try
+            var arguments = executeContext.Arguments;
+            ArgumentException.ThrowIfNullOrWhiteSpace(arguments.AudioFolderKey);
+
+            var durationSeconds = executeContext.GetVariable<double>(arguments.DurationSecondsVariable)
+                ?? throw new InvalidOperationException($"Missing routing slip variable {arguments.DurationSecondsVariable}.");
+
+            if (!double.IsFinite(durationSeconds) || durationSeconds < 0)
             {
-                var getTrack = await database.Tracks.SingleOrDefaultAsync(t => t.Id == executeContext.Arguments.TrackId, executeContext.CancellationToken);
-                track = getTrack ?? throw new InvalidOperationException($"Track with id {executeContext.Arguments.TrackId} not found");
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to retrieve track {TrackId}",
-                    executeContext.Arguments.TrackId);
-                throw;
+                throw new InvalidOperationException("The audio duration must be finite and non-negative.");
             }
 
-            var audioFolderKey = executeContext.Arguments.AudioFolderKey;
-            logger.LogDebug("Resolved audio folder key: {AudioFolderKey}", audioFolderKey);
+            var track = await database.Tracks.SingleOrDefaultAsync(
+                track => track.Id == arguments.TrackId,
+                executeContext.CancellationToken);
 
-            if (string.IsNullOrWhiteSpace(audioFolderKey))
+            if (track == null)
             {
-                logger.LogWarning("Audio folder key is empty for track {TrackId}; skipping update", track.Id);
-                await publishEndpoint.Publish(
-                    new TrackAudioProcessed(executeContext.Arguments.TrackId),
-                    executeContext.CancellationToken);
-                return executeContext.Completed();
+                throw new InvalidOperationException($"Track with ID {arguments.TrackId} not found.");
             }
 
-            try
-            {
-                var durationSeconds = executeContext.GetVariable<double>(executeContext.Arguments.DurationSecondsVariable)
-                    ?? throw new InvalidOperationException($"Missing routing slip variable {executeContext.Arguments.DurationSecondsVariable}");
+            var log = new UpdateTrackAudioLog(
+                track.Id,
+                track.Audio.FolderName,
+                track.DurationSeconds,
+                track.Audio.TranscodeStatus);
 
-                var log = new UpdateTrackAudioLog(
-                    track.Id,
-                    track.Audio.FolderName,
-                    track.DurationSeconds);
+            track.Audio.FolderName = Path.GetFileName(arguments.AudioFolderKey);
+            track.DurationSeconds = durationSeconds;
+            track.Audio.TranscodeStatus = ProcessingStatus.Completed;
 
-                track.Audio.FolderName = Path.GetFileName(audioFolderKey);
-                track.DurationSeconds = durationSeconds;
-                track.Audio.TranscodeStatus = ProcessingStatus.Completed;
-                await database.SaveChangesAsync(executeContext.CancellationToken);
+            await database.SaveChangesAsync(executeContext.CancellationToken);
+            await publishEndpoint.Publish(new TrackAudioProcessed(track.Id), executeContext.CancellationToken);
 
-                logger.LogInformation("Updated track {TrackId} audio", executeContext.Arguments.TrackId);
-
-                await publishEndpoint.Publish(
-                    new TrackAudioProcessed(executeContext.Arguments.TrackId),
-                    executeContext.CancellationToken);
-
-                return executeContext.Completed(log);
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to update track {TrackId} audio",
-                    executeContext.Arguments.TrackId);
-
-                try
-                {
-                    track.Audio.TranscodeStatus = ProcessingStatus.Failed;
-                    await database.SaveChangesAsync(executeContext.CancellationToken);
-                }
-                catch (Exception dbException)
-                {
-                    logger.LogError(dbException, "Failed to update ProcessingStatus to Failed for track {TrackId}",
-                        executeContext.Arguments.TrackId);
-                }
-
-                throw;
-            }
+            return executeContext.Completed(log);
         }
 
         public async Task<CompensationResult> Compensate(CompensateContext<UpdateTrackAudioLog> compensateContext)
         {
             try
             {
-                var track = await database.Tracks.SingleOrDefaultAsync(t => t.Id == compensateContext.Log.TrackId, compensateContext.CancellationToken);
-                if (track == null) throw new InvalidOperationException($"Track with id {compensateContext.Log.TrackId} not found");
+                var track = await database.Tracks.SingleOrDefaultAsync(
+                    track => track.Id == compensateContext.Log.TrackId,
+                    compensateContext.CancellationToken);
+
+                if (track == null)
+                {
+                    return compensateContext.Compensated();
+                }
 
                 track.Audio.FolderName = compensateContext.Log.PreviousAudioFolderName;
                 track.DurationSeconds = compensateContext.Log.PreviousDurationSeconds;
-                track.Audio.TranscodeStatus = ProcessingStatus.Failed;
-                await database.SaveChangesAsync(compensateContext.CancellationToken);
+                track.Audio.TranscodeStatus = compensateContext.Log.PreviousTranscodeStatus;
 
-                logger.LogInformation("Compensated track {TrackId} audio", compensateContext.Log.TrackId);
+                await database.SaveChangesAsync(compensateContext.CancellationToken);
 
                 return compensateContext.Compensated();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!compensateContext.CancellationToken.IsCancellationRequested)
             {
-                logger.LogError(exception, "Failed to compensate track {TrackId} audio",
-                    compensateContext.Log.TrackId);
+                logger.LogError(exception, "Failed to compensate track {TrackId} audio", compensateContext.Log.TrackId);
                 return compensateContext.Failed(exception);
             }
         }

@@ -1,10 +1,10 @@
-using Amazon.S3;
 using Amazon.S3.Model;
-using Amazon.S3.Transfer;
+using Amazon.S3;
 using Microsoft.Extensions.Logging;
 using MimeMapping;
 using Musify.Application.Contracts;
-using Musify.Domain.Entities;
+using Musify.Application.Shared;
+using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Configuration;
 using ObjectMetaData = Musify.Application.Contracts.ObjectMetaData;
@@ -68,7 +68,8 @@ namespace Musify.Infrastructure.Services
                 ContentType = contentType
             };
 
-            if (preventOverwrite) request.Headers["If-None-Match"] = "*";
+            if (preventOverwrite)
+                request.Headers["If-None-Match"] = "*";
 
             logger.LogDebug("Generating pre-signed upload URL for {Bucket}/{Key}", bucket, key);
             return await amazonS3.GetPreSignedURLAsync(request);
@@ -104,78 +105,54 @@ namespace Musify.Infrastructure.Services
             await amazonS3.DeleteObjectAsync(request, cancellationToken);
         }
 
-        public async Task<IReadOnlyList<string>> TransferFilesAsync(string sourceDirectory, string bucket, string route, CancellationToken cancellationToken)
+        public async Task<IReadOnlyList<string>> TransferFilesAsync(
+            string sourceDirectory,
+            string bucket,
+            string route,
+            CancellationToken cancellationToken)
         {
-            var trasnsferUtility = new TransferUtility(amazonS3);
-
-            var files = Directory.GetFiles(sourceDirectory, "*");
-
             var uploadedKeys = new List<string>();
-            var successCount = 0;
-            var failedCount = 0;
 
-            foreach (var file in files)
+            try
             {
-                string fileName = Path.GetFileName(file);
-                string filePath = Path.Combine(sourceDirectory, file);
-
-                var key = string.Join('/', new[] { route, fileName }
-                    .Where(static s => !string.IsNullOrWhiteSpace(s))
-                    .Select(static s => s.Trim().Trim('/', '\\')));
-                var contentType = MimeUtility.GetMimeMapping(filePath);
-                var upload = new Upload
+                foreach (var filePath in Directory.EnumerateFiles(sourceDirectory))
                 {
-                    Id = Guid.NewGuid(),
-                    Bucket = bucket,
-                    Key = key,
-                    ContentType = contentType
-                };
-                await database.Uploads.AddAsync(upload, cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                try
-                {
-                    await trasnsferUtility.UploadAsync(
-                        new TransferUtilityUploadRequest
-                        {
-                            FilePath = filePath,
-                            BucketName = bucket,
-                            Key = key,
-                            ContentType = contentType
-                        },
-                        cancellationToken);
-                    upload.State = UploadState.Successful;
+                    var key = StorageKey.Combine(route, Path.GetFileName(filePath));
                     uploadedKeys.Add(key);
-                    successCount++;
-                    logger.LogDebug("Transferred file to S3 {Bucket}/{Key}", bucket, key);
+                    await UploadFileAsync(filePath, bucket, key, cancellationToken);
                 }
-                catch (Exception exception)
-                {
-                    failedCount++;
-                    upload.State = UploadState.Failed;
-                    logger.LogError(exception, "Failed to transfer file to S3 {Bucket}/{Key}", bucket, key);
-                    throw;
-                }
+
+                return uploadedKeys;
             }
+            catch
+            {
+                // A failed activity has no compensation log, so undo partial transfers here.
+                using var cleanupCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-            await database.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("File transfer completed to {Bucket}/{Route}. Success: {SuccessCount}, Failed: {FailedCount}", bucket, route, successCount, failedCount);
+                foreach (var key in uploadedKeys)
+                {
+                    try
+                    {
+                        await RemoveFileAsync(bucket, key, cleanupCancellation.Token);
+                    }
+                    catch (Exception exception)
+                    {
+                        logger.LogWarning(exception, "Failed to clean up partial transfer {Bucket}/{Key}", bucket, key);
+                    }
+                }
 
-            return uploadedKeys;
+                throw;
+            }
         }
 
         public async Task UploadFileAsync(string filePath, string bucket, string key, CancellationToken cancellationToken)
         {
-            try
-            {
-                using var fileStream = File.OpenRead(filePath);
-                var contentType = MimeUtility.GetMimeMapping(filePath);
-                await UploadFileAsync(fileStream, contentType, bucket, key, cancellationToken);
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to upload file to S3 {Bucket}/{Key}", bucket, key);
-                throw;
-            }
+            await using var fileStream = File.OpenRead(filePath);
+            var contentType = MimeUtility.GetMimeMapping(filePath);
+
+            await UploadFileAsync(fileStream, contentType, bucket, key, cancellationToken);
         }
 
         public async Task UploadFileAsync(Stream sourceStream, string contentType, string bucket, string key, CancellationToken cancellationToken)
@@ -197,18 +174,7 @@ namespace Musify.Infrastructure.Services
             };
             await database.Uploads.AddAsync(upload, cancellationToken);
 
-            try
-            {
-                var response = await amazonS3.PutObjectAsync(request, cancellationToken);
-                logger.LogDebug("Uploaded file to S3 {Bucket}/{Key}", bucket, key);
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to upload file to S3 {Bucket}/{Key}", bucket, key);
-                upload.State = UploadState.Failed;
-                await database.SaveChangesAsync(cancellationToken);
-                throw;
-            }
+            await amazonS3.PutObjectAsync(request, cancellationToken);
 
             upload.State = UploadState.Successful;
             await database.SaveChangesAsync(cancellationToken);
@@ -226,18 +192,9 @@ namespace Musify.Infrastructure.Services
                 DestinationKey = destinationKey
             };
 
-            try
-            {
-                var response = await amazonS3.CopyObjectAsync(request, cancellationToken);
-                logger.LogInformation("Copied file from {SourceBucket}/{SourceKey} to {DestinationBucket}/{DestinationKey}",
-                    sourceBucket, sourceKey, destinationBucket, destinationKey);
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to copy file from {SourceBucket}/{SourceKey} to {DestinationBucket}/{DestinationKey}", 
-                    sourceBucket, sourceKey, destinationBucket, destinationKey);
-                throw;
-            }
+            await amazonS3.CopyObjectAsync(request, cancellationToken);
+            logger.LogDebug("Copied file from {SourceBucket}/{SourceKey} to {DestinationBucket}/{DestinationKey}",
+                sourceBucket, sourceKey, destinationBucket, destinationKey);
         }
 
         public async IAsyncEnumerable<StorageObject> ListObjectsAsync(
@@ -275,7 +232,8 @@ namespace Musify.Infrastructure.Services
             {
                 listResponse = await amazonS3.ListObjectsV2Async(listRequest, cancellationToken);
 
-                if (listResponse.S3Objects == null|| listResponse.S3Objects.Count == 0) break;
+                if (listResponse.S3Objects == null|| listResponse.S3Objects.Count == 0)
+                    break;
 
                 var deleteRequest = new DeleteObjectsRequest
                 {
@@ -295,7 +253,6 @@ namespace Musify.Infrastructure.Services
                 }
 
                 listRequest.ContinuationToken = listResponse.NextContinuationToken;
-
             } while (listResponse.IsTruncated.HasValue && listResponse.IsTruncated.Value);
         }
     }

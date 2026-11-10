@@ -12,7 +12,8 @@ public sealed class JwtBearerOptionsSetup(IOptions<AuthenticationConfiguration> 
 
     public void Configure(string? name, JwtBearerOptions options)
     {
-        if (name != JwtBearerDefaults.AuthenticationScheme) return;
+        if (name != JwtBearerDefaults.AuthenticationScheme)
+            return;
 
         Configure(options);
     }

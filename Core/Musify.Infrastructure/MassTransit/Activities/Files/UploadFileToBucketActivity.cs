@@ -1,6 +1,7 @@
 using MassTransit;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared;
 using Musify.Infrastructure.MassTransit.Arguments;
 using Musify.Infrastructure.MassTransit.Logs;
 
@@ -17,26 +18,16 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
             var sourceFilePath = executeContext.GetVariable<string>(executeContext.Arguments.FilePathVariable);
             ArgumentNullException.ThrowIfNull(sourceFilePath, nameof(sourceFilePath));
             var fileName = Path.GetFileName(sourceFilePath);
-            var destinationKey = string.Join('/', new[] { executeContext.Arguments.DestinationRoute, fileName }
-                .Where(static s => !string.IsNullOrWhiteSpace(s))
-                .Select(static s => s.Trim().Trim('/', '\\')));
+            var destinationKey = StorageKey.Combine(executeContext.Arguments.DestinationRoute, fileName);
 
-            try
-            {
-                await storageHandler.UploadFileAsync(
-                    sourceFilePath,
-                    executeContext.Arguments.DestinationBucket,
-                    destinationKey,
-                    executeContext.CancellationToken);
-                return executeContext.CompletedWithVariables(new UploadFileToBucketLog(
-                    executeContext.Arguments.DestinationBucket,
-                    destinationKey));
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to upload file to bucket");
-                throw;
-            }
+            await storageHandler.UploadFileAsync(
+                sourceFilePath,
+                executeContext.Arguments.DestinationBucket,
+                destinationKey,
+                executeContext.CancellationToken);
+            return executeContext.Completed(new UploadFileToBucketLog(
+                executeContext.Arguments.DestinationBucket,
+                destinationKey));
         }
 
         public async Task<CompensationResult> Compensate(CompensateContext<UploadFileToBucketLog> compensateContext)
@@ -49,7 +40,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
                     compensateContext.CancellationToken);
                 return compensateContext.Compensated();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!compensateContext.CancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Error compensating file upload for {Bucket}/{Key}",
                     compensateContext.Log.DestinationBucket,

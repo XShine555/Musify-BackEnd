@@ -7,7 +7,9 @@ using Musify.Application.Shared;
 using Musify.Application.Events;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.Services;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Application.Contracts;
 
@@ -31,7 +33,7 @@ namespace Musify.Application.PlayLists
         UploadIntentConfiguration uploadIntentConfiguration)
         : ICommandHandler<CreatePlayListCommand, ErrorOr<PlayListApplicationResponse>>
     {
-        private sealed record ResolvedPlayListPictures(PlayListPictures? Pictures, UploadIntent? Intent);
+        sealed record ResolvedPlayListPictures(PlayListPictures? Pictures, UploadIntent? Intent);
 
         public async ValueTask<ErrorOr<PlayListApplicationResponse>> Handle(CreatePlayListCommand request, CancellationToken cancellationToken)
         {
@@ -45,7 +47,8 @@ namespace Musify.Application.PlayLists
             }
 
             var picturesResult = await ResolvePicturesAsync(request, cancellationToken);
-            if (picturesResult.IsError) return picturesResult.Errors;
+            if (picturesResult.IsError)
+                return picturesResult.Errors;
 
             var resolvedPictures = picturesResult.Value;
 
@@ -62,16 +65,17 @@ namespace Musify.Application.PlayLists
 
             if (resolvedPictures.Intent != null)
             {
-                var finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(request.UserId, resolvedPictures.Pictures!.OriginalName);
+                var finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(request.UserId, resolvedPictures.Intent.ObjectName);
                 var publishResult = await PublishCreatePlayListEventAsync(playList.Id, resolvedPictures.Intent, finalPictureKey, cancellationToken);
-                if (publishResult.IsError) return publishResult.Errors;
+                if (publishResult.IsError)
+                    return publishResult.Errors;
             }
 
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to save playlist for user {UserId}", request.UserId);
                 return Error.Failure(description: $"Failed to create playlist for user {request.UserId}");
@@ -81,15 +85,17 @@ namespace Musify.Application.PlayLists
             return PlayListApplicationResponse.FromEntity(playList);
         }
 
-        private async ValueTask<ErrorOr<ResolvedPlayListPictures>> ResolvePicturesAsync(
+        async ValueTask<ErrorOr<ResolvedPlayListPictures>> ResolvePicturesAsync(
             CreatePlayListCommand request, CancellationToken cancellationToken)
         {
-            if (!request.PictureIntentId.HasValue) return new ResolvedPlayListPictures(null, null);
+            if (!request.PictureIntentId.HasValue)
+                return new ResolvedPlayListPictures(null, null);
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration, request.PictureIntentId.Value, request.UserId, cancellationToken);
 
-            if (validation.IsError) return validation.Errors;
+            if (validation.IsError)
+                return validation.Errors;
 
             return new ResolvedPlayListPictures(new PlayListPictures
             {
@@ -100,7 +106,7 @@ namespace Musify.Application.PlayLists
             }, validation.Value);
         }
 
-        private async Task<ErrorOr<Success>> PublishCreatePlayListEventAsync(
+        async Task<ErrorOr<Success>> PublishCreatePlayListEventAsync(
             Guid playListId,
             UploadIntent pictureIntent,
             string finalPictureKey,
@@ -130,7 +136,7 @@ namespace Musify.Application.PlayLists
                     cancellationToken);
                 return new Success();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish create playlist event for playlist {PlayListId}", playListId);
                 return Error.Failure(description: $"Failed to publish create playlist event for playlist {playListId}");

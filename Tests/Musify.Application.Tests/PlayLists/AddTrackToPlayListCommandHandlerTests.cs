@@ -2,7 +2,9 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.PlayLists;
 using Musify.Application.Tests.TestSupport;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Users;
 using Xunit;
 
 namespace Musify.Application.Tests.PlayLists

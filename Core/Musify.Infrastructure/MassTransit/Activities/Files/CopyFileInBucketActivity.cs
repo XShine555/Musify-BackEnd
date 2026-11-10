@@ -15,28 +15,16 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
 
         public async Task<ExecutionResult> Execute(ExecuteContext<CopyFileInBucketArguments> executeContext)
         {
-            try
-            {
-                await storageHandler.CopyFileAsync(
-                    executeContext.Arguments.SourceBucket,
-                    executeContext.Arguments.SourceKey,
-                    executeContext.Arguments.DestinationBucket,
-                    executeContext.Arguments.DestinationKey,
-                    executeContext.CancellationToken);
+            await storageHandler.CopyFileAsync(
+                executeContext.Arguments.SourceBucket,
+                executeContext.Arguments.SourceKey,
+                executeContext.Arguments.DestinationBucket,
+                executeContext.Arguments.DestinationKey,
+                executeContext.CancellationToken);
 
-                return executeContext.Completed(new CopyFileInBucketLog(
-                    executeContext.Arguments.DestinationBucket,
-                    executeContext.Arguments.DestinationKey));
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to copy {SourceBucket}/{SourceKey} to {DestinationBucket}/{DestinationKey}",
-                    executeContext.Arguments.SourceBucket,
-                    executeContext.Arguments.SourceKey,
-                    executeContext.Arguments.DestinationBucket,
-                    executeContext.Arguments.DestinationKey);
-                throw;
-            }
+            return executeContext.Completed(new CopyFileInBucketLog(
+                executeContext.Arguments.DestinationBucket,
+                executeContext.Arguments.DestinationKey));
         }
 
         public async Task<CompensationResult> Compensate(CompensateContext<CopyFileInBucketLog> compensateContext)
@@ -49,7 +37,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
                     compensateContext.CancellationToken);
                 return compensateContext.Compensated();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!compensateContext.CancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to compensate copied file {Bucket}/{Key}",
                     compensateContext.Log.DestinationBucket,

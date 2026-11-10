@@ -7,6 +7,9 @@ namespace Musify.Application.Configuration
     {
         public const string SectionName = "PlayBack";
 
+        [Range(1, int.MaxValue - 1)]
+        public int MaximumItems { get; set; }
+
         public bool AllowAnonymousListening { get; set; }
 
         [Range(0, 3600) ]

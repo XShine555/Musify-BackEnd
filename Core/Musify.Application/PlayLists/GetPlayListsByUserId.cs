@@ -27,7 +27,8 @@ namespace Musify.Application.PlayLists
                 .AsNoTracking()
                 .Where(p => p.UserId == request.UserId);
 
-            if (request.OnlyPublic) playListsQuery = playListsQuery.Where(p => p.Visibility == PlaylistVisibility.Public);
+            if (request.OnlyPublic)
+                playListsQuery = playListsQuery.Where(p => p.Visibility == PlaylistVisibility.Public);
 
             if (!string.IsNullOrEmpty(request.Name))
             {

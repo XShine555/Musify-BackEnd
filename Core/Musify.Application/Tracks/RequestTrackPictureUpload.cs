@@ -6,7 +6,9 @@ using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Tracks.Responses;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using System.Data;
 
@@ -69,7 +71,8 @@ namespace Musify.Application.Tracks
                     expectedSizeBytes,
                     1,
                     cancellationToken);
-                if (quotaCheck.IsError) return quotaCheck.Errors;
+                if (quotaCheck.IsError)
+                    return quotaCheck.Errors;
 
                 var intent = new UploadIntent
                 {

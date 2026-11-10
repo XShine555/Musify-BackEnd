@@ -7,7 +7,9 @@ using Musify.Application.Shared;
 using Musify.Application.Events;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Services;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Application.Contracts;
 
@@ -55,17 +57,15 @@ namespace Musify.Application.Albums
             album.Description = request.Description;
             album.ReleaseYear = request.ReleaseYear;
 
-            UploadIntent? pictureIntent = null;
-            string? finalPictureKey = null;
-
             if (request.NewPictureIntentId.HasValue)
             {
                 var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                     uploadIntentConfiguration,
                     request.NewPictureIntentId.Value, request.UserId, cancellationToken);
-                if (validation.IsError) return validation.Errors;
+                if (validation.IsError)
+                    return validation.Errors;
 
-                pictureIntent = validation.Value;
+                var pictureIntent = validation.Value;
                 album.Pictures = new AlbumPictures
                 {
                     OriginalName = pictureIntent.ObjectName,
@@ -73,21 +73,19 @@ namespace Musify.Application.Albums
                     MediumName = pictureIntent.ObjectName,
                     LargeName = pictureIntent.ObjectName
                 };
-                finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, pictureIntent.ObjectName);
-            }
+                var finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, pictureIntent.ObjectName);
 
-            if (pictureIntent != null && finalPictureKey != null)
-            {
                 var publishResult = await PublishUpdateAlbumPictureSourceEventAsync(
                     album.Id, pictureIntent, finalPictureKey, cancellationToken);
-                if (publishResult.IsError) return publishResult.Errors;
+                if (publishResult.IsError)
+                    return publishResult.Errors;
             }
 
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to update album {AlbumId}", request.AlbumId);
                 return Error.Failure(description: $"Failed to update album {request.AlbumId}");
@@ -108,7 +106,7 @@ namespace Musify.Application.Albums
             return AlbumApplicationResponse.FromEntity(album, trackCount, coverTrackIds);
         }
 
-        private async Task<ErrorOr<Success>> PublishUpdateAlbumPictureSourceEventAsync(
+        async Task<ErrorOr<Success>> PublishUpdateAlbumPictureSourceEventAsync(
             Guid albumId,
             UploadIntent pictureIntent,
             string finalPictureKey,
@@ -138,7 +136,7 @@ namespace Musify.Application.Albums
                     cancellationToken);
                 return new Success();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish update album picture source event for album {AlbumId}", albumId);
                 return Error.Failure(description: $"Failed to publish update album picture source event for album {albumId}");

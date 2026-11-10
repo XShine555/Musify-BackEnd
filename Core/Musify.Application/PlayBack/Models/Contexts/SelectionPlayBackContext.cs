@@ -1,11 +1,9 @@
-using System.Text.Json.Serialization;
-using Musify.Application.PlayBack.Models.Enums;
+using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Models.Contexts
 {
     public sealed record SelectionPlayBackContext(IReadOnlyList<Guid> TrackIds) : PlayBackContext
     {
-        [JsonIgnore]
-        public override PlayBackContextType Type => PlayBackContextType.Selection;
+        public override PlayBackContextKind Type => PlayBackContextKind.Selection;
     }
 }

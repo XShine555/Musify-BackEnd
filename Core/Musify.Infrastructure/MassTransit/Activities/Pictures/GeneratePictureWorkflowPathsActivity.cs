@@ -12,40 +12,31 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 
         internal const string ResizedPictureFileExtension = ".webp";
 
-        public async Task<ExecutionResult> Execute(ExecuteContext<GeneratePictureWorkflowPathsArguments> executeContext)
+        public Task<ExecutionResult> Execute(ExecuteContext<GeneratePictureWorkflowPathsArguments> executeContext)
         {
-            try
+            var workingDirectory = Path.Combine(executeContext.Arguments.TemporaryRootDirectory, executeContext.TrackingNumber.ToString());
+
+            var sourceFilePath = Path.Combine(
+                workingDirectory, "source" + Path.GetExtension(executeContext.Arguments.SourceKey));
+            var smallPictureFilePath = Path.Combine(
+                workingDirectory, executeContext.TrackingNumber + "-small" + ResizedPictureFileExtension);
+            var mediumPictureFilePath = Path.Combine(
+                workingDirectory, executeContext.TrackingNumber + "-medium" + ResizedPictureFileExtension);
+            var largePictureFilePath = Path.Combine(
+                workingDirectory, executeContext.TrackingNumber + "-large" + ResizedPictureFileExtension);
+
+            Directory.CreateDirectory(workingDirectory);
+
+            logger.LogDebug("Generated picture workflow paths in {WorkingDirectory}",
+                workingDirectory);
+            return Task.FromResult(executeContext.CompletedWithVariables(new Dictionary<string, object>
             {
-                var workingDirectory = Path.Combine(executeContext.Arguments.TemporaryRootDirectory, Guid.NewGuid().ToString());
-
-                var sourceFilePath = Path.Combine(
-                    workingDirectory, Guid.NewGuid().ToString() + Path.GetExtension(executeContext.Arguments.SourceKey));
-                var smallPictureFilePath = Path.Combine(
-                    workingDirectory, Guid.NewGuid().ToString() + ResizedPictureFileExtension);
-                var mediumPictureFilePath = Path.Combine(
-                    workingDirectory, Guid.NewGuid().ToString() + ResizedPictureFileExtension);
-                var largePictureFilePath = Path.Combine(
-                    workingDirectory, Guid.NewGuid().ToString() + ResizedPictureFileExtension);
-
-                Directory.CreateDirectory(workingDirectory);
-
-                logger.LogDebug("Generated picture workflow paths in {WorkingDirectory}",
-                    workingDirectory);
-                return executeContext.CompletedWithVariables(new Dictionary<string, object>
-                {
-                    [RoutingSlipVariableNames.Workflow.TemporalDirectory] = workingDirectory,
-                    [RoutingSlipVariableNames.Picture.OriginalFilePath] = sourceFilePath,
-                    [RoutingSlipVariableNames.Picture.SmallResizedFilePath] = smallPictureFilePath,
-                    [RoutingSlipVariableNames.Picture.MediumResizedFilePath] = mediumPictureFilePath,
-                    [RoutingSlipVariableNames.Picture.LargeResizedFilePath] = largePictureFilePath
-                } );
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to generate picture workflow paths for {SourceKey}",
-                    executeContext.Arguments.SourceKey);
-                throw;
-            }
+                [RoutingSlipVariableNames.Workflow.TemporalDirectory] = workingDirectory,
+                [RoutingSlipVariableNames.Picture.OriginalFilePath] = sourceFilePath,
+                [RoutingSlipVariableNames.Picture.SmallResizedFilePath] = smallPictureFilePath,
+                [RoutingSlipVariableNames.Picture.MediumResizedFilePath] = mediumPictureFilePath,
+                [RoutingSlipVariableNames.Picture.LargeResizedFilePath] = largePictureFilePath
+            }));
         }
     }
 }

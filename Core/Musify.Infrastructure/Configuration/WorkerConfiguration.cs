@@ -7,12 +7,9 @@ namespace Musify.Infrastructure.Configuration
         public const string SectionName = "Workers";
 
         [Required]
-        public WorkerRoutes Routes { get; set; } = new WorkerRoutes();
-    }
+        public WorkerRoutes Routes { get; set; } = new();
 
-    public class WorkerRoutes
-    {
-        [Required]
-        public string TemporaryFilesDirectory { get; set; } = Path.GetTempPath();
+        [Range(1, 365)]
+        public int PlayBackReceiptRetentionDays { get; set; } = 7;
     }
 }

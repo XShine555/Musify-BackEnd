@@ -27,7 +27,11 @@ namespace Musify.Infrastructure.Jobs
                 {
                     await RunAsync(stoppingToken);
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception exception)
                 {
                     logger.LogError(exception, "Error in TemporalUploadsCleanUpJob");
                 }
@@ -49,14 +53,15 @@ namespace Musify.Infrastructure.Jobs
                 uploadIntentConfiguration.TemporalRootPrefix,
                 cancellationToken))
             {
-                if (lastModified >= cutOff) continue;
+                if (lastModified >= cutOff)
+                    continue;
 
                 try
                 {
                     await storageService.RemoveFileAsync(storageConfiguration.Bucket, key, cancellationToken);
                     deleted++;
                 }
-                catch (Exception exception)
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                 {
                     errors++;
                     logger.LogWarning(exception, "Failed to delete orphaned temp object {Key}", key);

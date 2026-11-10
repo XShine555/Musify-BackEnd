@@ -38,3 +38,9 @@ On every validated token, `JwtBearerEventsHandler.TokenValidated`:
 ## Profile picture
 
 `User.ProfilePictureUrl` is filled from the token's `picture` claim. If Zitadel doesn't include profile info in the access token (see above), it arrives as `null`. The code is correct, there's just nothing to sync until that option is turned on.
+
+## Zitadel project audience in deployment
+
+Deploy supplies `Authentication:AudienceAddress` from `AUTH_AUDIENCE`, the current Musify Zitadel project ID. `Authentication:ClientId` remains the separate Scalar application client ID. The project and WebApp credentials must refer to the same current identity database; old client IDs are invalid after resetting infrastructure. Bootstrap records the project audience separately so recreating the API does not accidentally validate access tokens against an obsolete Scalar client.
+
+Zitadel documents project audience handling in its [claims reference](https://zitadel.com/docs/apis/openidoauth/claims) and [troubleshooting guide](https://zitadel.com/docs/support/troubleshooting). Issuer, audience and signature validation remain enabled.

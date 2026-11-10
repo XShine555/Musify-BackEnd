@@ -1,5 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Listening;
+using Musify.Domain.Entities.Mixes;
+using Musify.Domain.Entities.PlayBack;
+using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Contracts
 {
@@ -46,5 +53,7 @@ namespace Musify.Application.Contracts
         Task<IDatabaseTransaction> BeginTransactionAsync(System.Data.IsolationLevel isolationLevel, CancellationToken cancellationToken);
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken);
+
+        bool IsUniqueConstraintViolation(DbUpdateException exception);
     }
 }

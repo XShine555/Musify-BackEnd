@@ -1,16 +1,19 @@
 using ErrorOr;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Contexts;
-using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Services;
+using Musify.Application.Tests.TestSupport;
 using Xunit;
+using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.Tests.PlayBack
 {
     public sealed class PlayBackStartSelectionTests
     {
+        readonly PlayBackQueue queue = new(TestConfigurations.PlayBack());
+
         static PlayBackCommand Start(PlayBackContext context, PlayBackStart selection)
         {
             var operation = new StartPlayBackOperation(context, selection);
@@ -21,11 +24,11 @@ namespace Musify.Application.Tests.PlayBack
         [Fact]
         public void MissingTrack_ReturnsValidationWithoutChangingState()
         {
-            var entry = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackContextType.Favorites);
+            var entry = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackEntryOrigin.Favorites);
             var state = new PlayBackState();
             var command = Start(new FavoritesPlayBackContext(), new TrackPlayBackStart(Guid.NewGuid()));
 
-            var result = PlayBackQueue.Apply(state, command, [entry], DateTime.UtcNow);
+            var result = queue.Apply(state, command, [entry], DateTime.UtcNow);
 
             Assert.True(result.IsError);
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
@@ -36,10 +39,10 @@ namespace Musify.Application.Tests.PlayBack
         [Fact]
         public void MissingSourceItem_ReturnsValidationForANonemptyContext()
         {
-            var entry = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 0, PlayBackContextType.Playlist);
+            var entry = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 0, PlayBackEntryOrigin.Playlist);
             var command = Start(new PlaylistPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(Guid.NewGuid()));
 
-            var result = PlayBackQueue.Apply(new PlayBackState(), command, [entry], DateTime.UtcNow);
+            var result = queue.Apply(new PlayBackState(), command, [entry], DateTime.UtcNow);
 
             Assert.True(result.IsError);
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
@@ -49,13 +52,13 @@ namespace Musify.Application.Tests.PlayBack
         public void SourceItem_SelectsTheExactOccurrenceOfADuplicateTrack()
         {
             var trackId = Guid.NewGuid();
-            var first = new QueueEntry(Guid.NewGuid(), trackId, Guid.NewGuid(), 0, PlayBackContextType.Playlist);
+            var first = new QueueEntry(Guid.NewGuid(), trackId, Guid.NewGuid(), 0, PlayBackEntryOrigin.Playlist);
             var secondSourceId = Guid.NewGuid();
-            var second = new QueueEntry(Guid.NewGuid(), trackId, secondSourceId, 1, PlayBackContextType.Playlist);
+            var second = new QueueEntry(Guid.NewGuid(), trackId, secondSourceId, 1, PlayBackEntryOrigin.Playlist);
             var state = new PlayBackState();
             var command = Start(new PlaylistPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(secondSourceId));
 
-            var result = PlayBackQueue.Apply(state, command, [first, second], DateTime.UtcNow);
+            var result = queue.Apply(state, command, [first, second], DateTime.UtcNow);
 
             Assert.False(result.IsError);
             Assert.Equal(second.Id, state.CurrentEntryId);
@@ -66,7 +69,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var command = Start(new FavoritesPlayBackContext(), new BeginningPlayBackStart());
 
-            var result = PlayBackQueue.Apply(new PlayBackState(), command, [], DateTime.UtcNow);
+            var result = queue.Apply(new PlayBackState(), command, [], DateTime.UtcNow);
 
             Assert.True(result.IsError);
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);

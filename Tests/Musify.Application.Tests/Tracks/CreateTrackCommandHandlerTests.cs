@@ -4,6 +4,7 @@ using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
+using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
 using NSubstitute;
 using Xunit;
@@ -31,7 +32,7 @@ namespace Musify.Application.Tests.Tracks
                 TestConfigurations.UploadIntent());
         }
 
-        private static (Domain.Entities.UploadIntent Picture, Domain.Entities.UploadIntent Audio) SeedIntents(long userId) =>
+        private static (UploadIntent Picture, UploadIntent Audio) SeedIntents(long userId) =>
             (TestEntities.UploadIntent(userId, UploadIntentPurpose.TrackPicture, objectName: "cover.webp"),
              TestEntities.UploadIntent(userId, UploadIntentPurpose.TrackAudio, objectName: "song.mp3"));
 

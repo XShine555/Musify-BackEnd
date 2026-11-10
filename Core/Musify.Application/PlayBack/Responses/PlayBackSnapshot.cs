@@ -2,7 +2,7 @@ using Musify.Application.PlayBack.Models;
 
 namespace Musify.Application.PlayBack.Responses
 {
-    public record PlayBackSnapshot(
+    public record PlayBackSnapShot(
         long Version,
         PlayBackState State,
         IReadOnlyList<QueueTrack> Tracks);

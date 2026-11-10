@@ -1,13 +1,15 @@
 using Mediator;
-using Musify.Domain.ValueObjects;
-using Musify.Application.Tracks;
-using Musify.Application.Tracks.Responses;
-using Musify.Application.Shared;
-using Musify.Application.Contracts;
 using Musify.Api.Authentication;
+using Musify.Api.DataTransferObjects.Shared;
 using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.Extensions;
 using Musify.Api.Filters;
+using Musify.Api.Mappers;
+using Musify.Application.Contracts;
+using Musify.Application.Shared;
+using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Api.Endpoints;
 
@@ -21,13 +23,13 @@ public static class TrackEndpoints
         group.MapGet("/", GetTracks)
             .WithName("GetTracks")
             .WithSummary("Get Paginated Tracks, Optionally Filtered By Name And Genre.")
-            .Produces<TracksSearchResponse>()
+            .Produces<TrackSearchResultsResponse>()
             .ProducesValidationProblem();
 
         group.MapGet("/{id}", GetTrackById)
             .WithName("GetTrackById")
             .WithSummary("Get A Track By Id.")
-            .Produces<TrackApplicationResponse>()
+            .Produces<TrackResponse>()
             .Produces(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/cover", GetTrackCover)
@@ -54,14 +56,14 @@ public static class TrackEndpoints
         group.MapGet("/users/{userId}", GetTracksByUserId)
             .WithName("GetTracksByUserId")
             .WithSummary("Get Paginated Tracks For A User.")
-            .Produces<PaginatedResponse<TrackApplicationResponse>>();
+            .Produces<PageResponse<TrackResponse>>();
 
         group.MapPost("/", CreateTrack)
             .WithName("CreateTrack")
             .WithSummary("Create A New Track.")
             .AddEndpointFilter<ValidationFilter<CreateTrackRequest>>()
             .RequireAuthorization()
-            .Produces<TrackApplicationResponse>(StatusCodes.Status201Created)
+            .Produces<TrackResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status404NotFound)
@@ -103,7 +105,7 @@ public static class TrackEndpoints
             .WithSummary("Update A Track Title, Genres, And Optionally Its Picture.")
             .AddEndpointFilter<ValidationFilter<UpdateTrackRequest>>()
             .RequireAuthorization()
-            .Produces<TrackApplicationResponse>()
+            .Produces<TrackResponse>()
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status404NotFound)
@@ -135,7 +137,7 @@ public static class TrackEndpoints
         }
 
         var result = await mediator.Send(new GetTracksQuery(name, pageNumber, pageSize, parsedGenre), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(TrackResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> GetTrackById(
@@ -144,7 +146,7 @@ public static class TrackEndpoints
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new GetTrackByIdQuery(id), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(TrackResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> GetTrackCover(
@@ -156,7 +158,8 @@ public static class TrackEndpoints
         string size = "medium")
     {
         var result = await mediator.Send(new GetTrackCoverQuery(id, size), cancellationToken);
-        if (result.IsError) return Results.NotFound();
+        if (result.IsError)
+            return Results.NotFound();
 
         var location = result.Value;
         var stream = await storageService.GetFileAsync(location.Bucket, location.Key, cancellationToken);
@@ -196,7 +199,7 @@ public static class TrackEndpoints
         int pageSize = 10)
     {
         var result = await mediator.Send(new GetTracksByUserIdQuery(userId, name, pageNumber, pageSize), cancellationToken);
-        return result.ToHttpResult();
+        return result.ToHttpResult(TrackResponseMapper.ToResponse);
     }
 
     private static async Task<IResult> CreateTrack(
@@ -209,7 +212,7 @@ public static class TrackEndpoints
             new CreateTrackCommand(currentUser.RequiredId, request.Title, request.PictureIntentId, request.AudioIntentId, request.Tags, IsExplicit: request.IsExplicit),
             cancellationToken);
 
-        return result.ToCreatedResult(track => $"/tracks/{track.Id}");
+        return result.ToCreatedResult(TrackResponseMapper.ToResponse, track => $"/tracks/{track.Id}");
     }
 
     private static async Task<IResult> DeleteTrack(
@@ -275,6 +278,6 @@ public static class TrackEndpoints
                 request.NewPictureIntentId),
             cancellationToken);
 
-        return result.ToHttpResult();
+        return result.ToHttpResult(TrackResponseMapper.ToResponse);
     }
 }

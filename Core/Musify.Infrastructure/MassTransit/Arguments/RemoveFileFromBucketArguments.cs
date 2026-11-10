@@ -1,6 +1,7 @@
-﻿namespace Musify.Infrastructure.MassTransit.Arguments
+namespace Musify.Infrastructure.MassTransit.Arguments
 {
     public record RemoveFileFromBucketArguments(
         string Bucket,
-        string Key);
+        string Key,
+        bool IsFolder = false);
 }

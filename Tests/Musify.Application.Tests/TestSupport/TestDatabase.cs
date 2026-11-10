@@ -1,7 +1,14 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Listening;
+using Musify.Domain.Entities.Mixes;
+using Musify.Domain.Entities.PlayBack;
+using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Uploads;
+using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Tests.TestSupport
 {
@@ -201,6 +208,13 @@ namespace Musify.Application.Tests.TestSupport
                 : isolationLevel;
             var transaction = await Database.BeginTransactionAsync(sqliteIsolationLevel, cancellationToken);
             return new SqliteDatabaseTransaction(transaction);
+        }
+
+        public bool IsUniqueConstraintViolation(DbUpdateException exception)
+        {
+            var errorCode = (exception.InnerException as SqliteException)?.SqliteExtendedErrorCode;
+            return errorCode == SQLitePCL.raw.SQLITE_CONSTRAINT_PRIMARYKEY
+                || errorCode == SQLitePCL.raw.SQLITE_CONSTRAINT_UNIQUE;
         }
 
         public override async ValueTask DisposeAsync()

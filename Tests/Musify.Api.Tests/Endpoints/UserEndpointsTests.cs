@@ -8,7 +8,9 @@ using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Users.Responses;
-using Musify.Domain.Entities;
+using Musify.Domain.Entities.Listening;
+using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Users;
 using Musify.Infrastructure.Persistence;
 using Xunit;
 

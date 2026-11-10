@@ -1,25 +1,12 @@
-using System.Text.Json.Serialization;
 using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
-using Musify.Application.Serialization;
+using Musify.Application.Users.Responses;
 
 namespace Musify.Application.Users
 {
     public record GetUserProfileQuery(long UserId, long? ViewerId = null) : IQuery<ErrorOr<UserProfileResponse>>;
-
-    public record UserProfileResponse(
-        [property: JsonConverter(typeof(LongAsStringConverter)) ] long Id,
-        string Name,
-        string? FirstName,
-        string? SecondName,
-        string? ProfilePictureUrl,
-        DateTime CreatedAt,
-        int FollowersCount,
-        int FollowingCount,
-        bool IsFollowing,
-        bool CanViewFollowers);
 
     public class GetUserProfileQueryHandler(IDatabase database)
         : IQueryHandler<GetUserProfileQuery, ErrorOr<UserProfileResponse>>
@@ -40,7 +27,8 @@ namespace Musify.Application.Users
                 })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (user == null) return Error.NotFound();
+            if (user == null)
+                return Error.NotFound();
 
             var followersCount = await database.UserFollows
                 .AsNoTracking()

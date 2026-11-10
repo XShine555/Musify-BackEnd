@@ -20,25 +20,15 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
             var destinationKey = executeContext.Arguments.DestinationKey;
             ArgumentNullException.ThrowIfNull(destinationKey, nameof(destinationKey));
 
-            try
-            {
-                var uploadedKeys = await storageHandler.TransferFilesAsync(
-                    folderPath,
-                    executeContext.Arguments.DestinationBucket,
-                    destinationKey,
-                    executeContext.CancellationToken);
+            var uploadedKeys = await storageHandler.TransferFilesAsync(
+                folderPath,
+                executeContext.Arguments.DestinationBucket,
+                destinationKey,
+                executeContext.CancellationToken);
 
-                return executeContext.Completed(new TransferFilesToBucketLog(
-                    executeContext.Arguments.DestinationBucket,
-                    uploadedKeys.ToArray()));
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to transfer files from {FolderPath} to {DestinationBucket}",
-                    folderPath,
-                    executeContext.Arguments.DestinationBucket);
-                throw;
-            }
+            return executeContext.Completed(new TransferFilesToBucketLog(
+                executeContext.Arguments.DestinationBucket,
+                uploadedKeys.ToArray()));
         }
 
         public async Task<CompensationResult> Compensate(CompensateContext<TransferFilesToBucketLog> compensateContext)
@@ -55,7 +45,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
 
                 return compensateContext.Compensated();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!compensateContext.CancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to compensate file transfers to {DestinationBucket}", compensateContext.Log.DestinationBucket);
                 return compensateContext.Failed(exception);

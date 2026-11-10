@@ -77,7 +77,10 @@ namespace Musify.Application.Tests.Services
             await SeedAsync(owner, track);
 
             var playback = TestConfigurations.PlayBack(allowAnonymousListening: true, anonymousFragmentSeconds: 30);
-            await CreateIssuer(playback).IssueAsync(track.Id, "folder-42", userId: null, TestContext.Current.CancellationToken);
+            var response = await CreateIssuer(playback).IssueAsync(track.Id, "folder-42", userId: null, TestContext.Current.CancellationToken);
+
+            Assert.Equal(playback.AnonymousFragmentSeconds, response.PreviewDurationSeconds);
+            Assert.Null(response.ListenId);
 
             ticketService.Received(1).IssueTicket(null, "Tracks/ProcessedAudios/folder-42/", 30L * playback.EstimatedAudioBytesPerSecond);
         }
@@ -91,7 +94,9 @@ namespace Musify.Application.Tests.Services
             await SeedAsync(owner, track);
 
             var playback = TestConfigurations.PlayBack(allowAnonymousListening: true, anonymousFragmentSeconds: 30);
-            await CreateIssuer(playback).IssueAsync(track.Id, "folder-42", userId: 1, TestContext.Current.CancellationToken);
+            var response = await CreateIssuer(playback).IssueAsync(track.Id, "folder-42", userId: 1, TestContext.Current.CancellationToken);
+
+            Assert.Null(response.PreviewDurationSeconds);
 
             ticketService.Received(1).IssueTicket(1, "Tracks/ProcessedAudios/folder-42/", null);
         }
