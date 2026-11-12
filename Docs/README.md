@@ -56,7 +56,7 @@ does.
 - **EF Core 10** + **PostgreSQL** (metadata).
 - **MassTransit 8** + **RabbitMQ** (async processing with routing slips/sagas).
 - **SeaweedFS** (S3-compatible object storage, via AWSSDK.S3).
-- **ffmpeg** (audio transcoding to AAC/`.m4a`), **SixLabors.ImageSharp** (thumbnails).
+- **ffmpeg** (audio transcoding to AAC/`.m4a`), **SkiaSharp** (thumbnails).
 - **Zitadel** (OIDC/OAuth2) for identity.
 
 ## Backend layout

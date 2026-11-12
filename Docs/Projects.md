@@ -38,7 +38,7 @@ Use cases (CQRS with Mediator):
 ### Infrastructure
 Concrete implementations:
 - `Persistence/` → `Database` (EF Core/Npgsql), migrations.
-- `Services/` → `StorageService` (AWSSDK.S3 against SeaweedFS), `AudioTranscoderService` (ffmpeg → `.m4a`), `PictureService` (ImageSharp), `StreamTicketService` (RS256 signing).
+- `Services/` → `StorageService` (AWSSDK.S3 against SeaweedFS), `AudioTranscoderService` (ffmpeg → `.m4a`), `PictureService` (SkiaSharp), `StreamTicketService` (RS256 signing).
 - `MassTransit/` → consumers, activities, and routing slips (see [MediaProcessing.md](MediaProcessing.md)).
 - `Jobs/` → `UploadIntentExpirationJob`, `TemporalUploadsCleanUpJob`.
 
@@ -50,7 +50,7 @@ A reverse proxy (ASP.NET + **YARP**) that serves audio (`.m4a`) from SeaweedFS. 
 
 ## Musify.Worker
 
-A background Worker Service that consumes MassTransit events and runs the heavy processing: audio transcoding to `.m4a` (ffmpeg), thumbnail generation (ImageSharp), file transfers within the bucket, and the upload-intent expiration/cleanup jobs.
+A background Worker Service that consumes MassTransit events and runs the heavy processing: audio transcoding to `.m4a` (ffmpeg), thumbnail generation (SkiaSharp), file transfers within the bucket, and the upload-intent expiration/cleanup jobs.
 
 **Why separate**: CPU/IO-heavy work shouldn't happen inside an HTTP request; it scales and restarts independently. (Previously named `Musify.PictureWorker`; renamed once it started doing more than just images.)
 

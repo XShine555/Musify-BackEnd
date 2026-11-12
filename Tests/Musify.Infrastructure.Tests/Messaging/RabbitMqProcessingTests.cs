@@ -26,8 +26,7 @@ using Musify.Infrastructure.Persistence;
 using Musify.Infrastructure.Services;
 using Musify.Infrastructure.Tests.TestSupport;
 using NSubstitute;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp;
+using SkiaSharp;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Messaging
@@ -127,9 +126,10 @@ namespace Musify.Infrastructure.Tests.Messaging
 
             if (uploadSource)
             {
-                using var image = new Image<Rgba32>(32, 32);
+                using var image = new SKBitmap(32, 32);
+                image.Erase(SKColors.Transparent);
                 await using var source = new MemoryStream();
-                await image.SaveAsPngAsync(source, TestContext.Current.CancellationToken);
+                Assert.True(image.Encode(source, SKEncodedImageFormat.Png, quality: 100));
                 source.Position = 0;
                 await storage.UploadFileAsync(source, "image/png", intent.Bucket, sourceKey, TestContext.Current.CancellationToken);
             }

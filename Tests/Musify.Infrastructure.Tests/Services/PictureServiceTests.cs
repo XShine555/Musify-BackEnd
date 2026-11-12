@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Infrastructure.Services;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Services
@@ -12,9 +11,10 @@ namespace Musify.Infrastructure.Tests.Services
 
         private static MemoryStream CreateSourceImage(int width, int height)
         {
-            using var image = new Image<Rgba32>(width, height, new Rgba32(255, 0, 0));
+            using var image = new SKBitmap(width, height);
+            image.Erase(SKColors.Red);
             var stream = new MemoryStream();
-            image.SaveAsPng(stream);
+            Assert.True(image.Encode(stream, SKEncodedImageFormat.Png, quality: 100));
             stream.Position = 0;
             return stream;
         }
@@ -26,7 +26,8 @@ namespace Musify.Infrastructure.Tests.Services
 
             await using var resized = await CreateService().ResizePictureAsWebpAsync(source, 200, 200, TestContext.Current.CancellationToken);
 
-            using var result = await Image.LoadAsync(resized, TestContext.Current.CancellationToken);
+            using var result = SKBitmap.Decode(resized)
+                ?? throw new InvalidOperationException("The resized picture could not be decoded.");
             Assert.InRange(result.Width, 1, 200);
             Assert.InRange(result.Height, 1, 200);
             Assert.True(result.Width == 200 || result.Height == 200, "expected the longer side to land exactly on the target box");
@@ -39,8 +40,10 @@ namespace Musify.Infrastructure.Tests.Services
 
             await using var resized = await CreateService().ResizePictureAsWebpAsync(source, 50, 50, TestContext.Current.CancellationToken);
 
-            var format = await Image.DetectFormatAsync(resized, TestContext.Current.CancellationToken);
-            Assert.Equal("WEBP", format?.Name, ignoreCase: true);
+            resized.Position = 0;
+            using var codec = SKCodec.Create(resized)
+                ?? throw new InvalidOperationException("The resized picture format could not be detected.");
+            Assert.Equal(SKEncodedImageFormat.Webp, codec.EncodedFormat);
         }
 
         [Fact]
@@ -50,7 +53,8 @@ namespace Musify.Infrastructure.Tests.Services
 
             await using var resized = await CreateService().ResizePictureAsWebpAsync(source, 100, 100, TestContext.Current.CancellationToken);
 
-            using var result = await Image.LoadAsync(resized, TestContext.Current.CancellationToken);
+            using var result = SKBitmap.Decode(resized)
+                ?? throw new InvalidOperationException("The resized picture could not be decoded.");
             Assert.Equal(100, result.Width);
             Assert.Equal(50, result.Height);
         }
