@@ -36,6 +36,14 @@ Grouped by area:
 
 All activity endpoints for a workflow must see the same filesystem at the same absolute path. The current worker deployment runs one worker. Multiple worker instances require a shared working filesystem or a separate redesign of local-file activities; do not scale these queues across isolated local disks.
 
+## Picture resizing
+
+`IPictureService.ResizePictureAsWebp` runs Skia's synchronous decode, resize, and WebP encode directly in the worker activity. It does not schedule another thread-pool task. `ResizePictureActivity` remains asynchronous for copying the result to disk. Worker endpoint concurrency controls parallel processing.
+
+The service fits the picture inside the requested box while preserving its aspect ratio. `Picture:WebpQuality` controls encoding quality from 0 through 100 and defaults to 75. Override it with the worker environment variable `Picture__WebpQuality`; invalid values fail startup validation. Restart the worker after changing this setting. It affects newly processed pictures; existing images are not regenerated.
+
+The service leaves the input stream open and returns an owned output stream positioned at zero; the caller disposes both streams. Cancellation is checked between native stages and after encoding, but cannot interrupt an individual Skia call. Failed or canceled encoding disposes the output buffer, and expected cancellation is not logged as an image-processing error.
+
 ## Audio transcoding
 
 `AudioTranscoderService` calls **ffmpeg**, reading the original from stdin and producing a single `audio.m4a` in a `transcoded` child directory: AAC with a configurable codec/bitrate/sample-rate/profile, and `-movflags +faststart`. The input stays available until workflow cleanup so an activity replay can read it again. Only the output directory is transferred, avoiding an accidental upload of the source audio. Duration retains fractional seconds.

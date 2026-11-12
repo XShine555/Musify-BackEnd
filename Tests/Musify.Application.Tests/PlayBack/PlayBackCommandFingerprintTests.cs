@@ -20,82 +20,87 @@ namespace Musify.Application.Tests.PlayBack
 
         static PlayBackCommand Command(PlayBackOperation operation) => new(CommandId, 7, DeviceId, operation);
 
-        // Expected values were independently computed from the documented byte format with Node.js crypto.
+        // Expected values were independently computed from the documented byte format with PowerShell SHA-256.
         public static IEnumerable<object[]> KnownOperations()
         {
             yield return [new StartPlayBackOperation(new SelectionPlayBackContext([EntryId, OtherId, EntryId]), new BeginningPlayBackStart(), Shuffle: false),
-                "v1:5E103DF164080747EE7564CE97DCD31D849B6B4EDF62CD38D908AD24537A970C"];
+                "v1:D5F50F210390C04B22175B2958374AB59A79D305095B418E628B9B506C0D5472"];
             yield return [new TakeOverPlayBackOperation(),
-                "v1:4F427C323B3EE70A0169FFB7AB972D0894EC56E2CB67441E97E066B2341CD278"];
+                "v1:56B866C2A65E6FB439DE50F60A24B5254A58097B92345BC3F6ED4C3556F39350"];
             yield return [new PreviousPlayBackOperation(),
-                "v1:7CE68DF8718E59A772DD41AAF1434D42A55459B6F75B845E61DD87C4B45A2E43"];
+                "v1:B5E2F759B35B3489BD9B1B000F2A6FDDF2A28DD581CFBBBA9E5E1464F26E7F43"];
             yield return [new ClearPlayBackOperation(),
-                "v1:F111B71A0BCE1B57955C296B781319B2C5C852F2CDB25B2315C2B33788569CEB"];
+                "v1:B42CC9CD82DEE7C73C7486E1580634A0D6BCF47550CA9E0B5B787D0080BB040D"];
             yield return [new NextPlayBackOperation(EntryId),
-                "v1:E0EBBF6F9F39E6F60618F16FD86B028B3FF51FA738D3985B4CDB2EFD79D86166"];
+                "v1:BA83BE1DB1221E67E6AB29B1C7FAA1A2BCCB181F76E6C45A91A6E4F439B688E8"];
             yield return [new EndedPlayBackOperation(EntryId),
-                "v1:7FE74A74437C38237B44605C0583ACCC03AEEF7C930DDDC18B65F1B976C360B1"];
+                "v1:CFB43D76946C42F6F565DC53E127F9C12DB1A7B983F048703BBA39A3E650AE25"];
             yield return [new SelectPlayBackOperation(EntryId),
-                "v1:6F4EBFF638D8E963CBF0B4E5CEA324199731BA91C5ED2F9DA0AE3091DA4144EF"];
+                "v1:2933D333F707DB61C1F93AF47364B63973F8913227E27E8B80892AA87AEF7016"];
             yield return [new RemovePlayBackOperation(EntryId),
-                "v1:DAA791486ED82F4EACE71CC733F626085096A5B19A04F5016DA7B311896EFE46"];
+                "v1:52D38B27D3B4E944DCAA2A5FA42B232638AEE9553A7DBE631EE7A9E8826D76CF"];
             yield return [new MoveToEndPlayBackOperation(EntryId),
-                "v1:3007C31AC8B80236A0F72B942A1B1B45F262582DADC3C3603BB72325A0F3B744"];
+                "v1:4B32F083A1D64EEA580A66FF2EA3C9EBA2C942D42ED5A02FB12DDD0BE47A4DAB"];
             yield return [new MovePlayBackOperation(EntryId, OtherId),
-                "v1:F6B58BCE323FE91654AC3FBE8938A1AD51E3AE90E8982E6FD5BB0787B1DB76A5"];
+                "v1:99616AB61A38D86FEB774EE7322C8AB7B382F988FE3511C70F912BD5FBD73DB8"];
             yield return [new InsertPlayBackOperation(new FavoritesPlayBackContext(), QueuePlacement.Next),
-                "v1:6A192629C26EE7FEA77B6546FCBE23D66A34278CC67A134033E8E5403D4F6DD3"];
+                "v1:D91411CC3BADC3B320090B725C88FAF161AE1CE61D76AAD24E9B6640B761AFE2"];
             yield return [new InsertPlayBackOperation(new FavoritesPlayBackContext(), QueuePlacement.End),
-                "v1:9B921B8B87A23F0F9BE48DF03D8E9A2CCDEBC51FB0816FA0DAAAC130150CC3B8"];
+                "v1:1CC48B4D419B2E935089B1D438FACE45E8B29303E5F84C47C96FFB628CAE3DBE"];
             yield return [new CheckpointPlayBackOperation(EntryId, 42.25, IsPlaying: false),
-                "v1:FB28D076CE514425D40D60FFE4F5BB27A4F174834D12B2608A35C1C8D10F9FEE"];
+                "v1:6EA907B4FD87D27164EF16A119D0A492DDD384437F36C4235B3001C5745BA889"];
             yield return [new SeekPlayBackOperation(EntryId, 42.25),
-                "v1:599CA0E5E27954A65774D6C13B48F7B4D19BC5524E70A24D92281C1569584B75"];
+                "v1:FD4383D62F540209AA15D2ECDC4BF76A0931FA693D44EC89EAD0183F02937246"];
             yield return [new SetPlayingPlayBackOperation(EntryId, IsPlaying: true),
-                "v1:22AA491BCAE3E8A7BDA237D097B7C69AA5DC59C059BDCF8B08B8665C502DB666"];
+                "v1:44FE87489D9E475850E581E86538C222ED8E16EFAF7DFE0E5A43AAB4B1B56BB5"];
             yield return [new SettingsPlayBackOperation([new RepeatPlayBackSetting(PlayBackRepeatMode.Track), new ShufflePlayBackSetting(Shuffle: true)]),
-                "v1:20C2C718203FC90B17503B2D11D7FF04D9E0DDB5C533B5E665A5FDAE537D5E49"];
+                "v2:3936F1A13D37EF3C5949620BFD32C8C6124E31C5F0EE793CA25E69BE0E5181C4"];
             yield return [new StartPlayBackOperation(new PlaylistPlayBackContext(EntryId), new BeginningPlayBackStart()),
-                "v1:9162E18AB79B72932C4A4C6451185AB04613475D870B86A76DB09BDFED7A1141"];
+                "v1:905677BB3D224EE00A6341BE3FE4212A513104DABF5DBCA716B688921E1D2675"];
             yield return [new StartPlayBackOperation(new AlbumPlayBackContext(EntryId), new BeginningPlayBackStart()),
-                "v1:7F8F8B4601F81053893634643FE4482A502662F0CBCB97A52E061FF4DB3458D0"];
+                "v1:2F6EFE37B0A175333DE12A744D1B8D807856228D3FC6F5D4984EC6C38BFDF669"];
             yield return [new StartPlayBackOperation(new MixPlayBackContext(EntryId), new BeginningPlayBackStart()),
-                "v1:94262FBC3BB6BEB38EE856596BABDF08F7C3AE970D9144396CB2D74BDFC2C089"];
+                "v1:BCE68155B97A3C76F49C40590E792E3BD27C2226EE5BD73665B11DF2A34338B7"];
             yield return [new StartPlayBackOperation(new TrackPlayBackContext(EntryId), new BeginningPlayBackStart()),
-                "v1:7F49F9A968E1D247AAEFA626C3C6AD217E01CB56D9A501C14349FAE1C1C0A867"];
+                "v1:AE2E6E393008AE0FA5BD615F5C0BD00A7DB5F1C0CAC90E5B47703C60CD0541AA"];
             yield return [new StartPlayBackOperation(new FavoritesPlayBackContext(), new BeginningPlayBackStart()),
-                "v1:A9D86A3CB0DEDA4012BF5DCC15A3D440323EA63F76571DE7088FCC5573592301"];
+                "v1:85607BE91DE113C3DF00203319F4D2E0B0DF3C5E69A6BAF1C82514BA3FB428B9"];
             yield return [new StartPlayBackOperation(new LibraryPlayBackContext(PlayBackLibrarySort.Title), new BeginningPlayBackStart()),
-                "v1:F6E994F842595299A16287CA78697847E5F1A1D661083904685E6EEB6EF608AB"];
+                "v1:FBA87E716A0EFC93967A05AE867D91DDB77A8596ECB185917D8E6CDC08F5E50E"];
             yield return [new StartPlayBackOperation(new LibraryPlayBackContext(PlayBackLibrarySort.Newest), new BeginningPlayBackStart()),
-                "v1:3A27747FB22BB8E83185E94BE3625C3EB1521C3F3CB49D0CF3880CC4084462E5"];
+                "v1:AFD1ABEA6FC47915E345C196D03B7C62E0FCA296BE0C70E7539FFC5A517B40A0"];
             yield return [new StartPlayBackOperation(new TrackPlayBackContext(EntryId), new TrackPlayBackStart(OtherId)),
-                "v1:3D0BCCBB198B60F050C16C21BD24EEC4EA1C5C2BA42E32D6E757518A3CE47BB4"];
+                "v1:7C25C38C38BCD14E0D93D94099A6883A0C06EDD4D91CD84C4AC9501583D6D4F4"];
             yield return [new StartPlayBackOperation(new PlaylistPlayBackContext(EntryId), new SourceItemPlayBackStart(OtherId)),
-                "v1:59E4CEDF6E06C054AE8EEE2587B124E9692592BBA28360F60AE450D81CA0ACD5"];
+                "v1:198F51BCA6D50BEB8308C8686421E3947FFDEA465A8B466731EAEAFC277E144B"];
             yield return [new StartPlayBackOperation(new SelectionPlayBackContext([EntryId, OtherId, EntryId]), new BeginningPlayBackStart(), Shuffle: true),
-                "v1:695453764B64492F030A5CCF97475D6D29706D161F74F6322CEE641FC2668083"];
+                "v1:032A74AF1291069BB7325A9856E861AD3BAACC08EBD76457D4DAD02C8C2516C5"];
             yield return [new SettingsPlayBackOperation([new RepeatPlayBackSetting(PlayBackRepeatMode.Off)]),
-                "v1:212A52B985530997289C1914A9FE7995BA25DD3014639379737DAC29028B9496"];
+                "v1:EB7900E7DE3ECB53D2E217E4FDBE87CFE3E9B1EAB0585723465CE95E7D108D71"];
             yield return [new SettingsPlayBackOperation([new RepeatPlayBackSetting(PlayBackRepeatMode.Track)]),
-                "v1:C611C46579C8DF445A8138365192E08BE8D5B4FFFD12AC4D0F2F30736993AEB6"];
+                "v1:B2C30F49D4214427B1122AF4E411E088A6CD2EEE43C41CEC891F984A1B09621A"];
             yield return [new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: false)]),
-                "v1:F3B3367B889B5B6519AD70D8383EAA91392D7B708630EF7012FE6C44C74069BC"];
+                "v1:5D59D8970BD267B7D0FE5E4EC6BFAAECEDFBB527B33DDA60ACF9DB17CA2CB932"];
             yield return [new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)]),
-                "v1:8077DEE97B14AD9BB2E84623C8BAE32F6A2449D28C37A5B70C99AE07D0780628"];
+                "v1:C71E6E46DA28C39E76DA3A8A52C6EA915898A228D3932E9C547A1F43F757113D"];
             yield return [new SeekPlayBackOperation(EntryId, 0),
-                "v1:AFBE0EB4E87742E189AE9BE486015527384ED2C270373BD09AB5A978998F11AB"];
+                "v1:F6E462233C1E6C289BAFCD9E50163F27A5550AE338B2C0F7F9A17E63E3255F32"];
             yield return [new SeekPlayBackOperation(EntryId, double.Epsilon),
-                "v1:03999905627B25975D6BB7CBF0DEACB7248CE4EEBA27F304DE84CCD55CB8760D"];
+                "v1:BF6AE039FD4A2FEBD17DB85D859C58A85ECAE4CB8E79CE66CE74AB6476113AEC"];
             yield return [new SeekPlayBackOperation(EntryId, double.MaxValue),
-                "v1:07FECA676F596E112AE4D07EE251B0C8B78037D89C99D93A4B55916994C07697"];
+                "v1:05D5B44815F3B5A6D21687FAA5CA4BB73159C9412712C5F4AEFB9F4E16C5925E"];
         }
 
         [Theory]
         [MemberData(nameof(KnownOperations))]
         public void CanonicalEncoding_MatchesFixedSha256Vectors(PlayBackOperation operation, string expected)
         {
-            Assert.Equal(expected, PlayBackCommandFingerPrint.Create(Command(operation)));
+            var command = Command(operation);
+
+            Assert.Equal(CommandId, command.Metadata.CommandId);
+            Assert.Equal(7, command.Metadata.ExpectedVersion);
+            Assert.Equal(DeviceId, command.Metadata.DeviceId);
+            Assert.Equal(expected, PlayBackCommandFingerPrint.Create(command));
         }
 
         [Fact]
@@ -104,9 +109,24 @@ namespace Musify.Application.Tests.PlayBack
             var command = Command(new ClearPlayBackOperation());
             var fingerprint = PlayBackCommandFingerPrint.Create(command);
 
-            Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { CommandId = OtherId }));
-            Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { DeviceId = OtherId }));
-            Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { ExpectedVersion = 8 }));
+            Assert.NotEqual(
+                fingerprint,
+                PlayBackCommandFingerPrint.Create(command with
+                {
+                    Metadata = command.Metadata with { CommandId = OtherId }
+                }));
+            Assert.NotEqual(
+                fingerprint,
+                PlayBackCommandFingerPrint.Create(command with
+                {
+                    Metadata = command.Metadata with { DeviceId = OtherId }
+                }));
+            Assert.NotEqual(
+                fingerprint,
+                PlayBackCommandFingerPrint.Create(command with
+                {
+                    Metadata = command.Metadata with { ExpectedVersion = 8 }
+                }));
         }
 
         [Fact]
@@ -137,6 +157,35 @@ namespace Musify.Application.Tests.PlayBack
 
             Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { Operation = reversed }));
             Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { Operation = changed }));
+        }
+
+        [Fact]
+        public void MultiSettingFingerprint_IncludesChangesAfterTheFirst()
+        {
+            var enabled = Command(new SettingsPlayBackOperation([
+                new RepeatPlayBackSetting(PlayBackRepeatMode.Track),
+                new ShufflePlayBackSetting(Shuffle: true)]));
+            var disabled = enabled with
+            {
+                Operation = new SettingsPlayBackOperation([
+                    new RepeatPlayBackSetting(PlayBackRepeatMode.Track),
+                    new ShufflePlayBackSetting(Shuffle: false)])
+            };
+
+            Assert.NotEqual(
+                PlayBackCommandFingerPrint.Create(enabled),
+                PlayBackCommandFingerPrint.Create(disabled));
+        }
+
+        [Fact]
+        public void MultiSettingFingerprint_RejectsUnsupportedLaterSetting()
+        {
+            var command = Command(new SettingsPlayBackOperation([
+                new ShufflePlayBackSetting(Shuffle: true),
+                new RepeatPlayBackSetting((PlayBackRepeatMode)99)]));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                PlayBackCommandFingerPrint.Create(command));
         }
 
         [Fact]

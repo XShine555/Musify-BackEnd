@@ -1,13 +1,14 @@
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Infrastructure.Configuration;
 using SkiaSharp;
 
 namespace Musify.Infrastructure.Services
 {
-    public class PictureService(ILogger<PictureService> logger)
+    public class PictureService(PictureConfiguration configuration, ILogger<PictureService> logger)
         : IPictureService
     {
-        public async Task<Stream> ResizePictureAsWebpAsync(
+        public Stream ResizePictureAsWebp(
             Stream pictureStream,
             int width,
             int height,
@@ -16,9 +17,7 @@ namespace Musify.Infrastructure.Services
             try
             {
                 logger.LogDebug("Resizing picture to {Width}x{Height}", width, height);
-                var resizedPicture = await Task.Run(
-                    () => ResizePicture(pictureStream, width, height, cancellationToken),
-                    cancellationToken);
+                var resizedPicture = ResizePicture(pictureStream, width, height, configuration.WebpQuality, cancellationToken);
 
                 logger.LogDebug(
                     "Picture resized to {Width}x{Height}, length: {Length}",
@@ -26,6 +25,10 @@ namespace Musify.Infrastructure.Services
                     height,
                     resizedPicture.Length);
                 return resizedPicture;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception exception)
             {
@@ -38,16 +41,19 @@ namespace Musify.Infrastructure.Services
             Stream pictureStream,
             int width,
             int height,
+            int quality,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ArgumentNullException.ThrowIfNull(pictureStream);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
 
             if (pictureStream.CanSeek && pictureStream.Position > 0)
                 pictureStream.Position = 0;
 
-            using var picture = SKBitmap.Decode(pictureStream)
+            using var managedStream = new SKManagedStream(pictureStream, disposeManagedStream: false);
+            using var picture = SKBitmap.Decode(managedStream)
                 ?? throw new InvalidDataException("The picture could not be decoded.");
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -65,14 +71,21 @@ namespace Musify.Infrastructure.Services
             cancellationToken.ThrowIfCancellationRequested();
 
             var memoryStream = new MemoryStream();
-            if (!resizedPicture.Encode(memoryStream, SKEncodedImageFormat.Webp, quality: 75))
+            try
+            {
+                if (!resizedPicture.Encode(memoryStream, SKEncodedImageFormat.Webp, quality))
+                    throw new InvalidOperationException("The picture could not be encoded as WebP.");
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                memoryStream.Position = 0;
+                return memoryStream;
+            }
+            catch
             {
                 memoryStream.Dispose();
-                throw new InvalidOperationException("The picture could not be encoded as WebP.");
+                throw;
             }
-
-            memoryStream.Position = 0;
-            return memoryStream;
         }
     }
 }

@@ -14,18 +14,31 @@ namespace Musify.Application.PlayBack.Services
     {
         public static string Create(PlayBackCommand command)
         {
+            var formatVersion = GetFormatVersion(command.Operation);
             using var buffer = new MemoryStream();
             using var writer = new BinaryWriter(buffer, Encoding.UTF8, leaveOpen: true);
 
-            WriteToken(writer, "musify.playBack.command/v1");
-            WriteGuid(writer, command.CommandId);
-            writer.Write(command.ExpectedVersion);
-            WriteGuid(writer, command.DeviceId);
+            WriteToken(writer, $"musify.playBack.command/v{formatVersion}");
+            WriteGuid(writer, command.Metadata.CommandId);
+            writer.Write(command.Metadata.ExpectedVersion);
+            WriteGuid(writer, command.Metadata.DeviceId);
             WriteOperation(writer, command.Operation);
             writer.Flush();
 
             var hash = SHA256.HashData(buffer.GetBuffer().AsSpan(0, checked((int)buffer.Length)));
-            return $"v1:{Convert.ToHexString(hash) }";
+            return $"v{formatVersion}:{Convert.ToHexString(hash) }";
+        }
+
+        static int GetFormatVersion(PlayBackOperation operation)
+        {
+            if (operation.Type != PlayBackCommandType.Settings)
+                return 1;
+
+            var settings = (SettingsPlayBackOperation)operation;
+            if (settings.Changes.Count > 1)
+                return 2;
+
+            return 1;
         }
 
         static void WriteOperation(BinaryWriter writer, PlayBackOperation operation)
@@ -201,7 +214,7 @@ namespace Musify.Application.PlayBack.Services
                     case PlayBackSettingType.Shuffle:
                         WriteToken(writer, "shuffle");
                         writer.Write(((ShufflePlayBackSetting)change).Shuffle);
-                        return;
+                        break;
                     case PlayBackSettingType.Repeat:
                         WriteToken(writer, "repeat");
                         WriteToken(writer, ((RepeatPlayBackSetting)change).Repeat switch
@@ -210,9 +223,10 @@ namespace Musify.Application.PlayBack.Services
                             PlayBackRepeatMode.Track => "track",
                             _ => throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack repeat mode.")
                         } );
-                        return;
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack setting.");
                 }
-                throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack setting.");
             }
         }
 

@@ -13,7 +13,7 @@ public static class ApplicationDependencyInjection
         services.AddMediator();
         services.AddScoped<UploadIntentValidator>();
         services.AddScoped<TrackStreamIssuer>();
-        services.AddScoped<PlayBackService>();
+        services.AddScoped<PlayBackCommandExecutor>();
         services.AddScoped<PlayBackSnapShotReader>();
         services.AddScoped<PlayBackStateStore>();
         services.AddScoped<PlayBackContextResolver>();

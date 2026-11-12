@@ -8,23 +8,26 @@ namespace Musify.Infrastructure.Services
 {
     public sealed class StreamTicketService : IStreamTicketService, IDisposable
     {
-        private readonly StreamTicketConfiguration configuration;
-        private readonly RSA rsa;
-        private readonly SigningCredentials signingCredentials;
-        private readonly JsonWebTokenHandler tokenHandler = new();
+        private readonly StreamTicketConfiguration _configuration;
+        
+        private readonly RSA _rsa;
+        
+        private readonly SigningCredentials _signingCredentials;
+
+        private readonly JsonWebTokenHandler _tokenHandler = new JsonWebTokenHandler();
 
         public StreamTicketService(StreamTicketConfiguration configuration)
         {
-            this.configuration = configuration;
+            _configuration = configuration;
 
-            rsa = RSA.Create();
-            rsa.ImportFromPem(File.ReadAllText(configuration.PrivateKeyPath));
+            _rsa = RSA.Create();
+            _rsa.ImportFromPem(File.ReadAllText(configuration.PrivateKeyPath));
 
-            var key = new RsaSecurityKey(rsa);
-            signingCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
+            var key = new RsaSecurityKey(_rsa);
+            _signingCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
         }
 
-        public StreamTicket IssueTicket(long? userId, string keyPrefix, long? maxBytes = null)
+        public StreamTicket IssueTicket(long? userId, string keyPrefix, long? maxBytes)
         {
             var now = DateTimeOffset.UtcNow;
 
@@ -36,19 +39,19 @@ namespace Musify.Infrastructure.Services
 
             var descriptor = new SecurityTokenDescriptor
             {
-                Issuer = configuration.Issuer,
-                Audience = configuration.Audience,
+                Issuer = _configuration.Issuer,
+                Audience = _configuration.Audience,
                 IssuedAt = now.UtcDateTime,
                 NotBefore = now.UtcDateTime,
-                Expires = now.AddSeconds(configuration.TicketTtlSeconds).UtcDateTime,
+                Expires = now.AddSeconds(_configuration.TicketTtlSeconds).UtcDateTime,
                 Claims = claims,
-                SigningCredentials = signingCredentials,
+                SigningCredentials = _signingCredentials,
             };
 
-            var token = tokenHandler.CreateToken(descriptor);
-            return new StreamTicket(token, configuration.TicketTtlSeconds);
+            var token = _tokenHandler.CreateToken(descriptor);
+            return new StreamTicket(token, _configuration.TicketTtlSeconds);
         }
 
-        public void Dispose() => rsa.Dispose();
+        public void Dispose() => _rsa.Dispose();
     }
 }

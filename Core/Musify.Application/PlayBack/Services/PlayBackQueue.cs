@@ -20,7 +20,7 @@ namespace Musify.Application.PlayBack.Services
             var operation = command.Operation;
 
             if ((operation.Type == PlayBackCommandType.Checkpoint || operation.Type == PlayBackCommandType.Ended)
-                && state.ActiveDeviceId != command.DeviceId)
+                && state.ActiveDeviceId != command.Metadata.DeviceId)
                 return Error.Conflict(description: "Only the active device can report playback progress or track completion.");
 
             var currentIndex = state.FindEntryIndex(state.CurrentEntryId);
@@ -33,8 +33,8 @@ namespace Musify.Application.PlayBack.Services
 
             ErrorOr<Success> result = operation.Type switch
             {
-                PlayBackCommandType.Start => Start(state, (StartPlayBackOperation)operation, command.DeviceId, resolved),
-                PlayBackCommandType.TakeOver => TakeOver(state, command.DeviceId),
+                PlayBackCommandType.Start => Start(state, (StartPlayBackOperation)operation, command.Metadata.DeviceId, resolved),
+                PlayBackCommandType.TakeOver => TakeOver(state, command.Metadata.DeviceId),
                 PlayBackCommandType.Insert => Insert(state, (InsertPlayBackOperation)operation, resolved, currentIndex),
                 PlayBackCommandType.Next => Advance(state, ((NextPlayBackOperation)operation).ExpectedEntryId, currentIndex, ended: false),
                 PlayBackCommandType.Ended => Advance(state, ((EndedPlayBackOperation)operation).ExpectedEntryId, currentIndex, ended: true),

@@ -255,6 +255,8 @@ namespace Musify.Application.PlayBack.Services
             session.PositionSeconds = state.PositionSeconds;
             session.PositionRevision = state.PositionRevision;
             session.IsPlaying = state.IsPlaying;
+
+            session.EnsureValidState();
         }
     }
 }

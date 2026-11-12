@@ -42,6 +42,14 @@ namespace Musify.Infrastructure.Services
 
         public static IServiceCollection AddPictureService(this IServiceCollection serviceDescriptors, IConfiguration configuration)
         {
+            serviceDescriptors
+                .AddOptionsWithValidateOnStart<PictureConfiguration>()
+                .Bind(configuration.GetSection(PictureConfiguration.SectionName))
+                .ValidateDataAnnotations();
+
+            serviceDescriptors.AddSingleton(serviceProvider =>
+                serviceProvider.GetRequiredService<IOptions<PictureConfiguration>>().Value);
+
             serviceDescriptors.AddScoped<IPictureService, PictureService>();
             return serviceDescriptors;
         }

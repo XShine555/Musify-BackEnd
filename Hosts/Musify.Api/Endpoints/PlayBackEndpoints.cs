@@ -4,6 +4,7 @@ using Musify.Api.PlayBack;
 using Mediator;
 using Musify.Application.PlayBack;
 using Musify.Application.PlayBack.Models;
+using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Models.Enums;
 using Musify.Api.DataTransferObjects.PlayBack;
 
@@ -89,7 +90,10 @@ namespace Musify.Api.Endpoints
             }
 
             var result = await mediator.Send(
-                new SavePlayBackCheckpointCommand(currentUser.RequiredId, command.Value),
+                new SavePlayBackCheckpointCommand(
+                    currentUser.RequiredId,
+                    command.Value.Metadata,
+                    (CheckpointPlayBackOperation)command.Value.Operation),
                 cancellationToken);
 
             return result.ToHttpResult();

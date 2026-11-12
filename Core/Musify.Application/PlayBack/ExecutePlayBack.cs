@@ -9,15 +9,24 @@ namespace Musify.Application.PlayBack
     public record ExecutePlayBackCommand(long UserId, PlayBackCommand Command)
         : ICommand<ErrorOr<PlayBackSnapShot>>;
 
-    public class ExecutePlayBackCommandHandler(PlayBackService playBackService)
+    public class ExecutePlayBackCommandHandler(
+        PlayBackCommandExecutor playBackCommandExecutor,
+        PlayBackSnapShotReader snapshotReader)
         : ICommandHandler<ExecutePlayBackCommand, ErrorOr<PlayBackSnapShot>>
     {
-        public ValueTask<ErrorOr<PlayBackSnapShot>> Handle(
+        public async ValueTask<ErrorOr<PlayBackSnapShot>> Handle(
             ExecutePlayBackCommand command,
             CancellationToken cancellationToken)
         {
-            return new ValueTask<ErrorOr<PlayBackSnapShot>>(
-                playBackService.ExecuteAsync(command.UserId, command.Command, cancellationToken));
+            var result = await playBackCommandExecutor.ExecuteAsync(
+                command.UserId,
+                command.Command,
+                cancellationToken);
+
+            if (result.IsError)
+                return result.Errors;
+
+            return await snapshotReader.GetAsync(command.UserId, cancellationToken);
         }
     }
 }

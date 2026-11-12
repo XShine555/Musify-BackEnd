@@ -22,7 +22,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 
             await using var fileStream = File.OpenRead(sourceFilePath);
 
-            await using var resizedPicture = await pictureHandler.ResizePictureAsWebpAsync(
+            using var resizedPicture = pictureHandler.ResizePictureAsWebp(
                 fileStream,
                 executeContext.Arguments.Width,
                 executeContext.Arguments.Height,

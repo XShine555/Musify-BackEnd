@@ -6,44 +6,24 @@ using Musify.Application.PlayBack.Extensions;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
-using Musify.Application.PlayBack.Responses;
 using Musify.Domain.Entities.PlayBack;
 
 namespace Musify.Application.PlayBack.Services
 {
-    public sealed class PlayBackService(
+    public sealed class PlayBackCommandExecutor(
         IDatabase database,
         PlayBackContextResolver resolver,
         PlayBackQueue queue,
         IEventBus eventBus,
-        PlayBackStateStore stateStore,
-        PlayBackSnapShotReader snapshotReader)
+        PlayBackStateStore stateStore)
     {
-        public async Task<ErrorOr<PlayBackSnapShot>> ExecuteAsync(
-            long userId,
-            PlayBackCommand command,
-            CancellationToken cancellationToken)
-        {
-            var result = await ApplyCommandAsync(userId, command, cancellationToken);
-            if (result.IsError)
-                return result.Errors;
-
-            return await snapshotReader.GetAsync(userId, cancellationToken);
-        }
-
-        public Task<ErrorOr<Success>> CheckpointAsync(
-            long userId,
-            PlayBackCommand command,
-            CancellationToken cancellationToken) =>
-            ApplyCommandAsync(userId, command, cancellationToken);
-
-        async Task<ErrorOr<Success>> ApplyCommandAsync(
+        public async Task<ErrorOr<Success>> ExecuteAsync(
             long userId,
             PlayBackCommand command,
             CancellationToken cancellationToken)
         {
             var operation = command.Operation;
-            var receiptId = $"{userId}:{command.CommandId}";
+            var receiptId = $"{userId}:{command.Metadata.CommandId}";
             var fingerPrint = PlayBackCommandFingerPrint.Create(command);
             var replay = await CheckReceiptAsync(receiptId, fingerPrint, cancellationToken);
 
@@ -57,15 +37,21 @@ namespace Musify.Application.PlayBack.Services
                 .SingleOrDefaultAsync(session => session.UserId == userId, cancellationToken);
 
             var currentVersion = session?.Version ?? 0;
-            if (currentVersion != command.ExpectedVersion)
+            if (currentVersion != command.Metadata.ExpectedVersion)
+            {
                 return await ResolveConflictAsync(
-                    receiptId, fingerPrint, "Queue version changed. Reload before issuing another command.", cancellationToken);
+                    receiptId,
+                    fingerPrint,
+                    "Queue version changed. Reload before issuing another command.",
+                    cancellationToken);
+            }
 
             var isProgressOnly = operation.Type == PlayBackCommandType.Checkpoint
                 || operation.Type == PlayBackCommandType.Seek
                 || operation.Type == PlayBackCommandType.SetPlaying;
 
             if (isProgressOnly)
+            {
                 return await ExecuteProgressCommandAsync(
                     userId,
                     session,
@@ -73,6 +59,7 @@ namespace Musify.Application.PlayBack.Services
                     receiptId,
                     fingerPrint,
                     cancellationToken);
+            }
 
             var queueEntries = await database.PlayBackQueueEntries
                 .Where(entry => entry.UserId == userId)
@@ -96,21 +83,16 @@ namespace Musify.Application.PlayBack.Services
                 resolvedEntries = resolution.Value;
             }
 
-            if (session == null&& operation.Type == PlayBackCommandType.Insert)
-                state.ActiveDeviceId = command.DeviceId;
+            if (session ==null && operation.Type == PlayBackCommandType.Insert)
+                state.ActiveDeviceId = command.Metadata.DeviceId;
 
             if (operation.Type == PlayBackCommandType.Next || operation.Type == PlayBackCommandType.Ended)
                 await RemoveUnavailableEntriesAsync(state, cancellationToken);
 
-            var applicationResult = queue.Apply(state, command, resolvedEntries, DateTime.UtcNow);
+            var applicationResult = await ApplyOperationAsync(state, command, resolvedEntries, cancellationToken);
 
             if (applicationResult.IsError)
                 return applicationResult.Errors;
-
-            var trackValidation = await ValidateCurrentTrackAsync(state, cancellationToken);
-
-            if (trackValidation.IsError)
-                return trackValidation.Errors;
 
             session ??= stateStore.CreateSession(userId);
 
@@ -120,7 +102,9 @@ namespace Musify.Application.PlayBack.Services
 
             stateStore.SynchronizeQueueEntries(userId, queueEntries, state.Items);
 
-            await eventBus.PublishAsync(new PlayBackTrackChangedEvent(userId, session.Version), cancellationToken);
+            await eventBus.PublishAsync(
+                new PlayBackTrackChangedEvent(userId, session.Version),
+                cancellationToken);
 
             return await SaveCommandAsync(receiptId, fingerPrint, cancellationToken);
         }
@@ -142,23 +126,35 @@ namespace Musify.Application.PlayBack.Services
                     cancellationToken);
 
             var state = stateStore.ReadProgressState(session, currentEntry);
-            var operationResult = queue.Apply(state, command, Array.Empty<QueueEntry>(), DateTime.UtcNow);
+            var operationResult = await ApplyOperationAsync(state, command, Array.Empty<QueueEntry>(), cancellationToken);
 
             if (operationResult.IsError)
                 return operationResult.Errors;
-
-            var trackValidation = await ValidateCurrentTrackAsync(state, cancellationToken);
-
-            if (trackValidation.IsError)
-                return trackValidation.Errors;
 
             var notifyClients = command.Operation.Type != PlayBackCommandType.Checkpoint
                 || session.IsPlaying != state.IsPlaying;
             stateStore.UpdateSession(session, state);
             if (notifyClients)
-                await eventBus.PublishAsync(new PlayBackTrackChangedEvent(userId, session.Version), cancellationToken);
+            {
+                await eventBus.PublishAsync(
+                    new PlayBackTrackChangedEvent(userId, session.Version),
+                    cancellationToken);
+            }
 
             return await SaveCommandAsync(receiptId, fingerprint, cancellationToken);
+        }
+
+        async Task<ErrorOr<Success>> ApplyOperationAsync(
+            PlayBackState state,
+            PlayBackCommand command,
+            IReadOnlyList<QueueEntry> resolvedEntries,
+            CancellationToken cancellationToken)
+        {
+            var result = queue.Apply(state, command, resolvedEntries, DateTime.UtcNow);
+            if (result.IsError)
+                return result.Errors;
+
+            return await ValidateCurrentTrackAsync(state, cancellationToken);
         }
 
         async Task RemoveUnavailableEntriesAsync(PlayBackState state, CancellationToken cancellationToken)

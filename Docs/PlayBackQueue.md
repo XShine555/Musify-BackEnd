@@ -4,7 +4,7 @@ The API owns one persistent playback session per authenticated user. Session met
 
 `PlayBack:MaximumItems` limits the number of entries in a resolved context and the total queue size after an insertion. The API ships with a limit of 10,000. Override it with the API environment variable `PlayBack__MaximumItems`. The API validates the setting at startup.
 
-`PlayBackService` loads queue rows in position order for queue operations and snapshots. Checkpoints load only the current entry to validate the command and update session progress without rewriting queue rows. Clients can send a `Checkpoint` command to `POST /PlayBack/Queue/Checkpoint` for a `204 No Content` acknowledgment without a full queue read. A successful acknowledgment means the command advanced the supplied version by one, including when the server deduplicates a retry. On conflict, clients reload the queue. `POST /PlayBack/Queue/Commands` continues to return a full snapshot. Queue mutations synchronize ordered rows in the same save transaction as the session version and command receipt.
+`PlayBackCommandExecutor` loads queue rows in position order for queue operations. Checkpoints load only the current entry to validate the command and update session progress without rewriting queue rows. Clients can send a `Checkpoint` command to `POST /PlayBack/Queue/Checkpoint` for a `204 No Content` acknowledgment without a full queue read. A successful acknowledgment means the command advanced the supplied version by one, including when the server deduplicates a retry. On conflict, clients reload the queue. `POST /PlayBack/Queue/Commands` continues to return a full snapshot after the command succeeds. Queue mutations synchronize ordered rows in the same save transaction as the session version and command receipt.
 
 ## Database rollout
 
@@ -18,6 +18,9 @@ The feature follows the Application layout documented in [Architecture.md](Archi
 
 ```text
 Core/Musify.Application/PlayBack/
+  ExecutePlayBack.cs
+  GetPlayBackSnapShot.cs
+  SavePlayBackCheckpoint.cs
   Extensions/
     PlayBackTrackQueryExtension.cs
   Models/
@@ -25,6 +28,7 @@ Core/Musify.Application/PlayBack/
       PlayBackCommandType.cs
       QueuePlacement.cs
     PlayBackCommand.cs
+    PlayBackCommandMetadata.cs
     Contexts/
       PlayBackContext.cs
       ... specific Playlist, Album, Mix, Favorites, Library, Track and Selection contexts
@@ -40,25 +44,25 @@ Core/Musify.Application/PlayBack/
     PlayBackState.cs
     QueueEntry.cs
   Responses/
-    PlayBackSnapshot.cs
+    PlayBackSnapShot.cs
     QueueTrack.cs
   Services/
     PlayBackContextResolver.cs
     PlayBackQueue.cs
-    PlayBackService.cs
-    PlayBackSnapshotReader.cs
+    PlayBackCommandExecutor.cs
+    PlayBackSnapShotReader.cs
     PlayBackStateStore.cs
 ```
 
-`Models` contains a four-field command envelope, specific operations and contexts, explicit start selections/settings changes, and queue state. `Responses` contains the snapshot and track metadata returned to clients. `Services` contains orchestration, context resolution and queue behavior. Each independently meaningful type has its own named file and uses the namespace matching its folder.
+`Models` contains a command envelope with shared command metadata, specific operations and contexts, explicit start selections/settings changes, and queue state. Checkpoint commands use the shared metadata with a required checkpoint operation. `Responses` contains the snapshot and track metadata returned to clients. `Services` contains command execution, context resolution, queue behavior, snapshot reading, and persistence mapping. Each independently meaningful type has its own named file and uses the namespace matching its folder.
 
-`PlayBackService`, `PlayBackContextResolver`, `PlayBackSnapshotReader`, and `PlayBackStateStore` are scoped so they share the same database context within an operation. `PlayBackQueue` is a singleton. It keeps no session state and applies commands to the state passed by the caller.
+`PlayBackCommandExecutor`, `PlayBackContextResolver`, `PlayBackSnapShotReader`, and `PlayBackStateStore` are scoped so they share the same database context within an operation. `PlayBackQueue` is a singleton. It keeps no session state and applies commands to the state passed by the caller. The command handler reads the response snapshot after the write executor succeeds; the checkpoint handler returns the write result directly.
 
 Application uses the Domain enums directly for context kind, library sort, repeat mode, and queue entry origin. JSON models keep their string representation, and EF Core stores the existing numeric values.
 
 Required operation data is non-nullable. Nullable state fields retain their real meaning: an empty session has no current entry or owner, an explicitly assembled queue may have no originating context, and a standalone entry has no external source occurrence.
 
-`PlayBackService` coordinates commands and commits the session, receipt, and any outbox event together. `PlayBackStateStore` translates between playback state and the tracked session, queue, and selection rows. `PlayBackSnapshotReader` builds a consistent snapshot for queries and command responses. `PlayBackContextResolver` resolves each source and filters availability. `PlayBackQueue` applies in-memory queue rules. `PlayBackEndpoints` maps HTTP requests to Mediator commands and queries, and `PlayBackHub` owns SignalR connection lifetime and per-user groups. Database entities remain in Domain and EF mappings remain in Infrastructure.
+`PlayBackCommandExecutor` coordinates commands and commits the session, receipt, and any outbox event together. `PlayBackStateStore` translates between playback state and the tracked session, queue, and selection rows. `PlayBackSnapShotReader` builds a consistent snapshot for queries and command responses. `PlayBackContextResolver` resolves each source and filters availability. `PlayBackQueue` applies in-memory queue rules. `PlayBackEndpoints` maps HTTP requests to Mediator commands and queries, and `PlayBackHub` owns SignalR connection lifetime and per-user groups. Database entities remain in Domain and EF mappings remain in Infrastructure. Before the state store persists a session, the Domain entity validates finite nonnegative position, nonnegative revisions, and that an active session has a current queue entry. Operation dispatch and policy remain in Application because they consume its command payloads and configuration.
 
 Keep validation, resolution, mutation and persistence as distinct readable blocks. Do not recombine the contracts into a catch-all file or compress several actions onto one line. Follow the one-class-per-file rule and its narrowly justified exceptions in [AGENTS.md](../AGENTS.md).
 

@@ -74,7 +74,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 });
                 services.AddSingleton<IAmazonS3>(s3);
                 services.AddScoped<IStorageService, StorageService>();
-                services.AddScoped<IPictureService, PictureService>();
+                services.AddPictureService(configuration);
                 services.AddSingleton(Substitute.For<IAudioTranscoderService>());
                 services.AddHttpClient();
                 services.AddDatabase(configuration);

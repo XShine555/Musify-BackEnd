@@ -42,7 +42,7 @@ namespace Musify.Application.PlayBack.Services
                 PlayBackContextKind.Mix => await ResolveMixAsync(userId, ((MixPlayBackContext)context).Id, cancellationToken),
                 PlayBackContextKind.Favorites => await ResolveFavoritesAsync(userId, cancellationToken),
                 PlayBackContextKind.Library => await ResolveLibraryAsync(userId, ((LibraryPlayBackContext)context).Sort, cancellationToken),
-                PlayBackContextKind.Track => CreateEntries([((TrackPlayBackContext)context).Id], PlayBackEntryOrigin.Track),
+                PlayBackContextKind.Track => CreateEntries( [ ((TrackPlayBackContext)context).Id], PlayBackEntryOrigin.Track),
                 PlayBackContextKind.Selection => ResolveSelection(((SelectionPlayBackContext)context).TrackIds),
                 _ => throw new ArgumentOutOfRangeException(nameof(context), "Unsupported playback context.")
             };
