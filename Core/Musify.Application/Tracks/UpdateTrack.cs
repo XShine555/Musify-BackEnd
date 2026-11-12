@@ -53,6 +53,12 @@ namespace Musify.Application.Tracks
                 return Error.Unauthorized();
             }
 
+            if (string.IsNullOrWhiteSpace(request.NewTitle) || request.NewTitle.Trim().Length > 200)
+                return Error.Validation(description: "A title of up to 200 characters is required.");
+
+            if (request.NewTags == null || request.NewTags.Any(tag => !Enum.IsDefined(tag)))
+                return Error.Validation(description: "Valid genres are required.");
+
             var tags = request.NewTags.Distinct().ToList();
             if (tags.Count == 0)
                 return Error.Validation(description: "At least one tag is required.");

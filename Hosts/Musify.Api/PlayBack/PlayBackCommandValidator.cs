@@ -14,9 +14,7 @@ namespace Musify.Api.PlayBack
         public static ErrorOr<PlayBackCommandRequest> Validate(PlayBackCommandRequest command)
         {
             if (command.CommandId == Guid.Empty || command.DeviceId == Guid.Empty || command.ExpectedVersion < 0)
-            {
                 return Error.Validation(description: "Command ID, device ID and a nonnegative version are required.");
-            }
 
             if (!IsValidOperation(command.Operation))
                 return Error.Validation(description: "Invalid playback operation fields.");

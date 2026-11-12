@@ -24,6 +24,23 @@ namespace Musify.Application.Tests.Tracks
             TestConfigurations.Track(),
             TestConfigurations.UploadIntent());
 
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task Handle_EmptyTitle_RejectsWithoutChangingTrack(string title)
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner, "Original", tags: [Genre.Pop]);
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(
+                new UpdateTrackCommand(owner.Id, track.Id, title, [Genre.Rock], null),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.Equal("Original", track.Title);
+        }
+
         [Fact]
         public async Task Handle_OwnerUpdatesTitleAndGenres_LeavesOtherTrackDataUnchanged()
         {

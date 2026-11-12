@@ -25,7 +25,8 @@ namespace Musify.Application.PlayBack.Services
             CancellationToken cancellationToken)
         {
             var result = await ApplyCommandAsync(userId, command, cancellationToken);
-            if (result.IsError) return result.Errors;
+            if (result.IsError)
+                return result.Errors;
 
             return await snapshotReader.GetAsync(userId, cancellationToken);
         }
@@ -189,7 +190,7 @@ namespace Musify.Application.PlayBack.Services
             var playableTrack = await database.Tracks
                 .WherePlayable()
                 .Where(track => track.Id == currentTrackId)
-                .Select(track => new { track.DurationSeconds })
+                .Select(track => new { track.DurationSeconds } )
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (playableTrack == null)

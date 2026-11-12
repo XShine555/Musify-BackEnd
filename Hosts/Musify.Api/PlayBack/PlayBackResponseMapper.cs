@@ -33,7 +33,7 @@ namespace Musify.Api.PlayBack
                 PlayBackContextKind.Library => new LibraryPlayBackContextDto(((LibraryPlayBackContext)value).Sort),
                 PlayBackContextKind.Selection => new SelectionPlayBackContextDto(((SelectionPlayBackContext)value).TrackIds.ToArray()),
                 PlayBackContextKind.Favorites => new FavoritesPlayBackContextDto(),
-            _ => throw new ArgumentOutOfRangeException(nameof(value), "Unsupported playback context.")
+            _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack context.")
         };
     }
 }

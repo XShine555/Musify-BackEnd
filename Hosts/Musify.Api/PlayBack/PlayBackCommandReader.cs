@@ -23,32 +23,29 @@ namespace Musify.Api.PlayBack
         {
             try
             {
-                var body = await JsonNode.ParseAsync(request.Body, cancellationToken: cancellationToken) as JsonObject;
-
-                if (body == null)
+                if (await JsonNode.ParseAsync(request.Body, cancellationToken: cancellationToken) is not JsonObject body)
                     return Error.Validation(description: "A playback command object is required.");
 
-                var command = body.Deserialize<PlayBackCommandRequest>(JsonOptions);
-
-                if (command == null)
+                if (body.Deserialize<PlayBackCommandRequest>(JsonOptions) is not PlayBackCommandRequest command)
                     return Error.Validation(description: "A playback command is required.");
 
                 var validated = PlayBackCommandValidator.Validate(command);
-                if (validated.IsError) return validated.Errors;
+                if (validated.IsError)
+                    return validated.Errors;
 
                 return PlayBackRequestMapper.ToApplication(validated.Value);
             }
             catch (JsonException)
             {
-                return Error.Validation(description: "Playback command fields are missing or invalid.");
+                return Error.Validation(description: "PlayBack command fields are missing or invalid.");
             }
             catch (InvalidOperationException)
             {
-                return Error.Validation(description: "Playback command fields have invalid types.");
+                return Error.Validation(description: "PlayBack command fields have invalid types.");
             }
             catch (NotSupportedException)
             {
-                return Error.Validation(description: "Unknown playback operation.");
+                return Error.Validation(description: "Invalid PlayBack operation.");
             }
         }
     }
