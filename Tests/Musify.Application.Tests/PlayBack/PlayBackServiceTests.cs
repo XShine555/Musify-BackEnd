@@ -28,7 +28,7 @@ namespace Musify.Application.Tests.PlayBack
 
         readonly Guid deviceId = Guid.NewGuid();
         PlayBackStateStore StateStore => new(Database);
-        PlayBackSnapshotReader SnapshotReader => new(Database, StateStore);
+        PlayBackSnapShotReader SnapshotReader => new(Database, StateStore);
 
         PlayBackService Service => new(
             Database,

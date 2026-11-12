@@ -19,7 +19,7 @@ namespace Musify.Api.PlayBack
                 Context.ConnectionAborted);
 
             var snapshot = await mediator.Send(
-                new GetPlayBackSnapshotQuery(userId),
+                new GetPlayBackSnapShotQuery(userId),
                 Context.ConnectionAborted);
 
             await Clients.Caller.SendAsync(

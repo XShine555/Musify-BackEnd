@@ -47,7 +47,7 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var snapshot = await mediator.Send(
-                new GetPlayBackSnapshotQuery(currentUser.RequiredId),
+                new GetPlayBackSnapShotQuery(currentUser.RequiredId),
                 cancellationToken);
 
             return Results.Ok(PlayBackResponseMapper.ToResponse(snapshot));

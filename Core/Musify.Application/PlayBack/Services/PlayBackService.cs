@@ -17,7 +17,7 @@ namespace Musify.Application.PlayBack.Services
         PlayBackQueue queue,
         IEventBus eventBus,
         PlayBackStateStore stateStore,
-        PlayBackSnapshotReader snapshotReader)
+        PlayBackSnapShotReader snapshotReader)
     {
         public async Task<ErrorOr<PlayBackSnapShot>> ExecuteAsync(
             long userId,

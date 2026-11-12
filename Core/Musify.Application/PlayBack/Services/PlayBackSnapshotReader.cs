@@ -7,7 +7,7 @@ using Musify.Domain.Entities.PlayBack;
 
 namespace Musify.Application.PlayBack.Services
 {
-    public sealed class PlayBackSnapshotReader(IDatabase database, PlayBackStateStore stateStore)
+    public sealed class PlayBackSnapShotReader(IDatabase database, PlayBackStateStore stateStore)
     {
         public async Task<PlayBackSnapShot> GetAsync(long userId, CancellationToken cancellationToken)
         {

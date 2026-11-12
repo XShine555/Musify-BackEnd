@@ -42,7 +42,7 @@ public sealed class UploadIntentValidator(
         var intent = await database.UploadIntents
             .FirstOrDefaultAsync(i => i.Id == intentId, cancellationToken);
 
-        if (intent == null || intent.UserId != userId)
+        if (intent ==null || intent.UserId != userId)
             return Error.NotFound(description: "Upload intent not found or not accessible.");
 
         if (intent.IsConsumed)

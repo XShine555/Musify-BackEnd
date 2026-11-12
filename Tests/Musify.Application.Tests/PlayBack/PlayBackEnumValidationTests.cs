@@ -72,9 +72,9 @@ namespace Musify.Application.Tests.PlayBack
             Assert.IsType<FavoritesPlayBackContext>(snapshot.State.Context);
         }
 
-        static PlayBackSnapshotReader CreateReader(TestDatabase database)
+        static PlayBackSnapShotReader CreateReader(TestDatabase database)
         {
-            return new PlayBackSnapshotReader(database, new PlayBackStateStore(database));
+            return new PlayBackSnapShotReader(database, new PlayBackStateStore(database));
         }
     }
 }

@@ -43,8 +43,8 @@ public sealed class TrackStreamIssuer(
             listenId = newListeningHistory.Id;
         }
 
-        int? previewDurationSeconds = null;
-        if (userId == null && playbackConfiguration.AnonymousFragmentSeconds > 0)
+        int? previewDurationSeconds =null;
+        if (userId ==null && playbackConfiguration.AnonymousFragmentSeconds > 0)
             previewDurationSeconds = playbackConfiguration.AnonymousFragmentSeconds;
 
         return new TrackStreamResponse(manifestUrl, ticket.Token, ticket.ExpiresInSeconds, listenId, previewDurationSeconds);
@@ -52,7 +52,7 @@ public sealed class TrackStreamIssuer(
 
     long? AnonymousFragmentBytes(long? userId)
     {
-        if (userId != null || playbackConfiguration.AnonymousFragmentSeconds <= 0)
+        if (userId !=null || playbackConfiguration.AnonymousFragmentSeconds <= 0)
             return null;
 
         return (long)playbackConfiguration.AnonymousFragmentSeconds * playbackConfiguration.EstimatedAudioBytesPerSecond;
