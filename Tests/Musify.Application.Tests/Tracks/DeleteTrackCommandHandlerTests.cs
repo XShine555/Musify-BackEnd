@@ -10,9 +10,9 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class DeleteTrackCommandHandlerTests : HandlerTestBase
     {
-        private readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly IEventBus eventBus = Substitute.For<IEventBus>();
 
-        private DeleteTrackCommandHandler CreateHandler() => new(Database, eventBus, NoOpLogger<DeleteTrackCommandHandler>());
+        DeleteTrackCommandHandler CreateHandler() => new(Database, eventBus, NoOpLogger<DeleteTrackCommandHandler>());
 
         [Fact]
         public async Task Handle_Owner_MarksTrackAsRemovingAndPublishesEvent()

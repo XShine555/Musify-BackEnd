@@ -17,7 +17,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.PlayLists
             var arguments = executeContext.Arguments;
 
             await publishEndpoint.Publish(
-                new UpdatePlayListPictureEvent(
+                new ChangePlayListPictureEvent(
                     arguments.PlayListId,
                     arguments.Bucket,
                     arguments.FinalPictureKey,

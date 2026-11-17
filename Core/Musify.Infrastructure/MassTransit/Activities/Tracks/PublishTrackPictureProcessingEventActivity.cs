@@ -16,7 +16,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Tracks
         {
             var arguments = executeContext.Arguments;
             await publishEndpoint.Publish(
-                new UpdateTrackPictureEvent(
+                new ChangeTrackPictureEvent(
                     arguments.TrackId,
                     arguments.Bucket,
                     arguments.FinalPictureKey,

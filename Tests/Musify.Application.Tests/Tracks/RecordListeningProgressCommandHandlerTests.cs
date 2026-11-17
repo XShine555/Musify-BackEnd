@@ -11,20 +11,22 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class RecordListeningProgressCommandHandlerTests : HandlerTestBase
     {
-        private RecordListeningProgressCommandHandler CreateHandler() => new(Database);
+        RecordListeningProgressCommandHandler CreateHandler() => new(Database);
 
-        private async Task<ListeningHistory> ReloadAsync(Guid id) =>
+        async Task<ListeningHistory> ReloadAsync(Guid id) =>
             await Database.ListeningHistories.AsNoTracking()
                 .SingleAsync(l => l.Id == id, TestContext.Current.CancellationToken);
 
-        private async Task<(User User, ListeningHistory Listen)> SeedListenAsync(
+        sealed record SeededListen(User User, ListeningHistory Listen);
+
+        async Task<SeededListen> SeedListenAsync(
             double durationSeconds, DateTime listenedAt)
         {
             var user = TestEntities.User();
             var track = TestEntities.Track(user, durationSeconds: durationSeconds);
             var listen = TestEntities.ListeningHistory(user.Id, track.Id, listenedAt, isCounted: false);
             await SeedAsync(user, track, listen);
-            return (user, listen);
+            return new SeededListen(user, listen);
         }
 
         [Fact]

@@ -17,7 +17,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Tracks
             var arguments = executeContext.Arguments;
 
             await publishEndpoint.Publish(
-                new UpdateTrackPictureEvent(
+                new ChangeTrackPictureEvent(
                     arguments.TrackId,
                     arguments.Bucket,
                     arguments.FinalPictureKey,
@@ -27,7 +27,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Tracks
                 executeContext.CancellationToken);
 
             await publishEndpoint.Publish(
-                new UpdateTrackAudioEvent(
+                new ChangeTrackAudioEvent(
                     arguments.TrackId,
                     arguments.Bucket,
                     arguments.FinalAudioKey,

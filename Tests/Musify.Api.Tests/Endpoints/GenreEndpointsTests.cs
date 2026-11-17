@@ -17,12 +17,12 @@ namespace Musify.Api.Tests.Endpoints
     [Collection(ApiCollection.Name) ]
     public sealed class GenreEndpointsTests(ApiTestFixture fixture)
     {
-        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
 
-        private async Task<string> SeedTrackAsync(Genre genre)
+        async Task<string> SeedTrackAsync(Genre genre)
         {
             using var scope = fixture.Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();
@@ -37,7 +37,9 @@ namespace Musify.Api.Tests.Endpoints
                 Tags = [new TrackTag { TrackId = Guid.Empty, Tag = genre }]
             };
             foreach (var tag in track.Tags)
+            {
                 tag.TrackId = track.Id;
+            }
             database.Users.Add(owner);
             database.Tracks.Add(track);
             database.UserHasTracks.Add(new UserHasTrack { UserId = owner.Id, TrackId = track.Id });

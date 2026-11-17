@@ -24,7 +24,9 @@ namespace Musify.Api.Tests.Endpoints
     {
         CancellationToken Token => TestContext.Current.CancellationToken;
 
-        async Task<(long UserId, Guid TrackId)> SeedAsync()
+        sealed record SeededPlayBack(long UserId, Guid TrackId);
+
+        async Task<SeededPlayBack> SeedAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
             var created = await fixture.CreateAnonymousClient().PostAsJsonAsync("/users", new CreateUserRequest(userId, $"queue-{userId}", null, null), Token);
@@ -42,7 +44,7 @@ namespace Musify.Api.Tests.Endpoints
             };
             database.Tracks.Add(track);
             await database.SaveChangesAsync(Token);
-            return (userId, track.Id);
+            return new SeededPlayBack(userId, track.Id);
         }
 
         [Fact]
@@ -53,6 +55,75 @@ namespace Musify.Api.Tests.Endpoints
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/PlayBack/Hub", Token)).StatusCode);
             var command = new PlayBackCommandRequest(Guid.NewGuid(), 0, Guid.NewGuid(), new TakeOverPlayBackOperationRequest());
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/PlayBack/Queue/Commands", command, Token)).StatusCode);
+        }
+
+        async Task SeedDeviceAsync(long userId, Guid deviceId, string name, int secondsSinceLastSeen = 0)
+        {
+            using var scope = fixture.Services.CreateScope();
+            var database = scope.ServiceProvider.GetRequiredService<Database>();
+            var lastSeenAt = DateTime.UtcNow.AddSeconds(-secondsSinceLastSeen);
+            database.PlayBackDevices.Add(new Musify.Domain.Entities.PlayBack.PlayBackDevice
+            {
+                UserId = userId,
+                DeviceId = deviceId,
+                Name = name,
+                Type = PlayBackDeviceType.Web,
+                ConnectedAt = lastSeenAt,
+                LastSeenAt = lastSeenAt
+            } );
+            await database.SaveChangesAsync(Token);
+        }
+
+        [Fact]
+        public async Task Devices_RequireAuthentication_AndListOnlyOnlineDevicesOfTheUser()
+        {
+            var (userId, _) = await SeedAsync();
+            var (otherUserId, _) = await SeedAsync();
+            var onlineId = Guid.NewGuid();
+            await SeedDeviceAsync(userId, onlineId, "Chrome - Windows");
+            await SeedDeviceAsync(userId, Guid.NewGuid(), "Stale", secondsSinceLastSeen: 3600);
+            await SeedDeviceAsync(otherUserId, Guid.NewGuid(), "Someone else");
+            using var anonymous = fixture.CreateAnonymousClient();
+            using var client = fixture.CreateAuthenticatedClient(userId);
+
+            var unauthorized = await anonymous.GetAsync("/PlayBack/Devices", Token);
+            var devices = await client.GetFromJsonAsync<List<PlayBackDeviceResponse>>("/PlayBack/Devices", Token);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+            var device = Assert.Single(devices!);
+            Assert.Equal(onlineId, device.Id);
+            Assert.Equal(PlayBackDeviceType.Web, device.Type);
+            Assert.False(device.IsActive);
+        }
+
+        [Fact]
+        public async Task Transfer_MovesOwnershipToAnOnlineDevice_AndRejectsAnOfflineOne()
+        {
+            var (userId, trackId) = await SeedAsync();
+            var ownerDeviceId = Guid.NewGuid();
+            var targetDeviceId = Guid.NewGuid();
+            var offlineDeviceId = Guid.NewGuid();
+            await SeedDeviceAsync(userId, ownerDeviceId, "Owner");
+            await SeedDeviceAsync(userId, targetDeviceId, "Target");
+            await SeedDeviceAsync(userId, offlineDeviceId, "Offline", secondsSinceLastSeen: 3600);
+            using var client = fixture.CreateAuthenticatedClient(userId);
+            var started = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", new PlayBackCommandRequest(Guid.NewGuid(), 0, ownerDeviceId,
+                new StartPlayBackOperationRequest(new TrackPlayBackContextDto(trackId), new BeginningPlayBackStartRequest())), Token);
+            started.EnsureSuccessStatusCode();
+            var snapshot = (await started.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token))!;
+
+            var rejected = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, ownerDeviceId,
+                new TransferPlayBackOperationRequest(offlineDeviceId)), Token);
+            var transferred = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, ownerDeviceId,
+                new TransferPlayBackOperationRequest(targetDeviceId)), Token);
+
+            Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+            transferred.EnsureSuccessStatusCode();
+            var moved = (await transferred.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token))!;
+            Assert.Equal(targetDeviceId, moved.State.ActiveDeviceId);
+            Assert.True(moved.State.IsPlaying);
+            var devices = (await client.GetFromJsonAsync<List<PlayBackDeviceResponse>>("/PlayBack/Devices", Token))!;
+            Assert.Equal(targetDeviceId, Assert.Single(devices, device => device.IsActive).Id);
         }
 
         [Fact]

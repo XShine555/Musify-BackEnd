@@ -30,19 +30,19 @@ namespace Musify.Infrastructure.MassTransit
 
         static void RegisterConsumersAndActivities(IBusRegistrationConfigurator options)
         {
-            options.AddConsumer<UpdatePlayListPictureConsumer>();
-            options.AddConsumer<UpdateTrackPictureConsumer>();
+            options.AddConsumer<ChangePlayListPictureConsumer>();
+            options.AddConsumer<ChangeTrackPictureConsumer>();
             options.AddConsumer<RoutingSlipCleanUpConsumer>();
-            options.AddConsumer<UpdateTrackAudioConsumer>();
+            options.AddConsumer<ChangeTrackAudioConsumer>();
             options.AddConsumer<DeleteTrackConsumer>();
             options.AddConsumer<DeletePlayListConsumer>();
-            options.AddConsumer<UpdatePlayListPictureSourceConsumer>();
+            options.AddConsumer<ChangePlayListPictureSourceConsumer>();
             options.AddConsumer<ProcessingSlipFaultConsumer>();
             options.AddConsumer<TrackProcessingFailedConsumer>();
             options.AddConsumer<PlayListProcessingFailedConsumer>();
-            options.AddConsumer<UpdateAlbumPictureSourceConsumer>();
-            options.AddConsumer<UpdateTrackPictureSourceConsumer>();
-            options.AddConsumer<UpdateAlbumPictureConsumer>();
+            options.AddConsumer<ChangeAlbumPictureSourceConsumer>();
+            options.AddConsumer<ChangeTrackPictureSourceConsumer>();
+            options.AddConsumer<ChangeAlbumPictureConsumer>();
             options.AddConsumer<AlbumProcessingFailedConsumer>();
 
             options.AddExecuteActivity<RemoveFileFromBucketActivity, RemoveFileFromBucketArguments>();
@@ -61,13 +61,13 @@ namespace Musify.Infrastructure.MassTransit
             options.AddExecuteActivity<PublishTrackPictureProcessingEventActivity, PublishTrackPictureProcessingEventArguments>();
 
             options.AddActivity<ResizePictureActivity, ResizePictureLocalArguments, ResizePictureLog>();
-            options.AddActivity<UpdatePlayListPictureActivity, UpdatePlayListPictureArguments, UpdatePlayListPictureLog>();
-            options.AddActivity<UpdateAlbumPictureActivity, UpdateAlbumPictureArguments, UpdateAlbumPictureLog>();
-            options.AddActivity<UpdateTrackPictureActivity, UpdateTrackPictureArguments, UpdateTrackPictureLog>();
+            options.AddActivity<ChangePlayListPictureActivity, ChangePlayListPictureArguments, ChangePlayListPictureLog>();
+            options.AddActivity<ChangeAlbumPictureActivity, ChangeAlbumPictureArguments, ChangeAlbumPictureLog>();
+            options.AddActivity<ChangeTrackPictureActivity, ChangeTrackPictureArguments, ChangeTrackPictureLog>();
             options.AddActivity<DownloadFileFromBucketActivity, DownloadFileFromBucketArguments, DownloadFileFromBucketLog>();
             options.AddActivity<TranscodeAudioActivity, TranscodeAudioArguments, TranscodeAudioLog>();
             options.AddActivity<TransferFilesToBucketActivity, TransferFilesToBucketArguments, TransferFilesToBucketLog>();
-            options.AddActivity<UpdateTrackAudioActivity, UpdateTrackAudioArguments, UpdateTrackAudioLog>();
+            options.AddActivity<ChangeTrackAudioActivity, ChangeTrackAudioArguments, ChangeTrackAudioLog>();
             options.AddActivity<UploadFileToBucketActivity, UploadFileToBucketArguments, UploadFileToBucketLog>();
             options.AddActivity<CopyFileInBucketActivity, CopyFileInBucketArguments, CopyFileInBucketLog>();
             options.AddActivity<ConsumeUploadIntentsActivity, ConsumeUploadIntentsArguments, ConsumeUploadIntentsLog>();

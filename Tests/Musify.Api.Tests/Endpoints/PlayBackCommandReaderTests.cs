@@ -72,6 +72,28 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Fact]
+        public async Task Transfer_RequiresATargetDevice_AndMapsItsId()
+        {
+            var targetDeviceId = Guid.NewGuid();
+            var valid = await ReadAsync(Envelope(new JsonObject
+            {
+                ["type"] = "Transfer",
+                ["targetDeviceId"] = targetDeviceId
+            }));
+            var empty = await ReadAsync(Envelope(new JsonObject
+            {
+                ["type"] = "Transfer",
+                ["targetDeviceId"] = Guid.Empty
+            }));
+            var missing = await ReadAsync(Envelope(new JsonObject { ["type"] = "Transfer" }));
+
+            Assert.False(valid.IsError);
+            Assert.Equal(targetDeviceId, ((TransferPlayBackOperation)valid.Value.Operation).TargetDeviceId);
+            Assert.True(empty.IsError);
+            Assert.True(missing.IsError);
+        }
+
+        [Fact]
         public async Task MissingOrNullRequiredField_IsRejected()
         {
             var missingEntry = await ReadAsync(Envelope(new JsonObject { ["type"] = "Next" }));

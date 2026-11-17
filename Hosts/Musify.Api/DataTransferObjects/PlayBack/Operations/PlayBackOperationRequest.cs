@@ -19,6 +19,7 @@ namespace Musify.Api.DataTransferObjects.PlayBack.Operations
     [JsonDerivedType(typeof(CheckpointPlayBackOperationRequest), nameof(PlayBackCommandType.Checkpoint)) ]
     [JsonDerivedType(typeof(SeekPlayBackOperationRequest), nameof(PlayBackCommandType.Seek)) ]
     [JsonDerivedType(typeof(SetPlayingPlayBackOperationRequest), nameof(PlayBackCommandType.SetPlaying)) ]
+    [JsonDerivedType(typeof(TransferPlayBackOperationRequest), nameof(PlayBackCommandType.Transfer)) ]
     public abstract record PlayBackOperationRequest
     {
         [JsonIgnore]

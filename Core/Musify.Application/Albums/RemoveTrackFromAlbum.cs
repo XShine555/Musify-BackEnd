@@ -47,7 +47,9 @@ namespace Musify.Application.Albums
 
             var trackNumber = 1;
             foreach (var remaining in albumTracks.Where(albumTrack => albumTrack.Id != link.Id))
+            {
                 remaining.TrackNumber = trackNumber++;
+            }
 
             await database.SaveChangesAsync(cancellationToken);
 

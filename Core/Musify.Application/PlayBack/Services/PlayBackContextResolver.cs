@@ -19,13 +19,14 @@ namespace Musify.Application.PlayBack.Services
         {
             var resolution = await ResolveSourceAsync(userId, context, cancellationToken);
 
-            if (resolution.IsError)
-                return resolution.Errors;
+            if (resolution.IsError) return resolution.Errors;
 
             var entries = resolution.Value;
 
             if (entries.Count > configuration.MaximumItems)
+            {
                 return Error.Validation(description: "PlayBack context exceeds the queue limit.");
+            }
 
             return await FilterAvailableEntriesAsync(entries, context.Type, cancellationToken);
         }
@@ -59,8 +60,7 @@ namespace Musify.Application.PlayBack.Services
                 && (playlist.UserId == userId || playlist.Visibility == PlaylistVisibility.Public),
                 cancellationToken);
 
-            if (!isAccessible)
-                return Error.NotFound(description: "PlayList is not accessible.");
+            if (!isAccessible) return Error.NotFound(description: "PlayList is not accessible.");
 
             return await database.PlayListHasTracks
                 .Where(entry => entry.PlayListId == playlistId)
@@ -79,8 +79,7 @@ namespace Musify.Application.PlayBack.Services
                 album.Id == albumId && album.LifeCycleStatus == LifeCycleStatus.Active,
                 cancellationToken);
 
-            if (!isAvailable)
-                return Error.NotFound(description: "Album is not available.");
+            if (!isAvailable) return Error.NotFound(description: "Album is not available.");
 
             return await database.AlbumHasTracks
                 .Where(entry => entry.AlbumId == albumId)
@@ -100,8 +99,7 @@ namespace Musify.Application.PlayBack.Services
                 mix.Id == mixId && mix.UserId == userId,
                 cancellationToken);
 
-            if (!isAccessible)
-                return Error.NotFound(description: "Mix is not accessible.");
+            if (!isAccessible) return Error.NotFound(description: "Mix is not accessible.");
 
             return await database.MixItems
                 .Where(entry => entry.MixId == mixId)
@@ -148,7 +146,9 @@ namespace Musify.Application.PlayBack.Services
         ErrorOr<List<QueueEntry>> ResolveSelection(IReadOnlyList<Guid> trackIds)
         {
             if (trackIds.Count > configuration.MaximumItems)
+            {
                 return Error.Validation(description: "A bounded track selection is required.");
+            }
 
             return CreateEntries(trackIds, PlayBackEntryOrigin.Selection);
         }

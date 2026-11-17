@@ -27,8 +27,8 @@ Picture replacement and deletion consumers build routing slips and execute them 
 
 Grouped by area:
 - **Files**: `DownloadFileFromBucketActivity`, `UploadFileToBucketActivity`, `TransferFilesToBucketActivity`, `CopyFileInBucketActivity`, `RemoveFileFromBucketActivity`.
-- **Audio**: `GenerateAudioWorkflowPathsActivity`, `TranscodeAudioActivity` (ffmpeg → `.m4a`), `UpdateTrackAudioActivity` (saves `AudioFolderName` and marks it `Completed`).
-- **Pictures**: `GeneratePictureWorkflowPathsActivity`, `ResizePictureActivity` (SkiaSharp), `UpdateTrackPictureActivity`, `UpdatePlayListPictureActivity`, `UpdateAlbumPictureActivity`. Database update activities return compensation logs containing the previous values.
+- **Audio**: `GenerateAudioWorkflowPathsActivity`, `TranscodeAudioActivity` (ffmpeg → `.m4a`), `ChangeTrackAudioActivity` (saves `AudioFolderName` and marks it `Completed`).
+- **Pictures**: `GeneratePictureWorkflowPathsActivity`, `ResizePictureActivity` (SkiaSharp), `ChangeTrackPictureActivity`, `ChangePlayListPictureActivity`, `ChangeAlbumPictureActivity`. Database update activities return compensation logs containing the previous values.
 - **Tracks/Playlists**: `MarkTrackAsRemovingActivity`, `DeleteTrackFromDbActivity`, `PublishTrackProcessingEventsActivity`, and their playlist equivalents.
 - **UploadIntents**: `ConsumeUploadIntentsActivity`.
 
@@ -48,7 +48,7 @@ The service leaves the input stream open and returns an owned output stream posi
 
 `AudioTranscoderService` calls **ffmpeg**, reading the original from stdin and producing a single `audio.m4a` in a `transcoded` child directory: AAC with a configurable codec/bitrate/sample-rate/profile, and `-movflags +faststart`. The input stays available until workflow cleanup so an activity replay can read it again. Only the output directory is transferred, avoiding an accidental upload of the source audio. Duration retains fractional seconds.
 
-One timeout covers stdin copying, output draining and process execution. Cancellation or an input-copy failure stops the process tree; cleanup waits are bounded. `TransferFilesToBucketActivity` uploads to `Tracks/ProcessedAudios/{folder}/`, and `UpdateTrackAudioActivity` saves the destination folder and marks it completed. Empty destination keys and invalid/missing durations fault the workflow instead of publishing success. Track deletion removes the processed folder, including its audio object.
+One timeout covers stdin copying, output draining and process execution. Cancellation or an input-copy failure stops the process tree; cleanup waits are bounded. `TransferFilesToBucketActivity` uploads to `Tracks/ProcessedAudios/{folder}/`, and `ChangeTrackAudioActivity` saves the destination folder and marks it completed. Empty destination keys and invalid/missing durations fault the workflow instead of publishing success. Track deletion removes the processed folder, including its audio object.
 
 ## Failure handling and operations
 
@@ -64,7 +64,7 @@ Distinct concurrent picture updates are still correlated by entity ID, without a
 
 ## Worker rollout compatibility
 
-Message record names and existing fields, saga schema, activity endpoint names and existing workflow-kind strings are preserved. `RemoveFileFromBucketArguments.IsFolder` defaults to `false` for old messages; new deletion slips explicitly set it for processed audio. Compensation logs add optional prior-status fields.
+Existing message fields, saga schema and existing workflow-kind strings are preserved. The `Update*` picture/audio events, consumers, activities and their endpoint names were renamed to `Change*` (for example `update-track-picture` is now `change-track-picture`), so queues and the outbox must be drained before deploying (see the deployment note in `Architecture.md`). `RemoveFileFromBucketArguments.IsFolder` defaults to `false` for old messages; new deletion slips explicitly set it for processed audio. Compensation logs add optional prior-status fields.
 
 Creation dispatch moved from three independent consumers into their existing sagas. Use a coordinated worker rollout:
 

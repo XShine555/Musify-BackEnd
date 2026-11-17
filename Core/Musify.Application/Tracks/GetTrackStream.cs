@@ -23,15 +23,16 @@ namespace Musify.Application.Tracks
         public async ValueTask<ErrorOr<TrackStreamResponse>> Handle(GetTrackStreamQuery request, CancellationToken cancellationToken)
         {
             if (request.UserId == null && !playbackConfiguration.AllowAnonymousListening)
+            {
                 return Error.Unauthorized(description: "Sign in to stream music, or ask an administrator to enable anonymous listening.");
+            }
 
             var track = await database.Tracks.AsNoTracking()
                 .Where(t => t.Id == request.TrackId && t.LifeCycleStatus == Musify.Domain.ValueObjects.LifeCycleStatus.Active)
                 .Select(t => new { t.Id, t.Audio })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (track == null)
-                return Error.NotFound();
+            if (track == null) return Error.NotFound();
 
             if (!track.Audio.IsProcessed)
             {

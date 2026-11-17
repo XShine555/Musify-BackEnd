@@ -1,0 +1,21 @@
+using Microsoft.EntityFrameworkCore;
+using Musify.Application.Contracts;
+using Musify.Application.Tracks.Responses;
+using Musify.Domain.Entities.Tracks;
+
+namespace Musify.Application.Tracks.Services
+{
+    public static class TrackResponseLoader
+    {
+        public static async Task<TrackApplicationResponse> LoadAsync(
+            IDatabase database,
+            Track track,
+            CancellationToken cancellationToken)
+        {
+            var listensCount = await database.ListeningHistories
+                .CountAsync(listen => listen.TrackId == track.Id && listen.IsCounted, cancellationToken);
+
+            return TrackApplicationResponse.FromEntity(track, listensCount);
+        }
+    }
+}

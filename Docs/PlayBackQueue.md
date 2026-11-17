@@ -4,9 +4,13 @@ The API owns one persistent playback session per authenticated user. Session met
 
 `PlayBack:MaximumItems` limits the number of entries in a resolved context and the total queue size after an insertion. The API ships with a limit of 10,000. Override it with the API environment variable `PlayBack__MaximumItems`. The API validates the setting at startup.
 
+`PlayBack:DevicePresenceSeconds` sets how long a device stays online after its last heartbeat. The default is 45 seconds, the accepted range is 5 to 3600, and the API validates it at startup. Override it with `PlayBack__DevicePresenceSeconds`. The worker deletes devices that have not been seen for `Workers__PlayBackDeviceRetentionDays` days (default 30, range 1 to 365) every day at 04:15 UTC.
+
 `PlayBackCommandExecutor` loads queue rows in position order for queue operations. Checkpoints load only the current entry to validate the command and update session progress without rewriting queue rows. Clients can send a `Checkpoint` command to `POST /PlayBack/Queue/Checkpoint` for a `204 No Content` acknowledgment without a full queue read. A successful acknowledgment means the command advanced the supplied version by one, including when the server deduplicates a retry. On conflict, clients reload the queue. `POST /PlayBack/Queue/Commands` continues to return a full snapshot after the command succeeds. Queue mutations synchronize ordered rows in the same save transaction as the session version and command receipt.
 
 ## Database rollout
+
+Apply `AddPlayBackDevices` before deploying the backend that registers devices. It is additive: it only creates the `PlayBackDevices` table (key `UserId`, `DeviceId`) and an index on `LastSeenAt`, so older API instances keep working during rollout. No migration has been applied to a deployed database from this change.
 
 Apply `AddPlayBackCommandReceiptUpdatedAt` before deploying the backend that writes receipt audit timestamps. It initializes existing receipts from `CreatedAt` and supplies a database default for inserts from older instances during rollout.
 
@@ -45,6 +49,7 @@ Core/Musify.Application/PlayBack/
     QueueEntry.cs
   Responses/
     PlayBackSnapShot.cs
+    PlayBackDeviceInfo.cs
     QueueTrack.cs
   Services/
     PlayBackContextResolver.cs
@@ -52,11 +57,12 @@ Core/Musify.Application/PlayBack/
     PlayBackCommandExecutor.cs
     PlayBackSnapShotReader.cs
     PlayBackStateStore.cs
+    PlayBackDeviceStore.cs
 ```
 
 `Models` contains a command envelope with shared command metadata, specific operations and contexts, explicit start selections/settings changes, and queue state. Checkpoint commands use the shared metadata with a required checkpoint operation. `Responses` contains the snapshot and track metadata returned to clients. `Services` contains command execution, context resolution, queue behavior, snapshot reading, and persistence mapping. Each independently meaningful type has its own named file and uses the namespace matching its folder.
 
-`PlayBackCommandExecutor`, `PlayBackContextResolver`, `PlayBackSnapShotReader`, and `PlayBackStateStore` are scoped so they share the same database context within an operation. `PlayBackQueue` is a singleton. It keeps no session state and applies commands to the state passed by the caller. The command handler reads the response snapshot after the write executor succeeds; the checkpoint handler returns the write result directly.
+`PlayBackCommandExecutor`, `PlayBackContextResolver`, `PlayBackSnapShotReader`, `PlayBackStateStore`, and `PlayBackDeviceStore` are scoped so they share the same database context within an operation. `PlayBackQueue` is a singleton. It keeps no session state and applies commands to the state passed by the caller. The command handler reads the response snapshot after the write executor succeeds; the checkpoint handler returns the write result directly.
 
 Application uses the Domain enums directly for context kind, library sort, repeat mode, and queue entry origin. JSON models keep their string representation, and EF Core stores the existing numeric values.
 
@@ -90,9 +96,10 @@ All routes require authentication and derive the user from the identity, never f
 
 - `GET /PlayBack/Queue`: authoritative snapshot and track metadata.
 - `POST /PlayBack/Queue/Commands`: execute a versioned command and return the committed snapshot.
+- `GET /PlayBack/Devices`: online devices of the current user (`id`, `name`, `type` as `Web`, `Desktop` or `Mobile`, and `isActive`), ordered by connection time. `isActive` is computed from the session's active device.
 - `/PlayBack/Hub`: authenticated SignalR hub. On connection, the server sends `QueueSnapshot` with the current snapshot. After a committed command changes the queue, ownership, or playback controls, the server sends `QueueChanged` with the new version to every connection for that user. Clients fetch `GET /PlayBack/Queue` when the notification version is newer than their snapshot.
 
-Every command includes a unique `commandId`, `expectedVersion`, `deviceId` and a required `operation`. The operation's `type` selects its specific payload. Supported types are `Start`, `Insert`, `Next`, `Ended`, `Previous`, `Select`, `Remove`, `Move`, `MoveToEnd`, `Clear`, `Settings`, `TakeOver`, `Checkpoint`, `Seek` and `SetPlaying`.
+Every command includes a unique `commandId`, `expectedVersion`, `deviceId` and a required `operation`. The operation's `type` selects its specific payload. Supported types are `Start`, `Insert`, `Next`, `Ended`, `Previous`, `Select`, `Remove`, `Move`, `MoveToEnd`, `Clear`, `Settings`, `TakeOver`, `Checkpoint`, `Seek`, `SetPlaying` and `Transfer`.
 
 ```json
 {
@@ -116,7 +123,17 @@ Command/context types, placements, library sorting, origins and repeat are typed
 
 Next, Ended and Checkpoint include `expectedEntryId`. This prevents a late event from acting on a different track. Queue version is an EF concurrency token. Session updates and command receipts commit in one SaveChanges transaction. The same command ID and payload are deduplicated even after the expected version becomes stale; reusing the ID with a different payload fails. Clients reload on `409`. Explicit SetPlaying, Seek and Settings controls may retry once against the refreshed version. Queue edits may retry once only when the control state is unchanged and the conflict came from progress alone. Checkpoint and Ended reports are never replayed against a newer version. Infrastructure failures remain server failures rather than being reported as version conflicts.
 
-Start and TakeOver explicitly acquire device ownership. Only Checkpoint and Ended require the active device; other authenticated clients of the same user may control pause/resume, seeking, settings and queue edits without changing the audio device. TakeOver preserves position and pauses the session. The web client never starts audio during restoration; observing clients display the shared playback state and normal resume controls the existing audio device. The existing device button explicitly plays on the current device through TakeOver. SignalR announces ownership changes and queue edits so other tabs can refresh and a previous owner can pause. Audio is rendered only by the owning client; this is not synchronized multiroom audio. PlayBack status is the last reported state, not proof that a disconnected device is still playing. A remote pause projects the last playing position to the command time and clamps it to the track duration. Volume and mute remain device-local.
+## Devices and transfer
+
+Devices are a presence registry, not part of the playback session. The hub exposes `RegisterDevice(request)` (device ID, name of 1 to 100 characters, and type), `Heartbeat(deviceId)` and `UnregisterDevice(deviceId)`; the user always comes from the authenticated claims. `RegisterDevice` is an upsert that also refreshes presence. A device is online while its `LastSeenAt` is within `PlayBack:DevicePresenceSeconds`. `OnDisconnectedAsync` deliberately does nothing to the registry, because SSE and token-renewal reconnects would make devices flicker; a closed tab either unregisters explicitly or goes offline when its heartbeat stops. A connection that never registers is an observer and keeps working, which keeps Native compatible. `Heartbeat` for an unknown device fails so the caller can register again.
+
+`PlayBackDevicesChangedEvent(UserId)` travels through the same outbox, MassTransit and RabbitMQ path as `PlayBackTrackChangedEvent`; `PlayBackDevicesChangedConsumer` sends `DevicesChanged` without payload to the user's hub group. It is published when a device registers for the first time or comes back online, is unregistered, changes its name or type, or when a committed queue command changes the active device. Ordinary heartbeats and re-registrations with unchanged values do not publish it. Clients fetch `GET /PlayBack/Devices` after the notification.
+
+`Transfer` carries a required `targetDeviceId`. It requires a current entry and a target that is registered and online for the same user; otherwise it fails with a conflict before changing the session. It sets the active device to the target and keeps the playing state. The elapsed time of a playing session is projected into the position, and the executor clamps it to the track duration. The position revision advances only when the active device changes. Any device of the user may send it, and unlike `TakeOver` it does not pause. It is a queue-level operation and publishes both notifications.
+
+`Start` keeps the current active device when it is a different device that is registered and online (playback starts there, as in Spotify Connect). Otherwise the commanding device becomes active. `PlayBackQueue` stays a stateless singleton: the executor looks up the presence fact and passes it to `Apply` as `isActiveDeviceOnline`.
+
+Start (unless an online remote device already owns the session), TakeOver and Transfer set device ownership. Only Checkpoint and Ended require the active device; other authenticated clients of the same user may control pause/resume, seeking, settings and queue edits without changing the audio device. TakeOver preserves position and pauses the session. The web client never starts audio during restoration; observing clients display the shared playback state and normal resume controls the existing audio device. The web client's device picker moves playback with Transfer; TakeOver remains for compatibility and for claiming an unowned or offline session. SignalR announces ownership changes and queue edits so other tabs can refresh and a previous owner can pause. Audio is rendered only by the owning client; this is not synchronized multiroom audio. PlayBack status is the last reported state, not proof that a disconnected device is still playing. A remote pause projects the last playing position to the command time and clamps it to the track duration. Volume and mute remain device-local.
 
 SignalR sends `QueueChanged` for queue commands, takeover, seek, and play/pause changes. A periodic checkpoint that only updates position skips the broadcast. New connections still receive `QueueSnapshot`. Playback notifications are delivered through RabbitMQ after the session, queue rows, command receipt and outbox message commit together. Each API instance has its own RabbitMQ consumer endpoint, so every API instance can relay changes to its local SignalR clients without database polling. The WebApp BFF connects to the authenticated Hub server-to-server and relays snapshots through its existing same-origin SSE endpoint, keeping access tokens on the server. The network path from the BFF to the API must allow WebSocket upgrades. PlayBack checkpoints are sent every 15 seconds while playing and on explicit pause/seek/page lifecycle notifications. Abrupt termination can lose the last checkpoint interval.
 

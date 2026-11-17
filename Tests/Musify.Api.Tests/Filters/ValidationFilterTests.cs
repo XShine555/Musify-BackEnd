@@ -12,7 +12,7 @@ namespace Musify.Api.Tests.Filters
     {
         public sealed record Payload(string Name);
 
-        private static EndpointFilterInvocationContext CreateContext<T>(T argument) =>
+        static EndpointFilterInvocationContext CreateContext<T>(T argument) =>
             EndpointFilterInvocationContext.Create(new DefaultHttpContext(), argument);
 
         [Fact]
@@ -39,7 +39,11 @@ namespace Musify.Api.Tests.Filters
             var context = CreateContext(new Payload(""));
             var nextCalled = false;
 
-            var result = await filter.InvokeAsync(context, _ => { nextCalled = true; return ValueTask.FromResult<object?>(null); });
+            var result = await filter.InvokeAsync(context, _ =>
+            {
+                nextCalled = true;
+                return ValueTask.FromResult<object?>(null);
+            });
 
             Assert.False(nextCalled);
             var problem = Assert.IsType<ProblemHttpResult>(result);

@@ -41,10 +41,10 @@ namespace Musify.Infrastructure.Tests.Messaging
             services.AddMassTransitTestHarness(registration =>
             {
                 registration.SetKebabCaseEndpointNameFormatter();
-                registration.AddActivity<UpdateTrackPictureActivity, UpdateTrackPictureArguments, UpdateTrackPictureLog>();
-                registration.AddActivity<UpdateAlbumPictureActivity, UpdateAlbumPictureArguments, UpdateAlbumPictureLog>();
-                registration.AddActivity<UpdatePlayListPictureActivity, UpdatePlayListPictureArguments, UpdatePlayListPictureLog>();
-                registration.AddExecuteActivity<FailAfterUpdateActivity, MarkTrackAsFailedArguments>();
+                registration.AddActivity<ChangeTrackPictureActivity, ChangeTrackPictureArguments, ChangeTrackPictureLog>();
+                registration.AddActivity<ChangeAlbumPictureActivity, ChangeAlbumPictureArguments, ChangeAlbumPictureLog>();
+                registration.AddActivity<ChangePlayListPictureActivity, ChangePlayListPictureArguments, ChangePlayListPictureLog>();
+                registration.AddExecuteActivity<FailAfterChangeActivity, MarkTrackAsFailedArguments>();
             });
 
             await using var provider = services.BuildServiceProvider(validateScopes: true);
@@ -60,22 +60,22 @@ namespace Musify.Infrastructure.Tests.Messaging
             switch (kind)
             {
                 case ProcessingWorkflowKind.TrackPicture:
-                    builder.AddActivity("UpdatePicture", new Uri("queue:update-track-picture_execute"),
-                        new UpdateTrackPictureArguments(track.Id, "new-original.webp", "small", "medium", "large"));
+                    builder.AddActivity("ChangePicture", new Uri("queue:change-track-picture_execute"),
+                        new ChangeTrackPictureArguments(track.Id, "new-original.webp", "small", "medium", "large"));
                     break;
                 case ProcessingWorkflowKind.AlbumPicture:
-                    builder.AddActivity("UpdatePicture", new Uri("queue:update-album-picture_execute"),
-                        new UpdateAlbumPictureArguments(album.Id, "new-original.webp", "small", "medium", "large"));
+                    builder.AddActivity("ChangePicture", new Uri("queue:change-album-picture_execute"),
+                        new ChangeAlbumPictureArguments(album.Id, "new-original.webp", "small", "medium", "large"));
                     break;
                 case ProcessingWorkflowKind.PlayListPicture:
-                    builder.AddActivity("UpdatePicture", new Uri("queue:update-play-list-picture_execute"),
-                        new UpdatePlayListPictureArguments(playList.Id, "new-original.webp", "small", "medium", "large"));
+                    builder.AddActivity("ChangePicture", new Uri("queue:change-play-list-picture_execute"),
+                        new ChangePlayListPictureArguments(playList.Id, "new-original.webp", "small", "medium", "large"));
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind));
             }
 
-            builder.AddActivity("FailAfterUpdate", new Uri("queue:fail-after-update_execute"), new MarkTrackAsFailedArguments(track.Id));
+            builder.AddActivity("FailAfterChange", new Uri("queue:fail-after-change_execute"), new MarkTrackAsFailedArguments(track.Id));
             var slip = builder.Build();
             await harness.Bus.Execute(slip);
 
@@ -111,11 +111,11 @@ namespace Musify.Infrastructure.Tests.Messaging
         }
 
         // This activity exists only to force compensation in the enclosing workflow test.
-        public sealed class FailAfterUpdateActivity : IExecuteActivity<MarkTrackAsFailedArguments>
+        public sealed class FailAfterChangeActivity : IExecuteActivity<MarkTrackAsFailedArguments>
         {
             public Task<ExecutionResult> Execute(ExecuteContext<MarkTrackAsFailedArguments> context)
             {
-                throw new InvalidOperationException("Failure after the picture update.");
+                throw new InvalidOperationException("Failure after the picture change.");
             }
         }
     }

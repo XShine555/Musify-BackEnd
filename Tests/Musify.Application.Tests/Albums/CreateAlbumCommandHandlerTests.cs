@@ -10,10 +10,10 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class CreateAlbumCommandHandlerTests : HandlerTestBase
     {
-        private readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        private readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService storageService = Substitute.For<IStorageService>();
 
-        private CreateAlbumCommandHandler CreateHandler() => new(
+        CreateAlbumCommandHandler CreateHandler() => new(
             eventBus,
             Database,
             new UploadIntentValidator(Database, storageService),

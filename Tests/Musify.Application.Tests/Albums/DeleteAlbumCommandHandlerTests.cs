@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class DeleteAlbumCommandHandlerTests : HandlerTestBase
     {
-        private DeleteAlbumCommandHandler CreateHandler() => new(Database, NoOpLogger<DeleteAlbumCommandHandler>());
+        DeleteAlbumCommandHandler CreateHandler() => new(Database, NoOpLogger<DeleteAlbumCommandHandler>());
 
         [Fact]
         public async Task Handle_Owner_RemovesAlbum()

@@ -9,7 +9,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 {
     public class TrackPictureSourceRoutingSlipBuilder
     {
-        public RoutingSlipBuilder Build(UpdateTrackPictureSourceEvent message, Guid? correlationId)
+        public RoutingSlipBuilder Build(ChangeTrackPictureSourceEvent message, Guid? correlationId)
         {
             var builder = RoutingSlipBuilderFactory.CreateProcessing(
                 message.TrackId,

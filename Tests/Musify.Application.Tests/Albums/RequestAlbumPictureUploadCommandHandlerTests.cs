@@ -12,9 +12,9 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class RequestAlbumPictureUploadCommandHandlerTests : HandlerTestBase
     {
-        private readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IStorageService storageService = Substitute.For<IStorageService>();
 
-        private RequestAlbumPictureUploadCommandHandler CreateHandler(UploadIntentConfiguration? uploadIntentConfig = null)
+        RequestAlbumPictureUploadCommandHandler CreateHandler(UploadIntentConfiguration? uploadIntentConfig = null)
         {
             storageService
                 .GetUploadUrlAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())

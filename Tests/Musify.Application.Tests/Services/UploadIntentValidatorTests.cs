@@ -11,10 +11,10 @@ namespace Musify.Application.Tests.Services
 {
     public sealed class UploadIntentValidatorTests : HandlerTestBase
     {
-        private readonly IStorageService storageService = Substitute.For<IStorageService>();
-        private readonly User owner = TestEntities.User();
+        readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly User owner = TestEntities.User();
 
-        private UploadIntentValidator CreateValidator() => new(Database, storageService);
+        UploadIntentValidator CreateValidator() => new(Database, storageService);
 
         [Fact]
         public async Task ValidateAndLoadAsync_UploadedObjectWithinLimits_ReturnsTheIntent()

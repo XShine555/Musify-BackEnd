@@ -28,10 +28,10 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip
 
         internal const string TransferFiles = "TransferFiles";
 
-        internal const string UpdateTrackPicture = "UpdateTrackPicture";
-        internal const string UpdatePlayListPicture = "UpdatePlayListPicture";
-        internal const string UpdateAlbumPicture = "UpdateAlbumPicture";
-        internal const string UpdateTrackAudio = "UpdateTrackAudio";
+        internal const string ChangeTrackPicture = "ChangeTrackPicture";
+        internal const string ChangePlayListPicture = "ChangePlayListPicture";
+        internal const string ChangeAlbumPicture = "ChangeAlbumPicture";
+        internal const string ChangeTrackAudio = "ChangeTrackAudio";
 
         internal const string CopyPictureToFinal = "CopyPictureToFinal";
         internal const string CopyAudioToFinal = "CopyAudioToFinal";

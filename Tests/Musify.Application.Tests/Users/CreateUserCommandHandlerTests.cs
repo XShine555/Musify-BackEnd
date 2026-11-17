@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class CreateUserCommandHandlerTests : HandlerTestBase
     {
-        private CreateUserCommandHandler CreateHandler() => new(Database, NoOpLogger<CreateUserCommandHandler>());
+        CreateUserCommandHandler CreateHandler() => new(Database, NoOpLogger<CreateUserCommandHandler>());
 
         [Fact]
         public async Task Handle_NewId_CreatesUser()

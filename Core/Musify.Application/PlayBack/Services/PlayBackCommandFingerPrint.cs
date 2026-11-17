@@ -31,12 +31,10 @@ namespace Musify.Application.PlayBack.Services
 
         static int GetFormatVersion(PlayBackOperation operation)
         {
-            if (operation.Type != PlayBackCommandType.Settings)
-                return 1;
+            if (operation.Type != PlayBackCommandType.Settings) return 1;
 
             var settings = (SettingsPlayBackOperation)operation;
-            if (settings.Changes.Count > 1)
-                return 2;
+            if (settings.Changes.Count > 1) return 2;
 
             return 1;
         }
@@ -133,6 +131,10 @@ namespace Musify.Application.PlayBack.Services
                         writer.Write(playing.IsPlaying);
                         break;
                     }
+                case PlayBackCommandType.Transfer:
+                    WriteToken(writer, "transfer");
+                    WriteGuid(writer, ((TransferPlayBackOperation)operation).TargetDeviceId);
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(operation), "UnSupported PlayBack operation.");
             }
@@ -243,10 +245,11 @@ namespace Musify.Application.PlayBack.Services
         static void WritePosition(BinaryWriter writer, double positionSeconds)
         {
             if (!double.IsFinite(positionSeconds) || positionSeconds < 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(positionSeconds), "A finite nonnegative position is required.");
+            }
 
-            if (positionSeconds == 0)
-                positionSeconds = 0;
+            if (positionSeconds == 0) positionSeconds = 0;
 
             writer.Write(positionSeconds);
         }

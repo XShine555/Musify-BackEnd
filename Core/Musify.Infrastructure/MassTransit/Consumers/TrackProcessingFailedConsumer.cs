@@ -21,16 +21,20 @@ namespace Musify.Infrastructure.MassTransit.Consumers
                 new MarkTrackAsFailedArguments(message.TrackId));
 
             if (!string.IsNullOrWhiteSpace(message.Bucket) && !string.IsNullOrWhiteSpace(message.PictureKey))
+            {
                 builder.AddActivity(
                     ActivityNames.RemoveTrackOriginalPicture,
                     EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                     new RemoveFileFromBucketArguments(message.Bucket, message.PictureKey));
+            }
 
             if (!string.IsNullOrWhiteSpace(message.Bucket) && !string.IsNullOrWhiteSpace(message.AudioKey))
+            {
                 builder.AddActivity(
                     ActivityNames.RemoveTrackOriginalAudio,
                     EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                     new RemoveFileFromBucketArguments(message.Bucket, message.AudioKey));
+            }
 
             await builder.Build().Execute(context, context, context.CancellationToken);
         }

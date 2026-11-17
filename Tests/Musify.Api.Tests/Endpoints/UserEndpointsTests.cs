@@ -19,12 +19,12 @@ namespace Musify.Api.Tests.Endpoints
     [Collection(ApiCollection.Name) ]
     public sealed class UserEndpointsTests(ApiTestFixture fixture)
     {
-        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
 
-        private async Task SeedListenAsync(long userId, string trackTitle, DateTime listenedAt)
+        async Task SeedListenAsync(long userId, string trackTitle, DateTime listenedAt)
         {
             using var scope = fixture.Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();

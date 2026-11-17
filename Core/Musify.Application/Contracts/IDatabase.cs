@@ -20,6 +20,8 @@ namespace Musify.Application.Contracts
 
         DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts { get; }
 
+        DbSet<PlayBackDevice> PlayBackDevices { get; }
+
         DbSet<User> Users { get; }
 
         DbSet<PlayList> PlayLists { get; }

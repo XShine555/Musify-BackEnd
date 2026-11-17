@@ -49,8 +49,7 @@ namespace Musify.Infrastructure.Services
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
 
-            if (pictureStream.CanSeek && pictureStream.Position > 0)
-                pictureStream.Position = 0;
+            if (pictureStream.CanSeek && pictureStream.Position > 0) pictureStream.Position = 0;
 
             using var managedStream = new SKManagedStream(pictureStream, disposeManagedStream: false);
             using var picture = SKBitmap.Decode(managedStream)
@@ -74,7 +73,9 @@ namespace Musify.Infrastructure.Services
             try
             {
                 if (!resizedPicture.Encode(memoryStream, SKEncodedImageFormat.Webp, quality))
+                {
                     throw new InvalidOperationException("The picture could not be encoded as WebP.");
+                }
 
                 cancellationToken.ThrowIfCancellationRequested();
 

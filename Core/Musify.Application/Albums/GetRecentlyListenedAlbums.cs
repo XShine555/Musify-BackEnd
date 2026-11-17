@@ -31,8 +31,7 @@ namespace Musify.Application.Albums
                 .Take(request.Limit)
                 .ToListAsync(cancellationToken);
 
-            if (ranked.Count == 0)
-                return new List<AlbumApplicationResponse>();
+            if (ranked.Count == 0) return new List<AlbumApplicationResponse>();
 
             var albumIds = ranked.Select(entry => entry.AlbumId).ToList();
 

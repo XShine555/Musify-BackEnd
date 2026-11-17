@@ -10,7 +10,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 {
     public class PictureWorkflowRoutingSlipBuilder(WorkerConfiguration workerConfiguration)
     {
-        public RoutingSlipBuilder Build(UpdateTrackPictureEvent message, Guid? correlationId)
+        public RoutingSlipBuilder Build(ChangeTrackPictureEvent message, Guid? correlationId)
         {
             var routingSlipBuilder = BuildPictureWorkflow(
                 message.Bucket,
@@ -21,9 +21,9 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 correlationId);
 
             routingSlipBuilder.AddActivity(
-                ActivityNames.UpdateTrackPicture,
-                EndpointHelper.BuildExecuteActivityUri(UpdateTrackPictureActivity.ExecuteEndpointName),
-                new UpdateTrackPictureArguments(
+                ActivityNames.ChangeTrackPicture,
+                EndpointHelper.BuildExecuteActivityUri(ChangeTrackPictureActivity.ExecuteEndpointName),
+                new ChangeTrackPictureArguments(
                     message.TrackId,
                     message.SourceKey,
                     RoutingSlipVariableNames.Picture.SmallResizedFilePath,
@@ -38,7 +38,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
             return routingSlipBuilder;
         }
 
-        public RoutingSlipBuilder Build(UpdatePlayListPictureEvent message, Guid? correlationId)
+        public RoutingSlipBuilder Build(ChangePlayListPictureEvent message, Guid? correlationId)
         {
             var routingSlipBuilder = BuildPictureWorkflow(
                 message.Bucket,
@@ -49,9 +49,9 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 correlationId);
 
             routingSlipBuilder.AddActivity(
-                ActivityNames.UpdatePlayListPicture,
-                EndpointHelper.BuildExecuteActivityUri(UpdatePlayListPictureActivity.ExecuteEndpointName),
-                new UpdatePlayListPictureArguments(
+                ActivityNames.ChangePlayListPicture,
+                EndpointHelper.BuildExecuteActivityUri(ChangePlayListPictureActivity.ExecuteEndpointName),
+                new ChangePlayListPictureArguments(
                     message.PlayListId,
                     message.SourceKey,
                     RoutingSlipVariableNames.Picture.SmallResizedFilePath,
@@ -66,7 +66,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
             return routingSlipBuilder;
         }
 
-        public RoutingSlipBuilder Build(UpdateAlbumPictureEvent message, Guid? correlationId)
+        public RoutingSlipBuilder Build(ChangeAlbumPictureEvent message, Guid? correlationId)
         {
             var routingSlipBuilder = BuildPictureWorkflow(
                 message.Bucket,
@@ -77,9 +77,9 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 correlationId);
 
             routingSlipBuilder.AddActivity(
-                ActivityNames.UpdateAlbumPicture,
-                EndpointHelper.BuildExecuteActivityUri(UpdateAlbumPictureActivity.ExecuteEndpointName),
-                new UpdateAlbumPictureArguments(
+                ActivityNames.ChangeAlbumPicture,
+                EndpointHelper.BuildExecuteActivityUri(ChangeAlbumPictureActivity.ExecuteEndpointName),
+                new ChangeAlbumPictureArguments(
                     message.AlbumId,
                     message.SourceKey,
                     RoutingSlipVariableNames.Picture.SmallResizedFilePath,

@@ -13,11 +13,11 @@ namespace Musify.StreamingGateway.Tests.Middleware
 {
     public sealed class TicketValidationMiddlewareTests : IDisposable
     {
-        private const string Prefix = "Tracks/ProcessedAudios/abc";
+        const string Prefix = "Tracks/ProcessedAudios/abc";
 
-        private readonly string publicKeyPath = Path.GetTempFileName();
-        private readonly RSA rsa = RSA.Create(2048);
-        private readonly StreamTicketValidationOptions options;
+        readonly string publicKeyPath = Path.GetTempFileName();
+        readonly RSA rsa = RSA.Create(2048);
+        readonly StreamTicketValidationOptions options;
 
         public TicketValidationMiddlewareTests()
         {
@@ -36,11 +36,10 @@ namespace Musify.StreamingGateway.Tests.Middleware
             File.Delete(publicKeyPath);
         }
 
-        private string IssueValidToken(string prefix = Prefix, long? maxBytes = null)
+        string IssueValidToken(string prefix = Prefix, long? maxBytes = null)
         {
             var claims = new Dictionary<string, object> { ["prefix"] = prefix };
-            if (maxBytes != null)
-                claims["maxBytes"] = maxBytes.Value.ToString();
+            if (maxBytes != null) claims["maxBytes"] = maxBytes.Value.ToString();
 
             return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
             {
@@ -53,13 +52,19 @@ namespace Musify.StreamingGateway.Tests.Middleware
             });
         }
 
-        private (TicketValidationMiddleware Middleware, Func<bool> WasNextCalled) CreateMiddleware()
+        sealed record MiddlewareUnderTest(TicketValidationMiddleware Middleware, Func<bool> WasNextCalled);
+
+        MiddlewareUnderTest CreateMiddleware()
         {
             var nextCalled = false;
-            RequestDelegate next = _ => { nextCalled = true; return Task.CompletedTask; };
+            RequestDelegate next = _ =>
+            {
+                nextCalled = true;
+                return Task.CompletedTask;
+            };
             var validator = new TicketValidator(Options.Create(options));
             var middleware = new TicketValidationMiddleware(next, validator, Options.Create(options), NullLogger<TicketValidationMiddleware>.Instance);
-            return (middleware, () => nextCalled);
+            return new MiddlewareUnderTest(middleware, () => nextCalled);
         }
 
         [Fact]

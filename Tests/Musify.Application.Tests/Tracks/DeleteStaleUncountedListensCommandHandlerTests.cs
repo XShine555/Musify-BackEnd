@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class DeleteStaleUncountedListensCommandHandlerTests : HandlerTestBase
     {
-        private DeleteStaleUncountedListensCommandHandler CreateHandler() =>
+        DeleteStaleUncountedListensCommandHandler CreateHandler() =>
             new(Database, NoOpLogger<DeleteStaleUncountedListensCommandHandler>());
 
         [Fact]

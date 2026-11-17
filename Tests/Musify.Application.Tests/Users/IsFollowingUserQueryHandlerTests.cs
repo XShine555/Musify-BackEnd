@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class IsFollowingUserQueryHandlerTests : HandlerTestBase
     {
-        private IsFollowingUserQueryHandler CreateHandler() => new(Database);
+        IsFollowingUserQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_Following_ReturnsTrue()

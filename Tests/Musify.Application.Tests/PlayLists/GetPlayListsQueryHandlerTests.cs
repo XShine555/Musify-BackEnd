@@ -6,7 +6,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class GetPlayListsQueryHandlerTests : HandlerTestBase
     {
-        private GetPlayListsQueryHandler CreateHandler() => new(Database);
+        GetPlayListsQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_ReturnsEveryPlayListPaged()

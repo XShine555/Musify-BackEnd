@@ -53,7 +53,9 @@ namespace Musify.Infrastructure.Services
 
             var match = DurationRegex().Match(executionResult.StandardError);
             if (!match.Success)
+            {
                 throw new InvalidOperationException($"Could not determine audio duration for {filePath}.");
+            }
 
             var hours = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
             var minutes = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
@@ -128,10 +130,7 @@ namespace Musify.Infrastructure.Services
             {
                 if (inputStream != null)
                 {
-                    if (inputStream.CanSeek)
-                    {
-                        inputStream.Position = 0;
-                    }
+                    if (inputStream.CanSeek) inputStream.Position = 0;
 
                     await inputStream.CopyToAsync(process.StandardInput.BaseStream, executionToken);
                     process.StandardInput.Close();

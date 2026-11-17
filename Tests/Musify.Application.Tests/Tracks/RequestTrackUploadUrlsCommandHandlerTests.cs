@@ -13,9 +13,9 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class RequestTrackUploadUrlsCommandHandlerTests : HandlerTestBase
     {
-        private readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IStorageService storageService = Substitute.For<IStorageService>();
 
-        private RequestTrackUploadUrlsCommandHandler CreateHandler(UploadIntentConfiguration? uploadIntentConfig = null)
+        RequestTrackUploadUrlsCommandHandler CreateHandler(UploadIntentConfiguration? uploadIntentConfig = null)
         {
             storageService
                 .GetUploadUrlAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())

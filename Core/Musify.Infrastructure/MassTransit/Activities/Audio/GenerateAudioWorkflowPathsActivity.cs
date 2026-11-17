@@ -18,10 +18,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Audio
                 track => track.Id == arguments.TrackId,
                 executeContext.CancellationToken);
 
-            if (track == null)
-            {
-                throw new InvalidOperationException($"Track with ID {arguments.TrackId} not found.");
-            }
+            if (track == null) throw new InvalidOperationException($"Track with ID {arguments.TrackId} not found.");
 
             var workingDirectory = Path.Combine(arguments.TemporaryRootDirectory, executeContext.TrackingNumber.ToString());
             var sourceFilePath = Path.Combine(workingDirectory, Path.GetFileName(arguments.SourceKey));

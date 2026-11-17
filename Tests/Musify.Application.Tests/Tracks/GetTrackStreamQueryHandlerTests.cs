@@ -12,9 +12,9 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class GetTrackStreamQueryHandlerTests : HandlerTestBase
     {
-        private readonly IStreamTicketService ticketService = Substitute.For<IStreamTicketService>();
+        readonly IStreamTicketService ticketService = Substitute.For<IStreamTicketService>();
 
-        private GetTrackStreamQueryHandler CreateHandler(PlayBackConfiguration? playback = null)
+        GetTrackStreamQueryHandler CreateHandler(PlayBackConfiguration? playback = null)
         {
             ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("ticket-token", 60));
 

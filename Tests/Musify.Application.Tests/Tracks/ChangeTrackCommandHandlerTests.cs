@@ -1,0 +1,124 @@
+using ErrorOr;
+using Musify.Application.Tests.TestSupport;
+using Musify.Application.Tracks;
+using Musify.Domain.ValueObjects;
+using Xunit;
+
+namespace Musify.Application.Tests.Tracks
+{
+    public sealed class ChangeTrackCommandHandlerTests : HandlerTestBase
+    {
+        ChangeTrackCommandHandler CreateHandler() => new(
+            Database,
+            NoOpLogger<ChangeTrackCommandHandler>());
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task Handle_EmptyTitle_RejectsWithoutChangingTrack(string title)
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner, "Original", tags: [Genre.Pop]);
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(
+                new ChangeTrackCommand(owner.Id, track.Id, title, [Genre.Rock]),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.Equal("Original", track.Title);
+        }
+
+        [Fact]
+        public async Task Handle_OwnerChangesTitleAndGenres_LeavesOtherTrackDataUnchanged()
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner, "Old Title", isExplicit: true, tags: [Genre.Pop]);
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(
+                new ChangeTrackCommand(owner.Id, track.Id, "  New Title  ", [Genre.Rock, Genre.Indie]),
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsError, string.Join("; ", result.Errors.Select(error => error.Description)));
+            Assert.Equal("New Title", result.Value.Title);
+            Assert.Equal([Genre.Rock, Genre.Indie], result.Value.Tags);
+            Assert.True(result.Value.IsExplicit);
+
+            var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
+            Assert.NotNull(stored);
+            Assert.Equal("NEW TITLE", stored.NormalizedTitle);
+            Assert.Equal("original.webp", stored.Pictures.OriginalName);
+            Assert.Equal("original.mp3", stored.Audio.OriginalName);
+            Assert.Equal(2, stored.Tags.Count);
+        }
+
+        [Fact]
+        public async Task Handle_ReplacementTags_ReplaceTheStoredTagsCompletely()
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner, tags: [Genre.Pop, Genre.Rock]);
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(
+                new ChangeTrackCommand(owner.Id, track.Id, "Title", [Genre.Jazz]),
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsError, string.Join("; ", result.Errors.Select(error => error.Description)));
+            Assert.Equal([Genre.Jazz], result.Value.Tags);
+        }
+
+        [Fact]
+        public async Task Handle_EmptyTags_ReturnsValidationError()
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner, tags: [Genre.Pop]);
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(
+                new ChangeTrackCommand(owner.Id, track.Id, "Title", []),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Handle_IncompatibleGenres_ReturnsValidationError()
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner);
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(
+                new ChangeTrackCommand(owner.Id, track.Id, "Updated", [Genre.Classical, Genre.Metal]),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Handle_TrackMissing_ReturnsNotFound()
+        {
+            var result = await CreateHandler().Handle(
+                new ChangeTrackCommand(1, Guid.NewGuid(), "Updated", [Genre.Jazz]),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Handle_NotOwner_ReturnsUnauthorized()
+        {
+            var owner = TestEntities.User(1, "owner");
+            var stranger = TestEntities.User(2, "stranger");
+            var track = TestEntities.Track(owner);
+            await SeedAsync(owner, stranger, track);
+
+            var result = await CreateHandler().Handle(
+                new ChangeTrackCommand(stranger.Id, track.Id, "Hijacked", [Genre.Jazz]),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+        }
+    }
+}

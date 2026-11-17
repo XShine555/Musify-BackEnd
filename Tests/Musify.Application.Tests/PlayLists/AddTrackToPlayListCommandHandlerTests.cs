@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class AddTrackToPlayListCommandHandlerTests : HandlerTestBase
     {
-        private AddTrackToPlayListCommandHandler CreateHandler() => new(Database, NoOpLogger<AddTrackToPlayListCommandHandler>());
+        AddTrackToPlayListCommandHandler CreateHandler() => new(Database, NoOpLogger<AddTrackToPlayListCommandHandler>());
 
         [Fact]
         public async Task Handle_FirstTrack_AddsItAtPositionZero()

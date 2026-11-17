@@ -68,8 +68,7 @@ namespace Musify.Infrastructure.Services
                 ContentType = contentType
             };
 
-            if (preventOverwrite)
-                request.Headers["If-None-Match"] = "*";
+            if (preventOverwrite) request.Headers["If-None-Match"] = "*";
 
             logger.LogDebug("Generating pre-signed upload URL for {Bucket}/{Key}", bucket, key);
             return await amazonS3.GetPreSignedURLAsync(request);
@@ -211,7 +210,9 @@ namespace Musify.Infrastructure.Services
             {
                 listResponse = await amazonS3.ListObjectsV2Async(listRequest, cancellationToken);
                 foreach (var s3Object in listResponse.S3Objects ?? [] )
+                {
                     yield return new StorageObject(s3Object.Key, (s3Object.LastModified ?? DateTime.UtcNow).ToUniversalTime());
+                }
 
                 listRequest.ContinuationToken = listResponse.NextContinuationToken;
             }
@@ -232,8 +233,7 @@ namespace Musify.Infrastructure.Services
             {
                 listResponse = await amazonS3.ListObjectsV2Async(listRequest, cancellationToken);
 
-                if (listResponse.S3Objects == null|| listResponse.S3Objects.Count == 0)
-                    break;
+                if (listResponse.S3Objects == null|| listResponse.S3Objects.Count == 0) break;
 
                 var deleteRequest = new DeleteObjectsRequest
                 {

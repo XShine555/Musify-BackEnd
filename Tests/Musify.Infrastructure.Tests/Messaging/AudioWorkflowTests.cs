@@ -75,7 +75,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 registration.AddActivity<DownloadFileFromBucketActivity, DownloadFileFromBucketArguments, DownloadFileFromBucketLog>();
                 registration.AddActivity<TranscodeAudioActivity, TranscodeAudioArguments, TranscodeAudioLog>();
                 registration.AddActivity<TransferFilesToBucketActivity, TransferFilesToBucketArguments, TransferFilesToBucketLog>();
-                registration.AddActivity<UpdateTrackAudioActivity, UpdateTrackAudioArguments, UpdateTrackAudioLog>();
+                registration.AddActivity<ChangeTrackAudioActivity, ChangeTrackAudioArguments, ChangeTrackAudioLog>();
             });
 
             try
@@ -86,7 +86,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 await harness.Start();
 
                 var slip = new AudioWorkflowRoutingSlipBuilder(configuration).Build(
-                    new UpdateTrackAudioEvent(track.Id, "bucket", "original.mp3", "bucket", "processed/final-folder"),
+                    new ChangeTrackAudioEvent(track.Id, "bucket", "original.mp3", "bucket", "processed/final-folder"),
                     correlationId: null).Build();
                 await harness.Bus.Execute(slip, TestContext.Current.CancellationToken);
 

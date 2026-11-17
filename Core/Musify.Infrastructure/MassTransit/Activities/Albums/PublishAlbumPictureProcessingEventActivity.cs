@@ -17,7 +17,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Albums
             var arguments = executeContext.Arguments;
 
             await publishEndpoint.Publish(
-                new UpdateAlbumPictureEvent(
+                new ChangeAlbumPictureEvent(
                     arguments.AlbumId,
                     arguments.Bucket,
                     arguments.FinalPictureKey,

@@ -9,7 +9,9 @@ namespace Musify.Application.Tests.Genres
 {
     public sealed class GetGenresQueryHandlerTests : HandlerTestBase
     {
-        private GetGenresQueryHandler CreateHandler() => new(Database);
+        sealed record GenreCount(Genre Genre, int TrackCount);
+
+        GetGenresQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_NoTracks_ReturnsEmpty()
@@ -35,8 +37,8 @@ namespace Musify.Application.Tests.Genres
             var result = await CreateHandler().Handle(new GetGenresQuery(), TestContext.Current.CancellationToken);
 
             Assert.Equal(
-                [(Genre.Rock, 2), (Genre.Jazz, 1), (Genre.Indie, 1) ],
-                result.Select(r => (r.Genre, r.TrackCount)));
+                [new GenreCount(Genre.Rock, 2), new GenreCount(Genre.Jazz, 1), new GenreCount(Genre.Indie, 1)],
+                result.Select(r => new GenreCount(r.Genre, r.TrackCount)));
         }
 
         [Fact]

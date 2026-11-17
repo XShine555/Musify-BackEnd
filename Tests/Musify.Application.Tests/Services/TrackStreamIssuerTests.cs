@@ -10,9 +10,9 @@ namespace Musify.Application.Tests.Services
 {
     public sealed class TrackStreamIssuerTests : HandlerTestBase
     {
-        private readonly IStreamTicketService ticketService = Substitute.For<IStreamTicketService>();
+        readonly IStreamTicketService ticketService = Substitute.For<IStreamTicketService>();
 
-        private TrackStreamIssuer CreateIssuer(PlayBackConfiguration? playback = null) => new(
+        TrackStreamIssuer CreateIssuer(PlayBackConfiguration? playback = null) => new(
             Database,
             ticketService,
             TestConfigurations.Track(),

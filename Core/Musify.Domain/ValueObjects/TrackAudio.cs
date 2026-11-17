@@ -17,11 +17,12 @@ namespace Musify.Domain.ValueObjects
 
         public DateTime? LastRetryAt { get; set; }
 
-        [MemberNotNullWhen(true, nameof(FolderName)) ]
+        [MemberNotNullWhen(returnValue: true, nameof(FolderName)) ]
         public bool IsProcessed => TranscodeStatus == ProcessingStatus.Completed;
 
         public bool IsFailed => TranscodeStatus == ProcessingStatus.Failed;
 
-        public bool IsInProgress => TranscodeStatus is ProcessingStatus.Pending or ProcessingStatus.Processing;
+        public bool IsInProgress => TranscodeStatus == ProcessingStatus.Pending
+            || TranscodeStatus == ProcessingStatus.Processing;
     }
 }

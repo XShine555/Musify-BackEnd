@@ -8,9 +8,11 @@ namespace Musify.Api.Tests.Extensions
 {
     public sealed class ErrorOrHttpExtensionsTests
     {
-        private static readonly IServiceProvider Services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
+        static readonly IServiceProvider Services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
 
-        private static async Task<(int StatusCode, string Body)> ExecuteAsync(IResult result)
+        sealed record ExecutionResult(int StatusCode, string Body);
+
+        static async Task<ExecutionResult> ExecuteAsync(IResult result)
         {
             var context = new DefaultHttpContext { RequestServices = Services };
             var bodyStream = new MemoryStream();
@@ -20,7 +22,7 @@ namespace Musify.Api.Tests.Extensions
 
             bodyStream.Position = 0;
             using var reader = new StreamReader(bodyStream);
-            return (context.Response.StatusCode, await reader.ReadToEndAsync());
+            return new ExecutionResult(context.Response.StatusCode, await reader.ReadToEndAsync());
         }
 
         [Fact]

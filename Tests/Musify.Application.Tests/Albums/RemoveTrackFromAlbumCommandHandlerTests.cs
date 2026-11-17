@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class RemoveTrackFromAlbumCommandHandlerTests : HandlerTestBase
     {
-        private RemoveTrackFromAlbumCommandHandler CreateHandler() =>
+        RemoveTrackFromAlbumCommandHandler CreateHandler() =>
             new(Database, NoOpLogger<RemoveTrackFromAlbumCommandHandler>());
 
         [Fact]

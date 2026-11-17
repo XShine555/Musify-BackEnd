@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.Mixes
 {
     public sealed class GenerateMixesForUserCommandHandlerTests : HandlerTestBase
     {
-        private GenerateMixesForUserCommandHandler CreateHandler() => new(
+        GenerateMixesForUserCommandHandler CreateHandler() => new(
             Database, TestConfigurations.Mix(), NoOpLogger<GenerateMixesForUserCommandHandler>());
 
         [Fact]

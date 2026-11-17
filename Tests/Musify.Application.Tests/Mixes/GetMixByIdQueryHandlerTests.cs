@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Mixes
 {
     public sealed class GetMixByIdQueryHandlerTests : HandlerTestBase
     {
-        private GetMixByIdQueryHandler CreateHandler() => new(Database);
+        GetMixByIdQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_OwnedMix_ReturnsItWithOrderedItems()

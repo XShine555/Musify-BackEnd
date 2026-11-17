@@ -1,20 +1,21 @@
 using ErrorOr;
 using Musify.Application.PlayLists;
 using Musify.Application.Tests.TestSupport;
+using Musify.Domain.ValueObjects;
 using Xunit;
 
 namespace Musify.Application.Tests.PlayLists
 {
     public sealed class GetPlayListCoverQueryHandlerTests : HandlerTestBase
     {
-        private GetPlayListCoverQueryHandler CreateHandler() =>
+        GetPlayListCoverQueryHandler CreateHandler() =>
             new(Database, TestConfigurations.Storage("covers-bucket"), TestConfigurations.PlayList());
 
         [Theory]
-        [InlineData("small", "small.webp") ]
-        [InlineData("large", "large.webp") ]
-        [InlineData("medium", "medium.webp") ]
-        public async Task Handle_ExistingPlayList_ReturnsRequestedSize(string size, string expectedFileName)
+        [InlineData(PictureSize.Small, "small.webp") ]
+        [InlineData(PictureSize.Large, "large.webp") ]
+        [InlineData(PictureSize.Medium, "medium.webp") ]
+        public async Task Handle_ExistingPlayList_ReturnsRequestedSize(PictureSize size, string expectedFileName)
         {
             var owner = TestEntities.User();
             var playList = TestEntities.PlayList(owner.Id);
@@ -30,7 +31,7 @@ namespace Musify.Application.Tests.PlayLists
         [Fact]
         public async Task Handle_PlayListMissing_ReturnsNotFound()
         {
-            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(Guid.NewGuid(), "small"), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(Guid.NewGuid(), PictureSize.Small), TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
         }
@@ -43,7 +44,7 @@ namespace Musify.Application.Tests.PlayLists
             playList.Pictures = null;
             await SeedAsync(owner, playList);
 
-            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, "small"), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
         }

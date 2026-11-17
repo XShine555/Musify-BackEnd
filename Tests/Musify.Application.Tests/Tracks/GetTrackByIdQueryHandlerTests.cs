@@ -8,7 +8,7 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class GetTrackByIdQueryHandlerTests : HandlerTestBase
     {
-        private GetTrackByIdQueryHandler CreateHandler() => new(Database);
+        GetTrackByIdQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_LocalTrack_ReturnsItWithOwnerAsArtist()

@@ -21,10 +21,12 @@ namespace Musify.Infrastructure.MassTransit.Consumers
                 new MarkPlayListAsFailedArguments(message.PlayListId));
 
             if (!string.IsNullOrWhiteSpace(message.Bucket) && !string.IsNullOrWhiteSpace(message.PictureKey))
+            {
                 builder.AddActivity(
                     ActivityNames.RemovePlayListOriginalPicture,
                     EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
                     new RemoveFileFromBucketArguments(message.Bucket, message.PictureKey));
+            }
 
             await builder.Build().Execute(context, context, context.CancellationToken);
         }

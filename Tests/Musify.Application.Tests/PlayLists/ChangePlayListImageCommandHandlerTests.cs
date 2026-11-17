@@ -1,0 +1,124 @@
+using ErrorOr;
+using Musify.Application.Contracts;
+using Musify.Application.Events;
+using Musify.Application.PlayLists;
+using Musify.Application.Services;
+using Musify.Application.Tests.TestSupport;
+using Musify.Domain.ValueObjects;
+using NSubstitute;
+using Xunit;
+
+namespace Musify.Application.Tests.PlayLists
+{
+    public sealed class ChangePlayListImageCommandHandlerTests : HandlerTestBase
+    {
+        readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService storageService = Substitute.For<IStorageService>();
+
+        ChangePlayListImageCommandHandler CreateHandler() => new(
+            eventBus,
+            Database,
+            new UploadIntentValidator(Database, storageService),
+            NoOpLogger<ChangePlayListImageCommandHandler>(),
+            TestConfigurations.Storage(),
+            TestConfigurations.PlayList(),
+            TestConfigurations.UploadIntent());
+
+        void StorageContainsUploadedObject() =>
+            storageService
+                .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new ObjectMetaData("image/webp", 1024));
+
+        [Fact]
+        public async Task Handle_ValidPictureIntent_SetsPictureAndPublishesSourceEvent()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id);
+            playList.Pictures = null;
+            var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.PlayListPicture, objectName: "new-cover.webp");
+            await SeedAsync(owner, playList, intent);
+
+            var command = new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id);
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsError);
+            Assert.Equal("new-cover.webp", result.Value.SmallImageKeyName);
+            var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
+            Assert.NotNull(stored);
+            Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);
+            await eventBus.Received(1).PublishAsync(
+                Arg.Is<ChangePlayListPictureSourceEvent>(message =>
+                    message.PlayListId == playList.Id
+                    && message.PictureIntentId == intent.Id
+                    && message.PictureSourceKey == intent.Key),
+                Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_PlayListMissing_ReturnsNotFound()
+        {
+            var command = new ChangePlayListImageCommand(1, Guid.NewGuid(), Guid.NewGuid());
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangePlayListPictureSourceEvent>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_NotOwner_ReturnsUnauthorized()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User(1, "owner");
+            var stranger = TestEntities.User(2, "stranger");
+            var playList = TestEntities.PlayList(owner.Id);
+            var intent = TestEntities.UploadIntent(stranger.Id, UploadIntentPurpose.PlayListPicture);
+            await SeedAsync(owner, stranger, playList, intent);
+
+            var command = new ChangePlayListImageCommand(stranger.Id, playList.Id, intent.Id);
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangePlayListPictureSourceEvent>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_UnknownPictureIntent_ReturnsNotFoundWithoutChangingPicture()
+        {
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id);
+            var originalPictureName = playList.Pictures?.OriginalName;
+            await SeedAsync(owner, playList);
+
+            var command = new ChangePlayListImageCommand(owner.Id, playList.Id, Guid.NewGuid());
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
+            Assert.NotNull(stored);
+            Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangePlayListPictureSourceEvent>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_PictureIntentOfAnotherUser_ReturnsNotFound()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User(1, "owner");
+            var stranger = TestEntities.User(2, "stranger");
+            var playList = TestEntities.PlayList(owner.Id);
+            var intent = TestEntities.UploadIntent(stranger.Id, UploadIntentPurpose.PlayListPicture);
+            await SeedAsync(owner, stranger, playList, intent);
+
+            var command = new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id);
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+        }
+    }
+}

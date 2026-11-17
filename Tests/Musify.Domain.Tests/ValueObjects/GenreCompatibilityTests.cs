@@ -45,7 +45,7 @@ namespace Musify.Domain.Tests.ValueObjects
             var conflicts = GenreCompatibility.FindConflicts([Genre.Pop, Genre.Classical, Genre.Metal]);
 
             var conflict = Assert.Single(conflicts);
-            Assert.Equal((Genre.Classical, Genre.Metal), conflict);
+            Assert.Equal(new GenreConflict(Genre.Classical, Genre.Metal), conflict);
         }
     }
 }

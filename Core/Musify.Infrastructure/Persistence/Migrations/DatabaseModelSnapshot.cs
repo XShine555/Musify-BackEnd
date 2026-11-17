@@ -394,6 +394,35 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("PlayBackContextSelectionTracks");
                 });
 
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackDevice", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ConnectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "DeviceId");
+
+                    b.HasIndex("LastSeenAt");
+
+                    b.ToTable("PlayBackDevices");
+                });
+
             modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackQueueEntry", b =>
                 {
                     b.Property<Guid>("Id")

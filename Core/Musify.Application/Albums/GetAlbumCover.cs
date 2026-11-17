@@ -4,13 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using MimeMapping;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public record GetAlbumCoverQuery(Guid AlbumId, string Size)
+    public record GetAlbumCoverQuery(Guid AlbumId, PictureSize Size)
         : IQuery<ErrorOr<AlbumCoverLocation>>;
-
-    public record AlbumCoverLocation(string Bucket, string Key, string ContentType);
 
     public class GetAlbumCoverQueryHandler(
         IDatabase database,
@@ -20,30 +19,31 @@ namespace Musify.Application.Albums
     {
         public async ValueTask<ErrorOr<AlbumCoverLocation>> Handle(GetAlbumCoverQuery request, CancellationToken cancellationToken)
         {
+            if (!Enum.IsDefined(request.Size)) return Error.Validation(description: "Unsupported picture size.");
+
             var pictures = await database.Albums.AsNoTracking()
                 .Where(a => a.Id == request.AlbumId)
                 .Select(a => a.Pictures)
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (pictures == null)
-                return Error.NotFound();
+            if (pictures == null) return Error.NotFound();
 
             var routes = albumConfiguration.Routes;
-            var (name, key) = request.Size.ToLowerInvariant() switch
+            var (name, key) = request.Size switch
             {
-                "small" => (pictures.SmallName, BuildKey(routes.BuildSmallPicturePath, pictures.SmallName)),
-                "large" => (pictures.LargeName, BuildKey(routes.BuildLargePicturePath, pictures.LargeName)),
-                _ => (pictures.MediumName, BuildKey(routes.BuildMediumPicturePath, pictures.MediumName))
+                PictureSize.Small => (pictures.SmallName, BuildKey(routes.BuildSmallPicturePath, pictures.SmallName)),
+                PictureSize.Medium => (pictures.MediumName, BuildKey(routes.BuildMediumPicturePath, pictures.MediumName)),
+                PictureSize.Large => (pictures.LargeName, BuildKey(routes.BuildLargePicturePath, pictures.LargeName)),
+                _ => throw new ArgumentOutOfRangeException(nameof(request), request.Size, "Unsupported picture size.")
             };
 
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key))
-                return Error.NotFound();
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key)) return Error.NotFound();
 
             var contentType = MimeUtility.GetMimeMapping(name);
             return new AlbumCoverLocation(storageConfiguration.Bucket, key, contentType);
         }
 
-        private static string? BuildKey(Func<string, string> builder, string? name)
+        static string? BuildKey(Func<string, string> builder, string? name)
             => string.IsNullOrEmpty(name) ? null : builder(name);
     }
 }

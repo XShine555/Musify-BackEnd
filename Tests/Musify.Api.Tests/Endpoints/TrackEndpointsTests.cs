@@ -16,12 +16,12 @@ namespace Musify.Api.Tests.Endpoints
     [Collection(ApiCollection.Name) ]
     public sealed class TrackEndpointsTests(ApiTestFixture fixture)
     {
-        private static readonly JsonSerializerOptions ResponseJsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions ResponseJsonOptions = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
 
-        private async Task<long> CreateUserAsync()
+        async Task<long> CreateUserAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
             var response = await fixture.CreateAnonymousClient()
@@ -30,7 +30,7 @@ namespace Musify.Api.Tests.Endpoints
             return userId;
         }
 
-        private async Task<TrackApplicationResponse> CreateTrackAsync(HttpClient client)
+        async Task<TrackApplicationResponse> CreateTrackAsync(HttpClient client)
         {
             fixture.StorageService
                 .GetUploadUrlAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
@@ -63,7 +63,7 @@ namespace Musify.Api.Tests.Endpoints
 
             var response = await client.PutAsJsonAsync(
                 $"/tracks/{track.Id}",
-                new UpdateTrackRequest("Updated Title", [Genre.Rock, Genre.Indie], null),
+                new ChangeTrackRequest("Updated Title", [Genre.Rock, Genre.Indie]),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -82,7 +82,7 @@ namespace Musify.Api.Tests.Endpoints
 
             var response = await fixture.CreateAuthenticatedClient(strangerId).PutAsJsonAsync(
                 $"/tracks/{track.Id}",
-                new UpdateTrackRequest("Hijacked Title", [Genre.Rock], null),
+                new ChangeTrackRequest("Hijacked Title", [Genre.Rock]),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -93,7 +93,7 @@ namespace Musify.Api.Tests.Endpoints
         {
             var response = await fixture.CreateAnonymousClient().PutAsJsonAsync(
                 $"/tracks/{Guid.NewGuid()}",
-                new UpdateTrackRequest("Title", [Genre.Rock], null),
+                new ChangeTrackRequest("Title", [Genre.Rock]),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -107,10 +107,111 @@ namespace Musify.Api.Tests.Endpoints
 
             var response = await client.PutAsJsonAsync(
                 $"/tracks/{Guid.NewGuid()}",
-                new UpdateTrackRequest("", [Genre.Rock], null),
+                new ChangeTrackRequest("", [Genre.Rock]),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task PutTrack_MissingTagsReturnsValidationProblem()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+
+            var response = await client.PutAsJsonAsync(
+                $"/tracks/{Guid.NewGuid()}",
+                new { Title = "Title" },
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        async Task<Guid> CreateTrackPictureIntentAsync(HttpClient client)
+        {
+            var response = await client.PostAsJsonAsync(
+                "/tracks/upload-picture",
+                new RequestTrackPictureUploadRequest("webp", "image/webp", null),
+                TestContext.Current.CancellationToken);
+            response.EnsureSuccessStatusCode();
+            var upload = await response.Content.ReadFromJsonAsync<TrackPictureUploadResponse>(TestContext.Current.CancellationToken);
+            return upload!.IntentId;
+        }
+
+        [Fact]
+        public async Task PatchTrackImage_OwnerWithValidIntentReturnsTrack()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+            var track = await CreateTrackAsync(client);
+            var intentId = await CreateTrackPictureIntentAsync(client);
+
+            var response = await client.PatchAsJsonAsync(
+                $"/tracks/{track.Id}/image",
+                new ChangeTrackImageRequest(intentId),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var changed = await response.Content.ReadFromJsonAsync<TrackApplicationResponse>(ResponseJsonOptions, TestContext.Current.CancellationToken);
+            Assert.NotNull(changed);
+            Assert.Equal(track.Id, changed.Id);
+        }
+
+        [Fact]
+        public async Task PatchTrackImage_NonOwnerReturnsUnauthorized()
+        {
+            var ownerId = await CreateUserAsync();
+            var strangerId = await CreateUserAsync();
+            var track = await CreateTrackAsync(fixture.CreateAuthenticatedClient(ownerId));
+            var strangerClient = fixture.CreateAuthenticatedClient(strangerId);
+            var intentId = await CreateTrackPictureIntentAsync(strangerClient);
+
+            var response = await strangerClient.PatchAsJsonAsync(
+                $"/tracks/{track.Id}/image",
+                new ChangeTrackImageRequest(intentId),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task PatchTrackImage_MissingTrackReturnsNotFound()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+            var intentId = await CreateTrackPictureIntentAsync(client);
+
+            var response = await client.PatchAsJsonAsync(
+                $"/tracks/{Guid.NewGuid()}/image",
+                new ChangeTrackImageRequest(intentId),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task PatchTrackImage_EmptyIntentReturnsValidationProblem()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+
+            var response = await client.PatchAsJsonAsync(
+                $"/tracks/{Guid.NewGuid()}/image",
+                new ChangeTrackImageRequest(Guid.Empty),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task PatchTrackImage_AnonymousRequestReturnsUnauthorized()
+        {
+            var response = await fixture.CreateAnonymousClient().PatchAsJsonAsync(
+                $"/tracks/{Guid.NewGuid()}/image",
+                new ChangeTrackImageRequest(Guid.NewGuid()),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
     }
 }

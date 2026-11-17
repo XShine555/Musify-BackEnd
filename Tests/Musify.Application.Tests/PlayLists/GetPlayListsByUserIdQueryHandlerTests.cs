@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class GetPlayListsByUserIdQueryHandlerTests : HandlerTestBase
     {
-        private GetPlayListsByUserIdQueryHandler CreateHandler() => new(Database);
+        GetPlayListsByUserIdQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_ReturnsOnlyActivePlayListsForThatUser()

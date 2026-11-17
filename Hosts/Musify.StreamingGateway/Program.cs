@@ -17,9 +17,13 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get
 builder.Services.AddCors(options => options.AddPolicy(corsPolicy, policy =>
 {
     if (builder.Environment.IsDevelopment())
+    {
         policy.AllowAnyOrigin();
+    }
     else
+    {
         policy.WithOrigins(allowedOrigins);
+    }
 
     policy.AllowAnyHeader()
         .WithMethods("GET", "HEAD")

@@ -7,14 +7,14 @@ namespace Musify.Api.Tests.Authentication
 {
     public sealed class CurrentUserTests
     {
-        private static async Task<CurrentUser> BindAsync(ClaimsPrincipal principal)
+        static async Task<CurrentUser> BindAsync(ClaimsPrincipal principal)
         {
             var context = new DefaultHttpContext { User = principal };
             var bound = await CurrentUser.BindAsync(context, parameter: null!);
             return bound!;
         }
 
-        private static ClaimsPrincipal AuthenticatedPrincipal(params Claim[] claims) =>
+        static ClaimsPrincipal AuthenticatedPrincipal(params Claim[] claims) =>
             new(new ClaimsIdentity(claims, authenticationType: "TestAuth"));
 
         [Fact]

@@ -6,7 +6,7 @@ namespace Musify.Application.Tests.TestSupport
 {
     public abstract class HandlerTestBase : IAsyncLifetime
     {
-        private TestDatabase database = null!;
+        TestDatabase database = null!;
 
         protected TestDatabase Database => database;
 
@@ -19,7 +19,9 @@ namespace Musify.Application.Tests.TestSupport
         protected async Task SeedAsync(params object[] entities)
         {
             foreach (var entity in entities)
+            {
                 Database.Add(entity);
+            }
 
             await Database.SaveChangesAsync(CancellationToken.None);
         }

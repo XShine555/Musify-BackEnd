@@ -15,7 +15,7 @@ namespace Musify.Api.Tests.TestSupport
 {
     public sealed class ApiTestFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
-        private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine")
+        readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine")
             .WithDatabase("musify_api_test")
             .WithUsername("postgres")
             .WithPassword("postgres")

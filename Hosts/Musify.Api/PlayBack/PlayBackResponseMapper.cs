@@ -16,6 +16,9 @@ namespace Musify.Api.PlayBack
             value.Tracks.Select(track => new QueueTrackResponse(
                 track.Id, track.Title, track.Artist, track.ArtistUserId.ToString(CultureInfo.InvariantCulture), track.DurationSeconds)).ToArray());
 
+        public static PlayBackDeviceResponse ToResponse(PlayBackDeviceInfo value) =>
+            new(value.Id, value.Name, value.Type, value.IsActive);
+
         public static PlayBackStateResponse ToResponse(PlayBackState value) => new(
             value.Items.Select(entry => new QueueEntryResponse(
                 entry.Id, entry.TrackId, entry.SourceItemId, entry.OriginalOrder, entry.Origin, entry.IsPriority)).ToArray(),

@@ -10,7 +10,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class GetPlayListByIdQueryHandlerTests : HandlerTestBase
     {
-        private GetPlayListByIdQueryHandler CreateHandler() => new(Database);
+        GetPlayListByIdQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_ExistingPlayList_ReturnsItWithCoverTrackIds()

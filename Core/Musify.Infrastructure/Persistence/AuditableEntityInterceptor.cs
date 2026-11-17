@@ -19,10 +19,9 @@ namespace Musify.Infrastructure.Persistence
             return base.SavingChangesAsync(eventData, result, cancellationToken);
         }
 
-        private static void ApplyTimestamps(DbContext? context)
+        static void ApplyTimestamps(DbContext? context)
         {
-            if (context == null)
-                return;
+            if (context == null) return;
 
             context.ChangeTracker.DetectChanges();
 

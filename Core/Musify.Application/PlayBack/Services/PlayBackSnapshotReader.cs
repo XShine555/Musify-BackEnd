@@ -45,8 +45,7 @@ namespace Musify.Application.PlayBack.Services
             CancellationToken cancellationToken)
         {
             var state = stateStore.ReadState(session, entries, selectionTrackIds);
-            if (state.Items.Count == 0)
-                return new PlayBackSnapShot(session.Version, state, Array.Empty<QueueTrack>());
+            if (state.Items.Count == 0) return new PlayBackSnapShot(session.Version, state, Array.Empty<QueueTrack>());
 
             var trackIds = state.Items.Select(item => item.TrackId).Distinct().ToArray();
 

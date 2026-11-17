@@ -22,7 +22,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 message.Large,
                 correlationId);
 
-        public RoutingSlipBuilder Build(UpdatePlayListPictureSourceEvent message, Guid? correlationId)
+        public RoutingSlipBuilder Build(ChangePlayListPictureSourceEvent message, Guid? correlationId)
             => BuildSlip(
                 message.PlayListId,
                 message.PictureIntentId,

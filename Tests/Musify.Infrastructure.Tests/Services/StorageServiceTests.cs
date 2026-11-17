@@ -13,8 +13,8 @@ namespace Musify.Infrastructure.Tests.Services
     [Collection(InfrastructureCollection.Name) ]
     public sealed class StorageServiceTests(InfrastructureTestFixture fixture) : IAsyncLifetime
     {
-        private Database database = null!;
-        private StorageService service = null!;
+        Database database = null!;
+        StorageService service = null!;
 
         public ValueTask InitializeAsync()
         {

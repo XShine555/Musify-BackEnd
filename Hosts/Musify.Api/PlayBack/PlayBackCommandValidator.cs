@@ -14,10 +14,14 @@ namespace Musify.Api.PlayBack
         public static ErrorOr<PlayBackCommandRequest> Validate(PlayBackCommandRequest command)
         {
             if (command.CommandId == Guid.Empty || command.DeviceId == Guid.Empty || command.ExpectedVersion < 0)
+            {
                 return Error.Validation(description: "Command ID, device ID and a nonnegative version are required.");
+            }
 
             if (!IsValidOperation(command.Operation))
+            {
                 return Error.Validation(description: "Invalid playback operation fields.");
+            }
 
             return command;
         }
@@ -38,6 +42,7 @@ namespace Musify.Api.PlayBack
                 PlayBackCommandType.Checkpoint => IsValidCheckpoint((CheckpointPlayBackOperationRequest)operation),
                 PlayBackCommandType.Seek => IsValidSeek((SeekPlayBackOperationRequest)operation),
                 PlayBackCommandType.SetPlaying => ((SetPlayingPlayBackOperationRequest)operation).ExpectedEntryId != Guid.Empty,
+                PlayBackCommandType.Transfer => ((TransferPlayBackOperationRequest)operation).TargetDeviceId != Guid.Empty,
                 PlayBackCommandType.TakeOver => true,
                 PlayBackCommandType.Previous => true,
                 PlayBackCommandType.Clear => true,

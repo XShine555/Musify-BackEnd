@@ -18,11 +18,15 @@ namespace Musify.Api.Tests.TestSupport
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             if (!Request.Headers.TryGetValue(UserIdHeader, out var userId) || string.IsNullOrEmpty(userId))
+            {
                 return Task.FromResult(AuthenticateResult.NoResult());
+            }
 
             var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId!) };
             if (Request.Headers.TryGetValue("X-Test-User-Name", out var userName) && !string.IsNullOrEmpty(userName))
+            {
                 claims.Add(new Claim(ClaimTypes.Name, userName!));
+            }
 
             var identity = new ClaimsIdentity(claims, SchemeName);
             var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);

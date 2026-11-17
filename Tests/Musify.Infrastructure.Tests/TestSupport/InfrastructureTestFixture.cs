@@ -18,13 +18,13 @@ namespace Musify.Infrastructure.Tests.TestSupport
         public const string S3SecretKey = "musify-test-secret";
         public const string S3Bucket = "musify-test-bucket";
 
-        private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine")
+        readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine")
             .WithDatabase("musify_test")
             .WithUsername("postgres")
             .WithPassword("postgres")
             .Build();
 
-        private readonly IContainer seaweedFs = new ContainerBuilder("chrislusf/seaweedfs:latest")
+        readonly IContainer seaweedFs = new ContainerBuilder("chrislusf/seaweedfs:latest")
             .WithEntrypoint("/bin/sh", "-c")
             .WithCommand(BuildSeaweedFsStartupScript())
             .WithPortBinding(9333, assignRandomHostPort: true)
@@ -73,7 +73,7 @@ namespace Musify.Infrastructure.Tests.TestSupport
                 UseHttp = true,
             });
 
-        private static string BuildSeaweedFsStartupScript()
+        static string BuildSeaweedFsStartupScript()
         {
             var identity = JsonSerializer.Serialize(new
             {

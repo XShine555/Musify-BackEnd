@@ -9,7 +9,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 {
     public class AudioWorkflowRoutingSlipBuilder(WorkerConfiguration workerConfiguration)
     {
-        public RoutingSlipBuilder Build(UpdateTrackAudioEvent message, Guid? correlationId)
+        public RoutingSlipBuilder Build(ChangeTrackAudioEvent message, Guid? correlationId)
         {
             var routingSlipBuilder = RoutingSlipBuilderFactory.Create(correlationId);
 
@@ -46,9 +46,9 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                     message.DestinationFolderKey));
 
             routingSlipBuilder.AddActivity(
-                ActivityNames.UpdateTrackAudio,
-                EndpointHelper.BuildExecuteActivityUri(UpdateTrackAudioActivity.ExecuteEndpointName),
-                new UpdateTrackAudioArguments(
+                ActivityNames.ChangeTrackAudio,
+                EndpointHelper.BuildExecuteActivityUri(ChangeTrackAudioActivity.ExecuteEndpointName),
+                new ChangeTrackAudioArguments(
                     message.TrackId,
                     message.DestinationFolderKey,
                     RoutingSlipVariableNames.Audio.DurationSeconds));

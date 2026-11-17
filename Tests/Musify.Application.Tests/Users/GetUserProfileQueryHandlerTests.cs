@@ -8,7 +8,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class GetUserProfileQueryHandlerTests : HandlerTestBase
     {
-        private GetUserProfileQueryHandler CreateHandler() => new(Database);
+        GetUserProfileQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_ExistingUser_ReturnsFollowerAndFollowingCounts()

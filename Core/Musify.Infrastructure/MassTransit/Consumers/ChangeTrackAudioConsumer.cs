@@ -1,0 +1,20 @@
+using MassTransit;
+using Musify.Application.Events;
+using Musify.Infrastructure.MassTransit.RoutingSlip.Builders;
+
+namespace Musify.Infrastructure.MassTransit.Consumers
+{
+    public class ChangeTrackAudioConsumer(
+        AudioWorkflowRoutingSlipBuilder routingSlipBuilder)
+        : IConsumer<ChangeTrackAudioEvent>
+    {
+        public async Task Consume(ConsumeContext<ChangeTrackAudioEvent> consumeContext)
+        {
+            var routingSlip = routingSlipBuilder
+                .Build(consumeContext.Message, consumeContext.CorrelationId)
+                .Build();
+
+            await routingSlip.Execute(consumeContext, consumeContext, consumeContext.CancellationToken);
+        }
+    }
+}

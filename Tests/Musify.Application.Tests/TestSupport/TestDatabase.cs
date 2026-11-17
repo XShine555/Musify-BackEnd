@@ -14,9 +14,9 @@ namespace Musify.Application.Tests.TestSupport
 {
     public sealed class TestDatabase : DbContext, IDatabase
     {
-        private readonly SqliteConnection connection;
+        readonly SqliteConnection connection;
 
-        private TestDatabase(SqliteConnection connection, DbContextOptions<TestDatabase> options)
+        TestDatabase(SqliteConnection connection, DbContextOptions<TestDatabase> options)
             : base(options)
         {
             this.connection = connection;
@@ -54,15 +54,15 @@ namespace Musify.Application.Tests.TestSupport
 
             modelBuilder.Entity<PlayList>().OwnsOne(playList => playList.Pictures, pictures =>
             {
-                pictures.Property(p => p.OriginalName).IsRequired(false);
-                pictures.Property(p => p.SmallName).IsRequired(false);
-                pictures.Property(p => p.MediumName).IsRequired(false);
-                pictures.Property(p => p.LargeName).IsRequired(false);
+                pictures.Property(p => p.OriginalName).IsRequired(required: false);
+                pictures.Property(p => p.SmallName).IsRequired(required: false);
+                pictures.Property(p => p.MediumName).IsRequired(required: false);
+                pictures.Property(p => p.LargeName).IsRequired(required: false);
             });
-            modelBuilder.Entity<PlayList>().Navigation(playList => playList.Pictures).IsRequired(false);
+            modelBuilder.Entity<PlayList>().Navigation(playList => playList.Pictures).IsRequired(required: false);
 
             modelBuilder.Entity<Album>().OwnsOne(album => album.Pictures);
-            modelBuilder.Entity<Album>().Navigation(album => album.Pictures).IsRequired(false);
+            modelBuilder.Entity<Album>().Navigation(album => album.Pictures).IsRequired(required: false);
 
             modelBuilder.Entity<Album>()
                 .HasOne(album => album.Owner)
@@ -113,6 +113,9 @@ namespace Musify.Application.Tests.TestSupport
                 .WithMany()
                 .HasForeignKey(entry => entry.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlayBackDevice>()
+                .HasKey(device => new { device.UserId, device.DeviceId });
 
             modelBuilder.Entity<Mix>()
                 .HasIndex(mix => new { mix.UserId, mix.Position });
@@ -171,6 +174,8 @@ namespace Musify.Application.Tests.TestSupport
 
         public DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts => Set<PlayBackCommandReceipt>();
 
+        public DbSet<PlayBackDevice> PlayBackDevices => Set<PlayBackDevice>();
+
         public DbSet<User> Users => Set<User>();
 
         public DbSet<PlayList> PlayLists => Set<PlayList>();
@@ -223,7 +228,7 @@ namespace Musify.Application.Tests.TestSupport
             await connection.DisposeAsync();
         }
 
-        private sealed class SqliteDatabaseTransaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction inner)
+        sealed class SqliteDatabaseTransaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction inner)
             : IDatabaseTransaction
         {
             public Task CommitAsync(CancellationToken cancellationToken = default) =>

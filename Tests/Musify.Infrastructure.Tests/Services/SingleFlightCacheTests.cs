@@ -7,14 +7,18 @@ namespace Musify.Infrastructure.Tests.Services
 {
     public sealed class SingleFlightCacheTests
     {
-        private static SingleFlightCache CreateCache() => new(new MemoryCache(new MemoryCacheOptions()));
+        static SingleFlightCache CreateCache() => new(new MemoryCache(new MemoryCacheOptions()));
 
         [Fact]
         public async Task GetOrCreateAsync_SecondCallWithinDuration_ReturnsCachedValueWithoutCallingFactory()
         {
             var cache = CreateCache();
             var calls = 0;
-            Task<ErrorOr<int>> Factory() { calls++; return Task.FromResult<ErrorOr<int>>(calls); }
+            Task<ErrorOr<int>> Factory()
+            {
+                calls++;
+                return Task.FromResult<ErrorOr<int>>(calls);
+            }
 
             var first = await cache.GetOrCreateAsync("key", TimeSpan.FromMinutes(1), Factory);
             var second = await cache.GetOrCreateAsync("key", TimeSpan.FromMinutes(1), Factory);
@@ -70,7 +74,11 @@ namespace Musify.Infrastructure.Tests.Services
         {
             var cache = CreateCache();
             var calls = 0;
-            Task<ErrorOr<int>> Factory() { calls++; return Task.FromResult<ErrorOr<int>>(calls); }
+            Task<ErrorOr<int>> Factory()
+            {
+                calls++;
+                return Task.FromResult<ErrorOr<int>>(calls);
+            }
 
             await cache.GetOrCreateAsync("no-cache-key", TimeSpan.Zero, Factory);
             await cache.GetOrCreateAsync("no-cache-key", TimeSpan.Zero, Factory);

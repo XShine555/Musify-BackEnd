@@ -23,15 +23,15 @@ namespace Musify.Api.PlayBack
         {
             try
             {
-                if (await JsonNode.ParseAsync(request.Body, cancellationToken: cancellationToken) is not JsonObject body)
-                    return Error.Validation(description: "A playback command object is required.");
+                var node = await JsonNode.ParseAsync(request.Body, cancellationToken: cancellationToken);
+                var body = node as JsonObject;
+                if (body == null) return Error.Validation(description: "A playback command object is required.");
 
-                if (body.Deserialize<PlayBackCommandRequest>(JsonOptions) is not PlayBackCommandRequest command)
-                    return Error.Validation(description: "A playback command is required.");
+                var command = body.Deserialize<PlayBackCommandRequest>(JsonOptions);
+                if (command == null) return Error.Validation(description: "A playback command is required.");
 
                 var validated = PlayBackCommandValidator.Validate(command);
-                if (validated.IsError)
-                    return validated.Errors;
+                if (validated.IsError) return validated.Errors;
 
                 return PlayBackRequestMapper.ToApplication(validated.Value);
             }

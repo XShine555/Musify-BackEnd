@@ -33,6 +33,7 @@ services.AddUploadIntentJobs(configuration);
 services.AddMediator();
 services.AddDailyMixGenerationJob(configuration);
 services.AddScoped<PlayBackReceiptCleanupJob>();
+services.AddScoped<PlayBackDeviceCleanupJob>();
 
 var host = builder.Build();
 
@@ -53,6 +54,11 @@ using (var scope = host.Services.CreateScope())
         "playback-receipt-cleanup",
         job => job.RunAsync(CancellationToken.None),
         Cron.Daily(4),
+        new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+    recurringJobManager.AddOrUpdate<PlayBackDeviceCleanupJob>(
+        "playback-device-cleanup",
+        job => job.RunAsync(CancellationToken.None),
+        Cron.Daily(4, 15),
         new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
 }
 

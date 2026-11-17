@@ -6,7 +6,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class GetAlbumsQueryHandlerTests : HandlerTestBase
     {
-        private GetAlbumsQueryHandler CreateHandler() => new(Database);
+        GetAlbumsQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_NoTitleFilter_ReturnsAllAlbumsPaged()

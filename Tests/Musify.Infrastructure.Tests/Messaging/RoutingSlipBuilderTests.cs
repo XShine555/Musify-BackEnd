@@ -35,7 +35,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                     id, intentId, "bucket", "picture", "final-picture", Small, Medium, Large), correlationId: null).Build(),
                 new PlayListPictureSourceRoutingSlipBuilder().Build(new CreatePlayListResourcesEvent(
                     id, intentId, "bucket", "picture", "final-picture", Small, Medium, Large), correlationId: null).Build(),
-                new TrackPictureSourceRoutingSlipBuilder().Build(new UpdateTrackPictureSourceEvent(
+                new TrackPictureSourceRoutingSlipBuilder().Build(new ChangeTrackPictureSourceEvent(
                     id, intentId, "bucket", "picture", "final-picture", Small, Medium, Large), correlationId: null).Build()
             };
 
@@ -61,11 +61,11 @@ namespace Musify.Infrastructure.Tests.Messaging
 
             var slips = new[]
             {
-                pictures.Build(new UpdateTrackPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
-                pictures.Build(new UpdateAlbumPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
-                pictures.Build(new UpdatePlayListPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
+                pictures.Build(new ChangeTrackPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
+                pictures.Build(new ChangeAlbumPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
+                pictures.Build(new ChangePlayListPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
                 new AudioWorkflowRoutingSlipBuilder(configuration).Build(
-                    new UpdateTrackAudioEvent(id, "bucket", "source", "bucket", "processed"), correlationId).Build()
+                    new ChangeTrackAudioEvent(id, "bucket", "source", "bucket", "processed"), correlationId).Build()
             };
 
             var kinds = new[] { "TrackPicture", "AlbumPicture", "PlayListPicture", "TrackAudio" };

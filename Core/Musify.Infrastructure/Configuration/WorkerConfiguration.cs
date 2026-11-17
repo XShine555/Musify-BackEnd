@@ -11,5 +11,8 @@ namespace Musify.Infrastructure.Configuration
 
         [Range(1, 365)]
         public int PlayBackReceiptRetentionDays { get; set; } = 7;
+
+        [Range(1, 365)]
+        public int PlayBackDeviceRetentionDays { get; set; } = 30;
     }
 }

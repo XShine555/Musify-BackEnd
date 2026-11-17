@@ -9,8 +9,8 @@ namespace Musify.Infrastructure.Tests.Services
 {
     public sealed class StreamTicketServiceTests : IDisposable
     {
-        private readonly string privateKeyPath = Path.GetTempFileName();
-        private readonly RSA rsa = RSA.Create(2048);
+        readonly string privateKeyPath = Path.GetTempFileName();
+        readonly RSA rsa = RSA.Create(2048);
 
         public StreamTicketServiceTests() => File.WriteAllText(privateKeyPath, rsa.ExportPkcs8PrivateKeyPem());
 
@@ -20,7 +20,7 @@ namespace Musify.Infrastructure.Tests.Services
             File.Delete(privateKeyPath);
         }
 
-        private StreamTicketService CreateService(int ticketTtlSeconds = 3600) => new(new StreamTicketConfiguration
+        StreamTicketService CreateService(int ticketTtlSeconds = 3600) => new(new StreamTicketConfiguration
         {
             PrivateKeyPath = privateKeyPath,
             Audience = "media-gateway",
@@ -33,7 +33,7 @@ namespace Musify.Infrastructure.Tests.Services
         {
             using var service = CreateService(ticketTtlSeconds: 120);
 
-            var ticket = service.IssueTicket(userId: 42, keyPrefix: "Tracks/ProcessedAudios/abc/");
+            var ticket = service.IssueTicket(userId: 42, keyPrefix: "Tracks/ProcessedAudios/abc/", maxBytes: null);
 
             Assert.Equal(120, ticket.ExpiresInSeconds);
 
@@ -50,7 +50,7 @@ namespace Musify.Infrastructure.Tests.Services
         {
             using var service = CreateService();
 
-            var ticket = service.IssueTicket(userId: null, keyPrefix: "Tracks/ProcessedAudios/abc/");
+            var ticket = service.IssueTicket(userId: null, keyPrefix: "Tracks/ProcessedAudios/abc/", maxBytes: null);
 
             var handler = new JsonWebTokenHandler();
             var jwt = handler.ReadJsonWebToken(ticket.Token);
@@ -75,7 +75,7 @@ namespace Musify.Infrastructure.Tests.Services
         {
             using var service = CreateService();
 
-            var ticket = service.IssueTicket(userId: 1, keyPrefix: "Tracks/ProcessedAudios/abc/");
+            var ticket = service.IssueTicket(userId: 1, keyPrefix: "Tracks/ProcessedAudios/abc/", maxBytes: null);
 
             var handler = new JsonWebTokenHandler();
             var jwt = handler.ReadJsonWebToken(ticket.Token);
@@ -86,7 +86,7 @@ namespace Musify.Infrastructure.Tests.Services
         public async Task IssueTicket_TokenValidatesAgainstTheMatchingPublicKey()
         {
             using var service = CreateService();
-            var ticket = service.IssueTicket(userId: 1, keyPrefix: "Tracks/ProcessedAudios/xyz/");
+            var ticket = service.IssueTicket(userId: 1, keyPrefix: "Tracks/ProcessedAudios/xyz/", maxBytes: null);
 
             var publicKeyPem = rsa.ExportSubjectPublicKeyInfoPem();
             using var verifyingRsa = RSA.Create();

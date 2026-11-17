@@ -136,8 +136,7 @@ namespace Musify.Infrastructure.Tests.Services
         public void PictureConfiguration_BindsQualityOrUsesDefault(string? value, int expected)
         {
             var values = new Dictionary<string, string?>();
-            if (value != null)
-                values["Picture:WebpQuality"] = value;
+            if (value != null) values["Picture:WebpQuality"] = value;
 
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
             var services = new ServiceCollection();

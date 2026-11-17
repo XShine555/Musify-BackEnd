@@ -1,0 +1,106 @@
+using ErrorOr;
+using Musify.Application.Albums;
+using Musify.Application.Contracts;
+using Musify.Application.Events;
+using Musify.Application.Services;
+using Musify.Application.Tests.TestSupport;
+using Musify.Domain.ValueObjects;
+using NSubstitute;
+using Xunit;
+
+namespace Musify.Application.Tests.Albums
+{
+    public sealed class ChangeAlbumImageCommandHandlerTests : HandlerTestBase
+    {
+        readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService storageService = Substitute.For<IStorageService>();
+
+        ChangeAlbumImageCommandHandler CreateHandler() => new(
+            eventBus,
+            Database,
+            new UploadIntentValidator(Database, storageService),
+            NoOpLogger<ChangeAlbumImageCommandHandler>(),
+            TestConfigurations.Storage(),
+            TestConfigurations.Album(),
+            TestConfigurations.UploadIntent());
+
+        void StorageContainsUploadedObject() =>
+            storageService
+                .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new ObjectMetaData("image/webp", 1024));
+
+        [Fact]
+        public async Task Handle_ValidPictureIntent_SetsPictureAndPublishesSourceEvent()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User();
+            var album = TestEntities.Album(owner.Id, title: "Old Title");
+            var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.AlbumPicture, objectName: "new-cover.webp");
+            await SeedAsync(owner, album, intent);
+
+            var command = new ChangeAlbumImageCommand(owner.Id, album.Id, intent.Id);
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsError);
+            Assert.Equal("Old Title", result.Value.Title);
+            var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
+            Assert.NotNull(stored);
+            Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);
+            await eventBus.Received(1).PublishAsync(
+                Arg.Is<ChangeAlbumPictureSourceEvent>(message =>
+                    message.AlbumId == album.Id
+                    && message.PictureIntentId == intent.Id
+                    && message.PictureSourceKey == intent.Key),
+                Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_AlbumMissing_ReturnsNotFound()
+        {
+            var command = new ChangeAlbumImageCommand(1, Guid.NewGuid(), Guid.NewGuid());
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_NotOwner_ReturnsUnauthorized()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User(1, "owner");
+            var stranger = TestEntities.User(2, "stranger");
+            var album = TestEntities.Album(owner.Id);
+            var intent = TestEntities.UploadIntent(stranger.Id, UploadIntentPurpose.AlbumPicture);
+            await SeedAsync(owner, stranger, album, intent);
+
+            var command = new ChangeAlbumImageCommand(stranger.Id, album.Id, intent.Id);
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_UnknownPictureIntent_ReturnsNotFoundWithoutChangingPicture()
+        {
+            var owner = TestEntities.User();
+            var album = TestEntities.Album(owner.Id);
+            var originalPictureName = album.Pictures?.OriginalName;
+            await SeedAsync(owner, album);
+
+            var command = new ChangeAlbumImageCommand(owner.Id, album.Id, Guid.NewGuid());
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
+            Assert.NotNull(stored);
+            Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
+        }
+    }
+}

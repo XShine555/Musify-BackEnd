@@ -8,7 +8,7 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class GetTracksByUserIdQueryHandlerTests : HandlerTestBase
     {
-        private GetTracksByUserIdQueryHandler CreateHandler() => new(Database);
+        GetTracksByUserIdQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_ReturnsOnlyTracksLinkedToThatUser()

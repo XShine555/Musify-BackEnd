@@ -20,8 +20,7 @@ namespace Musify.Application.Albums
             var userExists = await database.Users
                 .AsNoTracking()
                 .AnyAsync(user => user.Id == request.UserId, cancellationToken);
-            if (!userExists)
-                return Error.NotFound(description: $"User {request.UserId} not found");
+            if (!userExists) return Error.NotFound(description: $"User {request.UserId} not found");
 
             var albumsQuery = database.Albums
                 .AsNoTracking()

@@ -38,10 +38,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.UploadIntents
             var changedIntentIds = new List<Guid>();
             foreach (var intent in intents)
             {
-                if (intent.Status == UploadIntentStatus.Consumed)
-                {
-                    continue;
-                }
+                if (intent.Status == UploadIntentStatus.Consumed) continue;
 
                 intent.Status = UploadIntentStatus.Consumed;
                 changedIntentIds.Add(intent.Id);

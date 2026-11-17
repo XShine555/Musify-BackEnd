@@ -6,7 +6,7 @@ Playback receipts identify a command by user ID and command ID. Their fingerprin
 
 The stored value is `v1:<SHA-256>` or `v2:<SHA-256>`, with a 64-character uppercase hexadecimal digest. SHA-256 covers the canonical byte sequence described below. The version is included in the hashed bytes as the first token: `musify.playBack.command/v1` or `musify.playBack.command/v2`. The capital `B` in `playBack` is part of the existing token and is preserved.
 
-Version 1 remains unchanged for every operation except Settings commands with more than one change. Those commands use version 2 so every ordered change is included in the fingerprint. Earlier version 1 writers included the full change count but stopped encoding after the first change. Their receipts cannot distinguish commands that shared the first change, so a retry now computes a version 2 fingerprint and receives the existing command-ID conflict response. There is no compatibility fallback that accepts the ambiguous version 1 fingerprint. The first canonical format replaced the undeployed JSON-based implementation directly; no hash backfill or database migration is needed. Existing development receipts with a different hash continue to receive the existing command-ID conflict response. Implementation does not delete receipts or queues.
+Transfer was added to version 1 as a new operation with its own token; the bytes of every existing operation are unchanged. Version 1 remains unchanged for every operation except Settings commands with more than one change. Those commands use version 2 so every ordered change is included in the fingerprint. Earlier version 1 writers included the full change count but stopped encoding after the first change. Their receipts cannot distinguish commands that shared the first change, so a retry now computes a version 2 fingerprint and receives the existing command-ID conflict response. There is no compatibility fallback that accepts the ambiguous version 1 fingerprint. The first canonical format replaced the undeployed JSON-based implementation directly; no hash backfill or database migration is needed. Existing development receipts with a different hash continue to receive the existing command-ID conflict response. Implementation does not delete receipts or queues.
 
 ## Primitive encoding
 
@@ -40,6 +40,7 @@ The envelope writes the format token, command ID, expected version, device ID, t
 | Checkpoint | `checkpoint` | Expected entry GUID, position, playing boolean |
 | Seek | `seek` | Expected entry GUID, position |
 | SetPlaying | `set-playing` | Expected entry GUID, playing boolean |
+| Transfer | `transfer` | Target device GUID |
 
 Contexts write one of `playlist`, `album`, `mix`, or `track` followed by the context GUID; `favorites` has no payload. `library` is followed by a sort token (`title` or `newest`). `selection` is followed by the track count and ordered track GUIDs, preserving duplicates.
 

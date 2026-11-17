@@ -13,7 +13,7 @@ namespace Musify.Api.Tests.Endpoints
     [Collection(ApiCollection.Name) ]
     public sealed class AlbumEndpointsTests(ApiTestFixture fixture)
     {
-        private async Task<long> CreateUserAsync()
+        async Task<long> CreateUserAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
             var response = await fixture.CreateAnonymousClient()
@@ -22,7 +22,7 @@ namespace Musify.Api.Tests.Endpoints
             return userId;
         }
 
-        private async Task<Guid> CreatePictureIntentAsync(HttpClient client)
+        async Task<Guid> CreatePictureIntentAsync(HttpClient client)
         {
             fixture.StorageService
                 .GetUploadUrlAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
@@ -131,6 +131,131 @@ namespace Musify.Api.Tests.Endpoints
 
             Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+        }
+
+        async Task<AlbumApplicationResponse> CreateAlbumAsync(HttpClient client, string title, string? description, int? releaseYear)
+        {
+            var pictureIntentId = await CreatePictureIntentAsync(client);
+            var response = await client.PostAsJsonAsync(
+                "/albums",
+                new CreateAlbumRequest(title, description, releaseYear, pictureIntentId),
+                TestContext.Current.CancellationToken);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<AlbumApplicationResponse>(TestContext.Current.CancellationToken))!;
+        }
+
+        [Fact]
+        public async Task PutAlbum_Owner_ReplacesMetadataAndClearsOmittedValues()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+            var album = await CreateAlbumAsync(client, "Original", "Original description", 2020);
+
+            var response = await client.PutAsJsonAsync(
+                $"/albums/{album.Id}",
+                new ChangeAlbumRequest("Changed", null, null),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var changed = await response.Content.ReadFromJsonAsync<AlbumApplicationResponse>(TestContext.Current.CancellationToken);
+            Assert.NotNull(changed);
+            Assert.Equal("Changed", changed.Title);
+            Assert.Null(changed.Description);
+            Assert.Null(changed.ReleaseYear);
+        }
+
+        [Fact]
+        public async Task PutAlbum_BlankTitle_ReturnsValidationProblem()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+
+            var response = await client.PutAsJsonAsync(
+                $"/albums/{Guid.NewGuid()}",
+                new ChangeAlbumRequest("", null, null),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task PutAlbum_NotTheOwner_ReturnsUnauthorized()
+        {
+            var ownerId = await CreateUserAsync();
+            var strangerId = await CreateUserAsync();
+            var album = await CreateAlbumAsync(fixture.CreateAuthenticatedClient(ownerId), "Owned", null, null);
+
+            var response = await fixture.CreateAuthenticatedClient(strangerId).PutAsJsonAsync(
+                $"/albums/{album.Id}",
+                new ChangeAlbumRequest("Hijacked", null, null),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task PatchAlbumImage_OwnerWithValidIntent_ReturnsAlbum()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+            var album = await CreateAlbumAsync(client, "Cover Change", null, null);
+            var intentId = await CreatePictureIntentAsync(client);
+
+            var response = await client.PatchAsJsonAsync(
+                $"/albums/{album.Id}/image",
+                new ChangeAlbumImageRequest(intentId),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var changed = await response.Content.ReadFromJsonAsync<AlbumApplicationResponse>(TestContext.Current.CancellationToken);
+            Assert.NotNull(changed);
+            Assert.Equal(album.Id, changed.Id);
+        }
+
+        [Fact]
+        public async Task PatchAlbumImage_NotTheOwner_ReturnsUnauthorized()
+        {
+            var ownerId = await CreateUserAsync();
+            var strangerId = await CreateUserAsync();
+            var album = await CreateAlbumAsync(fixture.CreateAuthenticatedClient(ownerId), "Owned", null, null);
+            var strangerClient = fixture.CreateAuthenticatedClient(strangerId);
+            var intentId = await CreatePictureIntentAsync(strangerClient);
+
+            var response = await strangerClient.PatchAsJsonAsync(
+                $"/albums/{album.Id}/image",
+                new ChangeAlbumImageRequest(intentId),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task PatchAlbumImage_MissingAlbum_ReturnsNotFound()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+            var intentId = await CreatePictureIntentAsync(client);
+
+            var response = await client.PatchAsJsonAsync(
+                $"/albums/{Guid.NewGuid()}/image",
+                new ChangeAlbumImageRequest(intentId),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task PatchAlbumImage_EmptyIntent_ReturnsValidationProblem()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+
+            var response = await client.PatchAsJsonAsync(
+                $"/albums/{Guid.NewGuid()}/image",
+                new ChangeAlbumImageRequest(Guid.Empty),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
     }
 }

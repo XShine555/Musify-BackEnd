@@ -6,7 +6,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class SyncUserCommandHandlerTests : HandlerTestBase
     {
-        private SyncUserCommandHandler CreateHandler() => new(Database, NoOpLogger<SyncUserCommandHandler>());
+        SyncUserCommandHandler CreateHandler() => new(Database, NoOpLogger<SyncUserCommandHandler>());
 
         [Fact]
         public async Task Handle_UnknownUser_ProvisionsIt()

@@ -27,6 +27,8 @@ namespace Musify.Application.Tests.PlayBack
                 "v1:D5F50F210390C04B22175B2958374AB59A79D305095B418E628B9B506C0D5472"];
             yield return [new TakeOverPlayBackOperation(),
                 "v1:56B866C2A65E6FB439DE50F60A24B5254A58097B92345BC3F6ED4C3556F39350"];
+            yield return [new TransferPlayBackOperation(OtherId),
+                "v1:B68D09A98574C9059CB55182D9C282CA71B60C0D68FD2D1466D7738C7701EE4C"];
             yield return [new PreviousPlayBackOperation(),
                 "v1:B5E2F759B35B3489BD9B1B000F2A6FDDF2A28DD581CFBBBA9E5E1464F26E7F43"];
             yield return [new ClearPlayBackOperation(),

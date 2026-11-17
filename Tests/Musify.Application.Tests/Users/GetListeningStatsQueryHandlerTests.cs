@@ -6,7 +6,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class GetListeningStatsQueryHandlerTests : HandlerTestBase
     {
-        private GetListeningStatsQueryHandler CreateHandler() => new(Database);
+        GetListeningStatsQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_NoHistory_ReturnsZeroes()

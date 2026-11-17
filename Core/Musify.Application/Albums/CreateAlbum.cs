@@ -46,8 +46,7 @@ namespace Musify.Application.Albums
 
             var pictureIntent = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration, request.PictureIntentId, request.UserId, cancellationToken);
-            if (pictureIntent.IsError)
-                return pictureIntent.Errors;
+            if (pictureIntent.IsError) return pictureIntent.Errors;
 
             var intent = pictureIntent.Value;
             var title = request.Title.Trim();
@@ -72,8 +71,7 @@ namespace Musify.Application.Albums
 
             var finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, intent.ObjectName);
             var publishResult = await PublishCreateAlbumEventAsync(album.Id, intent, finalPictureKey, cancellationToken);
-            if (publishResult.IsError)
-                return publishResult.Errors;
+            if (publishResult.IsError) return publishResult.Errors;
 
             try
             {

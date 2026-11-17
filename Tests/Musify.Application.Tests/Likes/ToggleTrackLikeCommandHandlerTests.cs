@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.Likes
 {
     public sealed class ToggleTrackLikeCommandHandlerTests : HandlerTestBase
     {
-        private ToggleTrackLikeCommandHandler CreateHandler() =>
+        ToggleTrackLikeCommandHandler CreateHandler() =>
             new(Database, NoOpLogger<ToggleTrackLikeCommandHandler>());
 
         [Fact]

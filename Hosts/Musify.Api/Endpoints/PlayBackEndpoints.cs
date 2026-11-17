@@ -36,6 +36,12 @@ namespace Musify.Api.Endpoints
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status409Conflict);
 
+            group.MapGet("/Devices", GetDevices)
+                .WithName("GetPlayBackDevices")
+                .WithSummary("Get The Online Playback Devices Of The Current User.")
+                .WithDescription("Lists devices whose presence heartbeat is within the configured window, with the session's active device flagged.")
+                .Produces<IReadOnlyList<PlayBackDeviceResponse>>();
+
             app.MapHub<PlayBackHub>("/PlayBack/Hub")
                 .RequireAuthorization();
 
@@ -54,6 +60,18 @@ namespace Musify.Api.Endpoints
             return Results.Ok(PlayBackResponseMapper.ToResponse(snapshot));
         }
 
+        static async Task<IResult> GetDevices(
+            IMediator mediator,
+            CurrentUser currentUser,
+            CancellationToken cancellationToken)
+        {
+            var devices = await mediator.Send(
+                new GetPlayBackDevicesQuery(currentUser.RequiredId),
+                cancellationToken);
+
+            return Results.Ok(devices.Select(PlayBackResponseMapper.ToResponse).ToArray());
+        }
+
         static async Task<IResult> ExecuteCommand(
             IMediator mediator,
             CurrentUser currentUser,
@@ -62,8 +80,7 @@ namespace Musify.Api.Endpoints
         {
             var command = await PlayBackCommandReader.ReadAsync(request, cancellationToken);
 
-            if (command.IsError)
-                return command.ToHttpResult();
+            if (command.IsError) return command.ToHttpResult();
 
             var result = await mediator.Send(
                 new ExecutePlayBackCommand(currentUser.RequiredId, command.Value),

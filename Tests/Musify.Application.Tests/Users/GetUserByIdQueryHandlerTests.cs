@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class GetUserByIdQueryHandlerTests : HandlerTestBase
     {
-        private GetUserByIdQueryHandler CreateHandler() => new(Database);
+        GetUserByIdQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_ExistingUser_ReturnsIt()

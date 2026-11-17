@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class AddTrackToAlbumCommandHandlerTests : HandlerTestBase
     {
-        private AddTrackToAlbumCommandHandler CreateHandler() => new(Database, NoOpLogger<AddTrackToAlbumCommandHandler>());
+        AddTrackToAlbumCommandHandler CreateHandler() => new(Database, NoOpLogger<AddTrackToAlbumCommandHandler>());
 
         [Fact]
         public async Task Handle_FirstTrack_AddsItAtNumberOne()

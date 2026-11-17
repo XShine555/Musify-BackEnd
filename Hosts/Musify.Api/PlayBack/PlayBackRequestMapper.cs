@@ -51,6 +51,8 @@ namespace Musify.Api.PlayBack
                 ToApplication(((StartPlayBackOperationRequest)value).Start),
                 ((StartPlayBackOperationRequest)value).Shuffle),
             PlayBackCommandType.TakeOver => new TakeOverPlayBackOperation(),
+            PlayBackCommandType.Transfer => new TransferPlayBackOperation(
+                ((TransferPlayBackOperationRequest)value).TargetDeviceId),
             _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack payload.")
         };
 

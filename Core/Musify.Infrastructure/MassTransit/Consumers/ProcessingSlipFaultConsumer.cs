@@ -61,10 +61,7 @@ namespace Musify.Infrastructure.MassTransit.Consumers
             CancellationToken cancellationToken)
         {
             var track = await database.Tracks.SingleOrDefaultAsync(track => track.Id == trackId, cancellationToken);
-            if (track == null)
-            {
-                return;
-            }
+            if (track == null) return;
 
             if ((kind == ProcessingWorkflowKind.TrackPicture || kind == ProcessingWorkflowKind.TrackSource)
                 && track.Pictures.ProcessingStatus != ProcessingStatus.Completed)

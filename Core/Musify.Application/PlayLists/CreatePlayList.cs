@@ -47,8 +47,7 @@ namespace Musify.Application.PlayLists
             }
 
             var picturesResult = await ResolvePicturesAsync(request, cancellationToken);
-            if (picturesResult.IsError)
-                return picturesResult.Errors;
+            if (picturesResult.IsError) return picturesResult.Errors;
 
             var resolvedPictures = picturesResult.Value;
 
@@ -67,8 +66,7 @@ namespace Musify.Application.PlayLists
             {
                 var finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(request.UserId, resolvedPictures.Intent.ObjectName);
                 var publishResult = await PublishCreatePlayListEventAsync(playList.Id, resolvedPictures.Intent, finalPictureKey, cancellationToken);
-                if (publishResult.IsError)
-                    return publishResult.Errors;
+                if (publishResult.IsError) return publishResult.Errors;
             }
 
             try
@@ -88,14 +86,12 @@ namespace Musify.Application.PlayLists
         async ValueTask<ErrorOr<ResolvedPlayListPictures>> ResolvePicturesAsync(
             CreatePlayListCommand request, CancellationToken cancellationToken)
         {
-            if (!request.PictureIntentId.HasValue)
-                return new ResolvedPlayListPictures(null, null);
+            if (!request.PictureIntentId.HasValue) return new ResolvedPlayListPictures(null, null);
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration, request.PictureIntentId.Value, request.UserId, cancellationToken);
 
-            if (validation.IsError)
-                return validation.Errors;
+            if (validation.IsError) return validation.Errors;
 
             return new ResolvedPlayListPictures(new PlayListPictures
             {

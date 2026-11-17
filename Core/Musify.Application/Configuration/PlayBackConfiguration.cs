@@ -17,5 +17,8 @@ namespace Musify.Application.Configuration
 
         [Range(1, int.MaxValue) ]
         public int EstimatedAudioBytesPerSecond { get; set; } = 16_000;
+
+        [Range(5, 3600)]
+        public int DevicePresenceSeconds { get; set; } = 45;
     }
 }

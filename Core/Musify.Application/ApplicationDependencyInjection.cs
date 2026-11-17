@@ -4,30 +4,32 @@ using Musify.Application.Configuration;
 using Musify.Application.PlayBack.Services;
 using Musify.Application.Services;
 
-namespace Musify.Application;
-
-public static class ApplicationDependencyInjection
+namespace Musify.Application
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration configuration)
+    public static class ApplicationDependencyInjection
     {
-        services.AddMediator();
-        services.AddScoped<UploadIntentValidator>();
-        services.AddScoped<TrackStreamIssuer>();
-        services.AddScoped<PlayBackCommandExecutor>();
-        services.AddScoped<PlayBackSnapShotReader>();
-        services.AddScoped<PlayBackStateStore>();
-        services.AddScoped<PlayBackContextResolver>();
-        services.AddSingleton<PlayBackQueue>();
+        public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration configuration)
+        {
+            services.AddMediator();
+            services.AddScoped<UploadIntentValidator>();
+            services.AddScoped<TrackStreamIssuer>();
+            services.AddScoped<PlayBackCommandExecutor>();
+            services.AddScoped<PlayBackSnapShotReader>();
+            services.AddScoped<PlayBackStateStore>();
+            services.AddScoped<PlayBackContextResolver>();
+            services.AddScoped<PlayBackDeviceStore>();
+            services.AddSingleton<PlayBackQueue>();
 
-        services.AddValidatedOptions<ApplicationStorageConfiguration>(configuration, ApplicationStorageConfiguration.SectionName);
-        services.AddValidatedOptions<PlayListConfiguration>(configuration, PlayListConfiguration.SectionName);
-        services.AddValidatedOptions<AlbumConfiguration>(configuration, AlbumConfiguration.SectionName);
-        services.AddValidatedOptions<TrackConfiguration>(configuration, TrackConfiguration.SectionName);
-        services.AddValidatedOptions<MixConfiguration>(configuration, MixConfiguration.SectionName);
-        services.AddValidatedOptions<StreamGatewayConfiguration>(configuration, StreamGatewayConfiguration.SectionName);
-        services.AddValidatedOptions<UploadIntentConfiguration>(configuration, UploadIntentConfiguration.SectionName);
-        services.AddValidatedOptions<PlayBackConfiguration>(configuration, PlayBackConfiguration.SectionName);
+            services.AddValidatedOptions<ApplicationStorageConfiguration>(configuration, ApplicationStorageConfiguration.SectionName);
+            services.AddValidatedOptions<PlayListConfiguration>(configuration, PlayListConfiguration.SectionName);
+            services.AddValidatedOptions<AlbumConfiguration>(configuration, AlbumConfiguration.SectionName);
+            services.AddValidatedOptions<TrackConfiguration>(configuration, TrackConfiguration.SectionName);
+            services.AddValidatedOptions<MixConfiguration>(configuration, MixConfiguration.SectionName);
+            services.AddValidatedOptions<StreamGatewayConfiguration>(configuration, StreamGatewayConfiguration.SectionName);
+            services.AddValidatedOptions<UploadIntentConfiguration>(configuration, UploadIntentConfiguration.SectionName);
+            services.AddValidatedOptions<PlayBackConfiguration>(configuration, PlayBackConfiguration.SectionName);
 
-        return services;
+            return services;
+        }
     }
 }

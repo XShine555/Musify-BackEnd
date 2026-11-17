@@ -53,8 +53,7 @@ namespace Musify.Infrastructure.Jobs
                 uploadIntentConfiguration.TemporalRootPrefix,
                 cancellationToken))
             {
-                if (lastModified >= cutOff)
-                    continue;
+                if (lastModified >= cutOff) continue;
 
                 try
                 {
@@ -69,7 +68,9 @@ namespace Musify.Infrastructure.Jobs
             }
 
             if (deleted > 0 || errors > 0)
+            {
                 logger.LogInformation("TemporalUploadsCleanUpJob: deleted {Deleted} orphaned objects, {Errors} errors", deleted, errors);
+            }
         }
     }
 }

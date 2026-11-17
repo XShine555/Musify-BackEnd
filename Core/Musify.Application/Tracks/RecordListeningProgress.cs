@@ -17,14 +17,15 @@ namespace Musify.Application.Tracks
         public async ValueTask<ErrorOr<Success>> Handle(RecordListeningProgressCommand request, CancellationToken cancellationToken)
         {
             if (!double.IsFinite(request.PlayedSeconds) || request.PlayedSeconds < 0)
+            {
                 return Error.Validation(description: "playedSeconds must be a non-negative number.");
+            }
 
             var listen = await database.ListeningHistories
                 .Include(l => l.Track)
                 .SingleOrDefaultAsync(l => l.Id == request.ListenId && l.UserId == request.UserId, cancellationToken);
 
-            if (listen == null)
-                return Error.NotFound();
+            if (listen == null) return Error.NotFound();
 
             var now = DateTime.UtcNow;
             var durationCap = listen.Track.DurationSeconds + ListeningRules.DurationToleranceSeconds;

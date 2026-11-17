@@ -48,8 +48,7 @@ namespace Musify.Application.Users
             user.ProfilePictureUrl = request.ProfilePictureUrl;
 
             var written = await database.SaveChangesAsync(cancellationToken);
-            if (written > 0)
-                logger.LogInformation("Synced profile for user {UserId}", request.Id);
+            if (written > 0) logger.LogInformation("Synced profile for user {UserId}", request.Id);
 
             return new Success();
         }

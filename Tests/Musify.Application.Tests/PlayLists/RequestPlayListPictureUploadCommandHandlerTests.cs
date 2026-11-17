@@ -12,9 +12,9 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class RequestPlayListPictureUploadCommandHandlerTests : HandlerTestBase
     {
-        private readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IStorageService storageService = Substitute.For<IStorageService>();
 
-        private RequestPlayListPictureUploadCommandHandler CreateHandler(UploadIntentConfiguration? uploadIntentConfig = null)
+        RequestPlayListPictureUploadCommandHandler CreateHandler(UploadIntentConfiguration? uploadIntentConfig = null)
         {
             storageService
                 .GetUploadUrlAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())

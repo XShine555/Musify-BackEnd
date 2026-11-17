@@ -10,9 +10,9 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class DeletePlayListCommandHandlerTests : HandlerTestBase
     {
-        private readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly IEventBus eventBus = Substitute.For<IEventBus>();
 
-        private DeletePlayListCommandHandler CreateHandler() => new(Database, eventBus, NoOpLogger<DeletePlayListCommandHandler>());
+        DeletePlayListCommandHandler CreateHandler() => new(Database, eventBus, NoOpLogger<DeletePlayListCommandHandler>());
 
         [Fact]
         public async Task Handle_Owner_MarksPlayListAsRemoving()

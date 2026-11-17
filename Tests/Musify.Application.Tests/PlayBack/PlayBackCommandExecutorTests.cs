@@ -31,13 +31,15 @@ namespace Musify.Application.Tests.PlayBack
         readonly Guid deviceId = Guid.NewGuid();
         PlayBackStateStore StateStore => new(Database);
         PlayBackSnapShotReader SnapshotReader => new(Database, StateStore);
+        PlayBackDeviceStore DeviceStore => new(Database, TestConfigurations.PlayBack());
 
         PlayBackCommandExecutor CommandExecutor => new(
             Database,
             new PlayBackContextResolver(Database, TestConfigurations.PlayBack()),
             queue,
             eventBus,
-            StateStore);
+            StateStore,
+            DeviceStore);
         CancellationToken Token => TestContext.Current.CancellationToken;
 
         async Task<ErrorOr<PlayBackSnapShot>> ExecuteAndReadAsync(
@@ -256,13 +258,15 @@ namespace Musify.Application.Tests.PlayBack
             Assert.Equal(existing, Assert.Single(state.Items));
         }
 
-        async Task<(Track First, Track Second)> SeedTracksAsync()
+        sealed record SeededTracks(Track First, Track Second);
+
+        async Task<SeededTracks> SeedTracksAsync()
         {
             var owner = TestEntities.User();
             var first = TestEntities.Track(owner, "First");
             var second = TestEntities.Track(owner, "Second");
             await SeedAsync(owner, first, second);
-            return (first, second);
+            return new SeededTracks(first, second);
         }
 
         [Fact]

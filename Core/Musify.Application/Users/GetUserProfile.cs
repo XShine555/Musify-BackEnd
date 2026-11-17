@@ -27,8 +27,7 @@ namespace Musify.Application.Users
                 })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (user == null)
-                return Error.NotFound();
+            if (user == null) return Error.NotFound();
 
             var followersCount = await database.UserFollows
                 .AsNoTracking()
@@ -38,10 +37,12 @@ namespace Musify.Application.Users
                 .AsNoTracking()
                 .CountAsync(f => f.FollowerId == request.UserId, cancellationToken);
 
-            var isFollowing = request.ViewerId is { } viewerId && viewerId != request.UserId &&
-                await database.UserFollows
+            var viewerId = request.ViewerId;
+            var isFollowing = viewerId != null
+                && viewerId != request.UserId
+                && await database.UserFollows
                     .AsNoTracking()
-                    .AnyAsync(f => f.FollowerId == viewerId && f.FollowedId == request.UserId, cancellationToken);
+                    .AnyAsync(f => f.FollowerId == viewerId.Value && f.FollowedId == request.UserId, cancellationToken);
 
             var canViewFollowers = await FollowVisibility.CanViewFollowersAsync(
                 database, request.ViewerId, request.UserId, cancellationToken);

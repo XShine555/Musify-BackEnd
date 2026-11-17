@@ -7,8 +7,6 @@ namespace Musify.Application.Genres
 {
     public record GetGenresQuery : IQuery<IReadOnlyList<GenreResponse>>;
 
-    public record GenreResponse(Genre Genre, int TrackCount);
-
     public class GetGenresQueryHandler(IDatabase database)
         : IQueryHandler<GetGenresQuery, IReadOnlyList<GenreResponse>>
     {

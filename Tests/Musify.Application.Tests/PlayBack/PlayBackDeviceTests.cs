@@ -1,0 +1,221 @@
+using ErrorOr;
+using Microsoft.EntityFrameworkCore;
+using Musify.Application.Contracts;
+using Musify.Application.Events;
+using Musify.Application.PlayBack;
+using Musify.Application.PlayBack.Responses;
+using Musify.Application.PlayBack.Services;
+using Musify.Application.Tests.TestSupport;
+using Musify.Domain.Entities.PlayBack;
+using Musify.Domain.ValueObjects.PlayBack;
+using NSubstitute;
+using Xunit;
+
+namespace Musify.Application.Tests.PlayBack
+{
+    public sealed class PlayBackDeviceTests : HandlerTestBase
+    {
+        const long UserId = 1;
+
+        readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly Guid deviceId = Guid.NewGuid();
+
+        PlayBackDeviceStore DeviceStore => new(Database, TestConfigurations.PlayBack());
+        CancellationToken Token => TestContext.Current.CancellationToken;
+
+        RegisterPlayBackDeviceCommandHandler RegisterHandler => new(Database, DeviceStore, eventBus);
+
+        async Task<ErrorOr<Success>> RegisterAsync(
+            string name = "Chrome - Windows",
+            PlayBackDeviceType type = PlayBackDeviceType.Web,
+            Guid? id = null,
+            long userId = UserId)
+        {
+            return await RegisterHandler.Handle(
+                new RegisterPlayBackDeviceCommand(userId, id ?? deviceId, name, type),
+                Token);
+        }
+
+        async Task AgeDeviceAsync(int seconds)
+        {
+            var device = await Database.PlayBackDevices.SingleAsync(Token);
+            device.LastSeenAt = DateTime.UtcNow.AddSeconds(-seconds);
+            await Database.SaveChangesAsync(Token);
+        }
+
+        async Task<IReadOnlyList<PlayBackDeviceInfo>> ListAsync(long userId = UserId)
+        {
+            var handler = new GetPlayBackDevicesQueryHandler(Database, DeviceStore);
+
+            return await handler.Handle(new GetPlayBackDevicesQuery(userId), Token);
+        }
+
+        [Fact]
+        public async Task Register_CreatesTheDeviceWithATrimmedNameAndPublishesAChange()
+        {
+            var result = await RegisterAsync(name: "  Chrome - Windows  ");
+
+            Assert.False(result.IsError);
+            var device = await Database.PlayBackDevices.SingleAsync(Token);
+            Assert.Equal("Chrome - Windows", device.Name);
+            Assert.Equal(PlayBackDeviceType.Web, device.Type);
+            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+        }
+
+        [Fact]
+        public async Task Register_AgainWithTheSameValues_RefreshesPresenceWithoutPublishing()
+        {
+            await RegisterAsync();
+            eventBus.ClearReceivedCalls();
+            await AgeDeviceAsync(seconds: 10);
+
+            var result = await RegisterAsync();
+
+            Assert.False(result.IsError);
+            var device = await Database.PlayBackDevices.SingleAsync(Token);
+            Assert.True(device.LastSeenAt > DateTime.UtcNow.AddSeconds(-5));
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
+        }
+
+        [Fact]
+        public async Task Register_WithAChangedNameOrType_PublishesAChange()
+        {
+            await RegisterAsync();
+            eventBus.ClearReceivedCalls();
+
+            await RegisterAsync(name: "Firefox - Linux", type: PlayBackDeviceType.Desktop);
+
+            var device = await Database.PlayBackDevices.SingleAsync(Token);
+            Assert.Equal("Firefox - Linux", device.Name);
+            Assert.Equal(PlayBackDeviceType.Desktop, device.Type);
+            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+        }
+
+        [Fact]
+        public async Task Register_AnOfflineDevice_PublishesThatItIsBackOnline()
+        {
+            await RegisterAsync();
+            await AgeDeviceAsync(seconds: 600);
+            eventBus.ClearReceivedCalls();
+
+            await RegisterAsync();
+
+            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+        }
+
+        [Theory]
+        [InlineData("", PlayBackDeviceType.Web)]
+        [InlineData("   ", PlayBackDeviceType.Web)]
+        [InlineData("Valid", PlayBackDeviceType.None)]
+        [InlineData("Valid", (PlayBackDeviceType)99)]
+        public async Task Register_RejectsInvalidNamesAndTypes(string name, PlayBackDeviceType type)
+        {
+            var result = await RegisterAsync(name: name, type: type);
+
+            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.Empty(Database.PlayBackDevices);
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
+        }
+
+        [Fact]
+        public async Task Register_RejectsAnEmptyDeviceIdAndAnOverlongName()
+        {
+            var empty = await RegisterAsync(id: Guid.Empty);
+            var overlong = await RegisterAsync(name: new string('a', PlayBackDevice.NameMaxLength + 1));
+
+            Assert.Equal(ErrorType.Validation, empty.FirstError.Type);
+            Assert.Equal(ErrorType.Validation, overlong.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Refresh_UpdatesLastSeenWithoutPublishingForAnOnlineDevice()
+        {
+            await RegisterAsync();
+            await AgeDeviceAsync(seconds: 20);
+            eventBus.ClearReceivedCalls();
+            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, eventBus);
+
+            var result = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, deviceId), Token);
+
+            Assert.False(result.IsError);
+            var device = await Database.PlayBackDevices.SingleAsync(Token);
+            Assert.True(device.LastSeenAt > DateTime.UtcNow.AddSeconds(-5));
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
+        }
+
+        [Fact]
+        public async Task Refresh_AnOfflineDevice_PublishesAndAnUnknownDeviceIsNotFound()
+        {
+            await RegisterAsync();
+            await AgeDeviceAsync(seconds: 600);
+            eventBus.ClearReceivedCalls();
+            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, eventBus);
+
+            var revived = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, deviceId), Token);
+            var unknown = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, Guid.NewGuid()), Token);
+
+            Assert.False(revived.IsError);
+            Assert.Equal(ErrorType.NotFound, unknown.FirstError.Type);
+            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+        }
+
+        [Fact]
+        public async Task Unregister_RemovesTheDeviceAndPublishesOnlyWhenItExisted()
+        {
+            await RegisterAsync();
+            eventBus.ClearReceivedCalls();
+            var handler = new UnregisterPlayBackDeviceCommandHandler(Database, eventBus);
+
+            var removed = await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, deviceId), Token);
+            var repeated = await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, deviceId), Token);
+
+            Assert.False(removed.IsError);
+            Assert.False(repeated.IsError);
+            Assert.Empty(Database.PlayBackDevices);
+            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+        }
+
+        [Fact]
+        public async Task Unregister_CannotRemoveAnotherUsersDevice()
+        {
+            await RegisterAsync(userId: 2);
+            var handler = new UnregisterPlayBackDeviceCommandHandler(Database, eventBus);
+
+            await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, deviceId), Token);
+
+            Assert.Single(Database.PlayBackDevices);
+        }
+
+        [Fact]
+        public async Task List_ReturnsOnlyOnlineDevicesOfTheUserWithTheActiveFlagAndStableOrder()
+        {
+            var secondId = Guid.NewGuid();
+            var staleId = Guid.NewGuid();
+            await RegisterAsync(name: "First", id: deviceId);
+            await Task.Delay(5, Token);
+            await RegisterAsync(name: "Second", id: secondId, type: PlayBackDeviceType.Mobile);
+            await RegisterAsync(name: "Stale", id: staleId);
+            await RegisterAsync(name: "Other user", userId: 2);
+            var stale = await Database.PlayBackDevices.SingleAsync(device => device.DeviceId == staleId, Token);
+            stale.LastSeenAt = DateTime.UtcNow.AddSeconds(-600);
+            await SeedAsync(new PlayBackSession { UserId = UserId, ActiveDeviceId = secondId, UpdatedAt = DateTime.UtcNow });
+
+            var devices = await ListAsync();
+
+            Assert.Equal(["First", "Second"], devices.Select(device => device.Name));
+            Assert.False(devices[0].IsActive);
+            Assert.True(devices[1].IsActive);
+            Assert.Equal(PlayBackDeviceType.Mobile, devices[1].Type);
+        }
+
+        [Fact]
+        public async Task List_WithoutASession_HasNoActiveDevice()
+        {
+            await RegisterAsync();
+
+            var devices = await ListAsync();
+
+            Assert.False(Assert.Single(devices).IsActive);
+        }
+    }
+}

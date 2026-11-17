@@ -93,7 +93,7 @@ namespace Musify.Infrastructure.Tests.Persistence
             Assert.True(await verifier.Tracks.AnyAsync(t => t.Id == track.Id, TestContext.Current.CancellationToken));
         }
 
-        private static Track BuildTrack(User owner, string title)
+        static Track BuildTrack(User owner, string title)
         {
             return new Track
             {

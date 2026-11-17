@@ -10,24 +10,28 @@ using Musify.Api.OpenApi;
 using Musify.Api.Scalar;
 using Musify.Api.PlayBack;
 
-namespace Musify.Api.Extensions;
-
-public static class ServiceCollectionExtensions
+namespace Musify.Api.Extensions
 {
-    public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
+    public static class ServiceCollectionExtensions
     {
-        services.AddApplication(configuration);
-        services.AddSignalR();
-        services.AddDatabase(configuration);
-        services.AddStorageService(configuration);
-        services.AddStreamTicketService(configuration);
-        services.AddMassTransitClient(configuration, registration =>
-            registration.AddConsumer<PlayBackChangedConsumer>());
-        services.AddAuthenticationConfiguration(configuration);
-        services.AddOpenApiConfiguration();
-        services.AddScalarConfiguration();
-        services.AddValidatorsFromAssemblyContaining<CreatePlayListRequest>();
+        public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
+        {
+            services.AddApplication(configuration);
+            services.AddSignalR();
+            services.AddDatabase(configuration);
+            services.AddStorageService(configuration);
+            services.AddStreamTicketService(configuration);
+            services.AddMassTransitClient(configuration, registration =>
+            {
+                registration.AddConsumer<PlayBackChangedConsumer>();
+                registration.AddConsumer<PlayBackDevicesChangedConsumer>();
+            } );
+            services.AddAuthenticationConfiguration(configuration);
+            services.AddOpenApiConfiguration();
+            services.AddScalarConfiguration();
+            services.AddValidatorsFromAssemblyContaining<CreatePlayListRequest>();
 
-        return services;
+            return services;
+        }
     }
 }

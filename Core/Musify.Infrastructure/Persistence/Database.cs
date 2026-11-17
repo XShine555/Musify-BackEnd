@@ -21,7 +21,7 @@ namespace Musify.Infrastructure.Persistence
     public class Database(DatabaseConfiguration configuration)
         : DbContext, AppIDatabase
     {
-        private static readonly AuditableEntityInterceptor AuditInterceptor = new();
+        static readonly AuditableEntityInterceptor AuditInterceptor = new();
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -79,12 +79,12 @@ namespace Musify.Infrastructure.Persistence
             modelBuilder.Entity<PlayList>()
                 .OwnsOne(playList => playList.Pictures, pictures =>
                 {
-                    pictures.Property(p => p.OriginalName).HasColumnName("OriginalPictureName").HasMaxLength(64).IsRequired(false);
-                    pictures.Property(p => p.SmallName).HasColumnName("SmallPictureName").HasMaxLength(64).IsRequired(false);
-                    pictures.Property(p => p.MediumName).HasColumnName("MediumPictureName").HasMaxLength(64).IsRequired(false);
-                    pictures.Property(p => p.LargeName).HasColumnName("LargePictureName").HasMaxLength(64).IsRequired(false);
+                    pictures.Property(p => p.OriginalName).HasColumnName("OriginalPictureName").HasMaxLength(64).IsRequired(required: false);
+                    pictures.Property(p => p.SmallName).HasColumnName("SmallPictureName").HasMaxLength(64).IsRequired(required: false);
+                    pictures.Property(p => p.MediumName).HasColumnName("MediumPictureName").HasMaxLength(64).IsRequired(required: false);
+                    pictures.Property(p => p.LargeName).HasColumnName("LargePictureName").HasMaxLength(64).IsRequired(required: false);
                 });
-            modelBuilder.Entity<PlayList>().Navigation(playList => playList.Pictures).IsRequired(false);
+            modelBuilder.Entity<PlayList>().Navigation(playList => playList.Pictures).IsRequired(required: false);
 
             modelBuilder.Entity<Album>()
                 .OwnsOne(album => album.Pictures, pictures =>
@@ -94,7 +94,7 @@ namespace Musify.Infrastructure.Persistence
                     pictures.Property(p => p.MediumName).HasColumnName("MediumPictureName").HasMaxLength(64);
                     pictures.Property(p => p.LargeName).HasColumnName("LargePictureName").HasMaxLength(64);
                 });
-            modelBuilder.Entity<Album>().Navigation(album => album.Pictures).IsRequired(false);
+            modelBuilder.Entity<Album>().Navigation(album => album.Pictures).IsRequired(required: false);
 
             modelBuilder.Entity<Album>()
                 .HasOne(album => album.Owner)
@@ -212,6 +212,14 @@ namespace Musify.Infrastructure.Persistence
                 .WithMany()
                 .HasForeignKey(entry => entry.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlayBackDevice>()
+                .HasKey(device => new { device.UserId, device.DeviceId });
+            modelBuilder.Entity<PlayBackDevice>()
+                .Property(device => device.Type)
+                .HasConversion<int>();
+            modelBuilder.Entity<PlayBackDevice>()
+                .HasIndex(device => device.LastSeenAt);
         }
 
         public DbSet<PlayBackSession> PlayBackSessions => Set<PlayBackSession>();
@@ -221,6 +229,8 @@ namespace Musify.Infrastructure.Persistence
         public DbSet<PlayBackContextSelectionTrack> PlayBackContextSelectionTracks => Set<PlayBackContextSelectionTrack>();
 
         public DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts => Set<PlayBackCommandReceipt>();
+
+        public DbSet<PlayBackDevice> PlayBackDevices => Set<PlayBackDevice>();
 
         public DbSet<User> Users => Set<User>();
 
@@ -258,10 +268,14 @@ namespace Musify.Infrastructure.Persistence
             return new DatabaseTransaction(transaction);
         }
 
-        public bool IsUniqueConstraintViolation(DbUpdateException exception) =>
-            exception.InnerException is PostgresException postgresException && postgresException.SqlState == PostgresErrorCodes.UniqueViolation;
+        public bool IsUniqueConstraintViolation(DbUpdateException exception)
+        {
+            var postgresException = exception.InnerException as PostgresException;
+            return postgresException != null
+                && postgresException.SqlState == PostgresErrorCodes.UniqueViolation;
+        }
 
-        private sealed class DatabaseTransaction(IDbContextTransaction inner) : IDatabaseTransaction
+        sealed class DatabaseTransaction(IDbContextTransaction inner) : IDatabaseTransaction
         {
             public Task CommitAsync(CancellationToken cancellationToken) =>
                 inner.CommitAsync(cancellationToken);

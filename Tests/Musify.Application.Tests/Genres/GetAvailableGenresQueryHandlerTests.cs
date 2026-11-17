@@ -6,7 +6,7 @@ namespace Musify.Application.Tests.Genres
 {
     public sealed class GetAvailableGenresQueryHandlerTests
     {
-        private static async Task<IReadOnlyList<AvailableGenreResponse>> RunAsync() =>
+        static async Task<IReadOnlyList<AvailableGenreResponse>> RunAsync() =>
             await new GetAvailableGenresQueryHandler().Handle(new GetAvailableGenresQuery(), TestContext.Current.CancellationToken);
 
         [Fact]

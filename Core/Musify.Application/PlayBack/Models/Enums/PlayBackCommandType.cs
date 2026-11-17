@@ -17,6 +17,7 @@ namespace Musify.Application.PlayBack.Models.Enums
         Checkpoint,
         Seek,
         SetPlaying,
-        MoveToEnd
+        MoveToEnd,
+        Transfer
     }
 }

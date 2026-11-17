@@ -8,7 +8,7 @@ namespace Musify.Application.Tests.Likes
 {
     public sealed class GetLikedTracksQueryHandlerTests : HandlerTestBase
     {
-        private GetLikedTracksQueryHandler CreateHandler() => new(Database);
+        GetLikedTracksQueryHandler CreateHandler() => new(Database);
 
         [Fact]
         public async Task Handle_MultipleLikes_ReturnsMostRecentFirst()

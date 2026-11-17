@@ -2,6 +2,23 @@
 
 These rules apply to handwritten backend production code and tests. They are general conventions, not exceptions limited to PlayBack. Generated sources retain their generator's layout and syntax.
 
+## C# identifier naming
+
+Follow [Microsoft's C# identifier naming conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/identifier-names), subject to the explicit project rules in `AGENTS.md`.
+
+- Use `PascalCase` for types, namespaces, public and protected members, methods,
+  properties, events, enum members, and constants. Flag enums use plural names;
+  other enums use singular names.
+- Use `camelCase` for parameters, local variables, and class or struct
+  primary-constructor parameters. Positional record parameters use `PascalCase`
+  because they define public properties.
+- Prefix private or internal non-constant fields with `_`, for example `_trackRepository`.
+- Do not prefix properties, parameters, or local variables with underscores.
+  Do not use two consecutive underscores in handwritten identifiers.
+- Keep the existing project rule that redundant `private` modifiers are omitted. Generated files retain their generator's naming conventions.
+
+Apply this convention to new and touched handwritten C# declarations. Avoid repository-wide renames when unrelated code is not part of the task.
+
 ## Model closed sets with enums
 
 Use an enum when a value selects from a finite, application-defined set: operation types, states, modes, sources, placements, and similar discriminators. A property named Type or Mode must not be a string when the application controls all its valid values.
@@ -95,4 +112,5 @@ Validate incoming data at the boundary. Missing or null required constructor par
 - Check that enum validation, wire serialization and persisted values remain compatible.
 - For each nullable or optional field, identify what its absence means. If it only means "another operation does not use this", split the model instead.
 - Check required inputs, partial-change semantics and defaults for hidden sentinels or fabricated values.
+- Check C# identifiers for the correct member casing and private field prefixes.
 - Apply the rules to the touched feature and its tests; do not treat existing violations as a precedent for new code.

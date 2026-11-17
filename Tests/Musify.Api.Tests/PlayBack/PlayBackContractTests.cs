@@ -23,6 +23,7 @@ namespace Musify.Api.Tests.PlayBack
         public static IEnumerable<object[]> Operations()
         {
             yield return [new TakeOverPlayBackOperationRequest()];
+            yield return [new TransferPlayBackOperationRequest(OtherId)];
             yield return [new NextPlayBackOperationRequest(EntryId)];
             yield return [new EndedPlayBackOperationRequest(EntryId)];
             yield return [new PreviousPlayBackOperationRequest()];
@@ -111,6 +112,7 @@ namespace Musify.Api.Tests.PlayBack
             Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("updatedAt").ValueKind);
             Assert.Equal("Track", document.RootElement.GetProperty("repeat").GetString());
             Assert.Equal("Selection", document.RootElement.GetProperty("context").GetProperty("type").GetString());
+
             var restored = JsonSerializer.Deserialize<PlayBackStateResponse>(json, JsonSerializerOptions.Web);
             Assert.NotNull(restored);
             Assert.Equal(42, restored.PositionSeconds);

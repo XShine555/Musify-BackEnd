@@ -10,12 +10,12 @@ namespace Musify.StreamingGateway.Tests.Authentication
 {
     public sealed class TicketValidatorTests : IDisposable
     {
-        private const string Issuer = "musify-webapi";
-        private const string Audience = "media-gateway";
+        const string Issuer = "musify-webapi";
+        const string Audience = "media-gateway";
 
-        private readonly string publicKeyPath = Path.GetTempFileName();
-        private readonly RSA rsa = RSA.Create(2048);
-        private readonly JsonWebTokenHandler tokenHandler = new();
+        readonly string publicKeyPath = Path.GetTempFileName();
+        readonly RSA rsa = RSA.Create(2048);
+        readonly JsonWebTokenHandler tokenHandler = new();
 
         public TicketValidatorTests() => File.WriteAllText(publicKeyPath, rsa.ExportSubjectPublicKeyInfoPem());
 
@@ -25,19 +25,18 @@ namespace Musify.StreamingGateway.Tests.Authentication
             File.Delete(publicKeyPath);
         }
 
-        private TicketValidator CreateValidator() => new(Options.Create(new StreamTicketValidationOptions
+        TicketValidator CreateValidator() => new(Options.Create(new StreamTicketValidationOptions
         {
             PublicKeyPath = publicKeyPath,
             Audience = Audience,
             Issuer = Issuer
         }));
 
-        private string IssueToken(string prefix = "Tracks/ProcessedAudios/abc/", string issuer = Issuer, string audience = Audience,
+        string IssueToken(string prefix = "Tracks/ProcessedAudios/abc/", string issuer = Issuer, string audience = Audience,
             DateTime? expires = null, DateTime? notBefore = null, long? maxBytes = null)
         {
             var claims = new Dictionary<string, object> { ["prefix"] = prefix };
-            if (maxBytes != null)
-                claims["maxBytes"] = maxBytes.Value.ToString();
+            if (maxBytes != null) claims["maxBytes"] = maxBytes.Value.ToString();
 
             var descriptor = new SecurityTokenDescriptor
             {

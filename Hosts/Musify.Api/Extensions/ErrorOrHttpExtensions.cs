@@ -40,7 +40,9 @@ namespace Musify.Api.Extensions
         static IResult Problem(List<Error> errors)
         {
             if (errors.All(error => error.Type == ErrorType.Validation))
+            {
                 return Results.ValidationProblem(ToValidationDictionary(errors));
+            }
 
             var error = errors[0];
             return error.Type switch

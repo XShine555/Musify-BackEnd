@@ -46,17 +46,22 @@ namespace Musify.Domain.Entities.PlayBack
 
         public void EnsureValidState()
         {
-            if (Version < 0)
-                throw new InvalidOperationException("Playback session version cannot be negative.");
+            if (Version < 0) throw new InvalidOperationException("Playback session version cannot be negative.");
 
             if (PositionRevision < 0)
+            {
                 throw new InvalidOperationException("Playback position revision cannot be negative.");
+            }
 
             if (!double.IsFinite(PositionSeconds) || PositionSeconds < 0)
+            {
                 throw new InvalidOperationException("Playback position must be finite and nonnegative.");
+            }
 
             if (CurrentEntryId == null && IsPlaying)
+            {
                 throw new InvalidOperationException("Playback cannot be active without a current queue entry.");
+            }
         }
     }
 }

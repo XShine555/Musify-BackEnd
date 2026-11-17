@@ -18,7 +18,7 @@ namespace Musify.Application.Mixes
         ILogger<GenerateMixesForUserCommandHandler> logger)
         : ICommandHandler<GenerateMixesForUserCommand, ErrorOr<Success>>
     {
-        private sealed record MixDraft(string Title, string? Subtitle, IReadOnlyList<Guid> TrackIds);
+        sealed record MixDraft(string Title, string? Subtitle, IReadOnlyList<Guid> TrackIds);
 
         public async ValueTask<ErrorOr<Success>> Handle(GenerateMixesForUserCommand request, CancellationToken cancellationToken)
         {
@@ -88,27 +88,25 @@ namespace Musify.Application.Mixes
             return new Success();
         }
 
-        private List<Guid> Take(IEnumerable<Guid> trackIds) =>
+        List<Guid> Take(IEnumerable<Guid> trackIds) =>
             [.. trackIds.Take(mixConfiguration.ItemsPerMix) ];
 
-        private static List<Guid> Shuffle(IEnumerable<Guid> trackIds) =>
+        static List<Guid> Shuffle(IEnumerable<Guid> trackIds) =>
             [.. trackIds.OrderBy(_ => Guid.NewGuid()) ];
 
-        private static List<Guid> Interleave(IReadOnlyList<Guid> first, IReadOnlyList<Guid> second)
+        static List<Guid> Interleave(IReadOnlyList<Guid> first, IReadOnlyList<Guid> second)
         {
             var merged = new List<Guid>(first.Count + second.Count);
             for (var index = 0; index < Math.Max(first.Count, second.Count); index++)
             {
-                if (index < first.Count)
-                    merged.Add(first[index]);
-                if (index < second.Count)
-                    merged.Add(second[index]);
+                if (index < first.Count) merged.Add(first[index]);
+                if (index < second.Count) merged.Add(second[index]);
             }
 
             return merged;
         }
 
-        private async Task ReplaceMixesAsync(long userId, IReadOnlyList<MixDraft> drafts, CancellationToken cancellationToken)
+        async Task ReplaceMixesAsync(long userId, IReadOnlyList<MixDraft> drafts, CancellationToken cancellationToken)
         {
             var previousMixes = await database.Mixes
                 .Where(mix => mix.UserId == userId)

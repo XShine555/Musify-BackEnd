@@ -16,7 +16,7 @@ namespace Musify.Api.Tests.Endpoints
     [Collection(ApiCollection.Name) ]
     public sealed class ListeningProgressEndpointsTests(ApiTestFixture fixture)
     {
-        private async Task<long> CreateUserAsync()
+        async Task<long> CreateUserAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
             var response = await fixture.CreateAnonymousClient().PostAsJsonAsync(
@@ -25,7 +25,7 @@ namespace Musify.Api.Tests.Endpoints
             return userId;
         }
 
-        private async Task<Guid> SeedListenAsync(long userId, double durationSeconds)
+        async Task<Guid> SeedListenAsync(long userId, double durationSeconds)
         {
             using var scope = fixture.Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();
@@ -50,7 +50,7 @@ namespace Musify.Api.Tests.Endpoints
             return listen.Id;
         }
 
-        private async Task<ListeningHistory> LoadListenAsync(Guid listenId)
+        async Task<ListeningHistory> LoadListenAsync(Guid listenId)
         {
             using var scope = fixture.Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();

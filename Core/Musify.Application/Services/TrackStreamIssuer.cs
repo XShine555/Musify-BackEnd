@@ -3,58 +3,60 @@ using Musify.Application.Contracts;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Listening;
 
-namespace Musify.Application.Services;
-
-public sealed class TrackStreamIssuer(
-    IDatabase database,
-    IStreamTicketService ticketService,
-    TrackConfiguration trackConfiguration,
-    StreamGatewayConfiguration streamGatewayConfiguration,
-    PlayBackConfiguration playbackConfiguration)
+namespace Musify.Application.Services
 {
-    public async Task<TrackStreamResponse> IssueAsync(
-        Guid trackId,
-        string audioFolderName,
-        long? userId,
-        CancellationToken cancellationToken)
+    public sealed class TrackStreamIssuer(
+        IDatabase database,
+        IStreamTicketService ticketService,
+        TrackConfiguration trackConfiguration,
+        StreamGatewayConfiguration streamGatewayConfiguration,
+        PlayBackConfiguration playbackConfiguration)
     {
-        var folderPath = trackConfiguration.Routes.BuildProcessedAudioPath(audioFolderName);
-        var keyPrefix = $"{folderPath}/";
-
-        var maxBytes = AnonymousFragmentBytes(userId);
-        var ticket = ticketService.IssueTicket(userId, keyPrefix, maxBytes);
-
-        var manifestUrl = string.Join('/',
-            streamGatewayConfiguration.PublicBaseUrl.TrimEnd('/'),
-            "media",
-            folderPath,
-            streamGatewayConfiguration.AudioFileName);
-
-        Guid? listenId = null;
-        if (userId != null)
+        public async Task<TrackStreamResponse> IssueAsync(
+            Guid trackId,
+            string audioFolderName,
+            long? userId,
+            CancellationToken cancellationToken)
         {
-            var newListeningHistory = new ListeningHistory
+            var folderPath = trackConfiguration.Routes.BuildProcessedAudioPath(audioFolderName);
+            var keyPrefix = $"{folderPath}/";
+
+            var maxBytes = AnonymousFragmentBytes(userId);
+            var ticket = ticketService.IssueTicket(userId, keyPrefix, maxBytes);
+
+            var manifestUrl = string.Join('/',
+                streamGatewayConfiguration.PublicBaseUrl.TrimEnd('/'),
+                "media",
+                folderPath,
+                streamGatewayConfiguration.AudioFileName);
+
+            Guid? listenId = null;
+            if (userId != null)
             {
-                UserId = userId.Value,
-                TrackId = trackId,
-            };
-            await database.ListeningHistories.AddAsync(newListeningHistory, cancellationToken);
-            await database.SaveChangesAsync(cancellationToken);
-            listenId = newListeningHistory.Id;
+                var newListeningHistory = new ListeningHistory
+                {
+                    UserId = userId.Value,
+                    TrackId = trackId,
+                };
+                await database.ListeningHistories.AddAsync(newListeningHistory, cancellationToken);
+                await database.SaveChangesAsync(cancellationToken);
+                listenId = newListeningHistory.Id;
+            }
+
+            int? previewDurationSeconds =null;
+            if (userId ==null && playbackConfiguration.AnonymousFragmentSeconds > 0)
+            {
+                previewDurationSeconds = playbackConfiguration.AnonymousFragmentSeconds;
+            }
+
+            return new TrackStreamResponse(manifestUrl, ticket.Token, ticket.ExpiresInSeconds, listenId, previewDurationSeconds);
         }
 
-        int? previewDurationSeconds =null;
-        if (userId ==null && playbackConfiguration.AnonymousFragmentSeconds > 0)
-            previewDurationSeconds = playbackConfiguration.AnonymousFragmentSeconds;
+        long? AnonymousFragmentBytes(long? userId)
+        {
+            if (userId !=null || playbackConfiguration.AnonymousFragmentSeconds <= 0) return null;
 
-        return new TrackStreamResponse(manifestUrl, ticket.Token, ticket.ExpiresInSeconds, listenId, previewDurationSeconds);
-    }
-
-    long? AnonymousFragmentBytes(long? userId)
-    {
-        if (userId !=null || playbackConfiguration.AnonymousFragmentSeconds <= 0)
-            return null;
-
-        return (long)playbackConfiguration.AnonymousFragmentSeconds * playbackConfiguration.EstimatedAudioBytesPerSecond;
+            return (long)playbackConfiguration.AnonymousFragmentSeconds * playbackConfiguration.EstimatedAudioBytesPerSecond;
+        }
     }
 }

@@ -23,8 +23,7 @@ namespace Musify.Application.PlayBack
                 command.Command,
                 cancellationToken);
 
-            if (result.IsError)
-                return result.Errors;
+            if (result.IsError) return result.Errors;
 
             return await snapshotReader.GetAsync(command.UserId, cancellationToken);
         }

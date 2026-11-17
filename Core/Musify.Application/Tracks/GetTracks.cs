@@ -29,8 +29,11 @@ namespace Musify.Application.Tracks
                 tracksQuery = tracksQuery.Where(t => t.Track.NormalizedTitle.Contains(normalizedName));
             }
 
-            if (request.Genre is { } genre)
+            if (request.Genre != null)
+            {
+                var genre = request.Genre.Value;
                 tracksQuery = tracksQuery.Where(t => t.Track.Tags.Any(tag => tag.Tag == genre));
+            }
 
             var totalCount = await tracksQuery.CountAsync(cancellationToken);
 

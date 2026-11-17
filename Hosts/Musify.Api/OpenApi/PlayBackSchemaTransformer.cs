@@ -24,6 +24,13 @@ namespace Musify.Api.OpenApi
                     .ToList();
             }
 
+            if (context.JsonTypeInfo.Type == typeof(PlayBackDeviceType) && schema.Enum != null)
+            {
+                schema.Enum = schema.Enum
+                    .Where(value => value?.ToString() != nameof(PlayBackDeviceType.None))
+                    .ToList();
+            }
+
             if (baseType == typeof(PlayBackOperationRequest) || baseType == typeof(PlayBackContextDto)
                 || baseType == typeof(PlayBackStartRequest) || baseType == typeof(PlayBackSettingRequest))
             {

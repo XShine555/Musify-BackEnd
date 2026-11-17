@@ -1,20 +1,21 @@
 using ErrorOr;
 using Musify.Application.Albums;
 using Musify.Application.Tests.TestSupport;
+using Musify.Domain.ValueObjects;
 using Xunit;
 
 namespace Musify.Application.Tests.Albums
 {
     public sealed class GetAlbumCoverQueryHandlerTests : HandlerTestBase
     {
-        private GetAlbumCoverQueryHandler CreateHandler() =>
+        GetAlbumCoverQueryHandler CreateHandler() =>
             new(Database, TestConfigurations.Storage("covers-bucket"), TestConfigurations.Album());
 
         [Theory]
-        [InlineData("small", "small.webp") ]
-        [InlineData("large", "large.webp") ]
-        [InlineData("medium", "medium.webp") ]
-        public async Task Handle_ExistingAlbum_ReturnsRequestedSize(string size, string expectedFileName)
+        [InlineData(PictureSize.Small, "small.webp") ]
+        [InlineData(PictureSize.Large, "large.webp") ]
+        [InlineData(PictureSize.Medium, "medium.webp") ]
+        public async Task Handle_ExistingAlbum_ReturnsRequestedSize(PictureSize size, string expectedFileName)
         {
             var owner = TestEntities.User();
             var album = TestEntities.Album(owner.Id);
@@ -30,7 +31,7 @@ namespace Musify.Application.Tests.Albums
         [Fact]
         public async Task Handle_AlbumMissing_ReturnsNotFound()
         {
-            var result = await CreateHandler().Handle(new GetAlbumCoverQuery(Guid.NewGuid(), "small"), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetAlbumCoverQuery(Guid.NewGuid(), PictureSize.Small), TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
         }

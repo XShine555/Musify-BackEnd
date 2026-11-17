@@ -13,10 +13,10 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class CreateTrackCommandHandlerTests : HandlerTestBase
     {
-        private readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        private readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService storageService = Substitute.For<IStorageService>();
 
-        private CreateTrackCommandHandler CreateHandler()
+        CreateTrackCommandHandler CreateHandler()
         {
             storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -32,8 +32,10 @@ namespace Musify.Application.Tests.Tracks
                 TestConfigurations.UploadIntent());
         }
 
-        private static (UploadIntent Picture, UploadIntent Audio) SeedIntents(long userId) =>
-            (TestEntities.UploadIntent(userId, UploadIntentPurpose.TrackPicture, objectName: "cover.webp"),
+        sealed record SeededIntents(UploadIntent Picture, UploadIntent Audio);
+
+        static SeededIntents SeedIntents(long userId) =>
+            new(TestEntities.UploadIntent(userId, UploadIntentPurpose.TrackPicture, objectName: "cover.webp"),
              TestEntities.UploadIntent(userId, UploadIntentPurpose.TrackAudio, objectName: "song.mp3"));
 
         [Fact]
