@@ -85,7 +85,7 @@ namespace Musify.Api.Tests.Endpoints
                 new ChangeTrackRequest("Hijacked Title", [Genre.Rock]),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]
@@ -158,7 +158,7 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Fact]
-        public async Task PatchTrackImage_NonOwnerReturnsUnauthorized()
+        public async Task PatchTrackImage_NonOwnerReturnsForbidden()
         {
             var ownerId = await CreateUserAsync();
             var strangerId = await CreateUserAsync();
@@ -171,7 +171,7 @@ namespace Musify.Api.Tests.Endpoints
                 new ChangeTrackImageRequest(intentId),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]

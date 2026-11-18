@@ -57,6 +57,24 @@ namespace Musify.Application.Tests.PlayLists
         }
 
         [Fact]
+        public async Task Handle_IntentConsumedConcurrently_ReturnsConflict()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id);
+            var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.PlayListPicture, objectName: "new-cover.webp");
+            await SeedAsync(owner, playList, intent);
+            ConcurrentIntentChange.ChangeStatusOnPublish<ChangePlayListPictureSourceEvent>(eventBus, Database, UploadIntentStatus.Consumed);
+
+            var result = await CreateHandler().Handle(
+                new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.FirstError.Description);
+        }
+
+        [Fact]
         public async Task Handle_PlayListMissing_ReturnsNotFound()
         {
             var command = new ChangePlayListImageCommand(1, Guid.NewGuid(), Guid.NewGuid());
@@ -68,7 +86,7 @@ namespace Musify.Application.Tests.PlayLists
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsUnauthorized()
+        public async Task Handle_NotOwner_ReturnsForbidden()
         {
             StorageContainsUploadedObject();
             var owner = TestEntities.User(1, "owner");
@@ -81,7 +99,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
             await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangePlayListPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
@@ -119,6 +137,60 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Handle_IntentExpiredConcurrently_ReturnsValidationError()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id);
+            var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.PlayListPicture, objectName: "new-cover.webp");
+            await SeedAsync(owner, playList, intent);
+            ConcurrentIntentChange.ChangeStatusOnPublish<ChangePlayListPictureSourceEvent>(eventBus, Database, UploadIntentStatus.Expired);
+
+            var result = await CreateHandler().Handle(
+                new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.Equal(UploadIntentValidator.ExpiredMessage, result.FirstError.Description);
+        }
+
+        [Fact]
+        public async Task Handle_IntentDeletedConcurrently_ReturnsNotFound()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id);
+            var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.PlayListPicture, objectName: "new-cover.webp");
+            await SeedAsync(owner, playList, intent);
+            ConcurrentIntentChange.DeleteOnPublish<ChangePlayListPictureSourceEvent>(eventBus, Database);
+
+            var result = await CreateHandler().Handle(
+                new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.Equal(UploadIntentValidator.NotFoundMessage, result.FirstError.Description);
+        }
+
+        [Fact]
+        public async Task Handle_IntentChangedAndRestoredConcurrently_ReturnsConflictToRetry()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id);
+            var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.PlayListPicture, objectName: "new-cover.webp");
+            await SeedAsync(owner, playList, intent);
+            ConcurrentIntentChange.ChangeStatusOnPublish<ChangePlayListPictureSourceEvent>(eventBus, Database, UploadIntentStatus.Issued);
+
+            var result = await CreateHandler().Handle(
+                new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.Equal(UploadIntentValidator.ChangedConcurrentlyMessage, result.FirstError.Description);
         }
     }
 }

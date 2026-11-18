@@ -21,11 +21,48 @@ namespace Musify.Application.Tests.PlayLists
             var playList = TestEntities.PlayList(owner.Id);
             await SeedAsync(owner, playList);
 
-            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, size), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, size, owner.Id), TestContext.Current.CancellationToken);
 
             Assert.False(result.IsError);
             Assert.Equal("covers-bucket", result.Value.Bucket);
             Assert.EndsWith(expectedFileName, result.Value.Key);
+        }
+
+        [Fact]
+        public async Task Handle_PrivatePlayListRequestedByStranger_ReturnsNotFound()
+        {
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id, visibility: PlaylistVisibility.Private);
+            await SeedAsync(owner, playList);
+
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Handle_PublicPlayListRequestedAnonymously_ReturnsPublicLocation()
+        {
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id, visibility: PlaylistVisibility.Public);
+            await SeedAsync(owner, playList);
+
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsError);
+            Assert.True(result.Value.IsPublic);
+        }
+
+        [Fact]
+        public async Task Handle_RemovingPlayList_ReturnsNotFound()
+        {
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id, lifeCycleStatus: LifeCycleStatus.Removing, visibility: PlaylistVisibility.Public);
+            await SeedAsync(owner, playList);
+
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small, owner.Id), TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
         }
 
         [Fact]
@@ -44,7 +81,7 @@ namespace Musify.Application.Tests.PlayLists
             playList.Pictures = null;
             await SeedAsync(owner, playList);
 
-            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small, owner.Id), TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
         }

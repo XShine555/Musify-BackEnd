@@ -29,7 +29,7 @@ namespace Musify.Application.PlayLists
             if (playList.UserId != request.UserId)
             {
                 logger.LogWarning("Playlist {PlayListId} does not belong to user {UserId}", request.PlayListId, request.UserId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             playList.LifeCycleStatus = LifeCycleStatus.Removing;

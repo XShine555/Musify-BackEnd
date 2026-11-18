@@ -43,17 +43,19 @@ namespace Musify.Application.PlayLists
             if (playListEntity.UserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.ImageIntentId,
                 request.UserId,
+                UploadIntentPurpose.PlayListPicture,
                 cancellationToken);
             if (validation.IsError) return validation.Errors;
 
             var pictureIntent = validation.Value;
+            pictureIntent.Consume();
             playListEntity.Pictures = new PlayListPictures
             {
                 OriginalName = pictureIntent.ObjectName,
@@ -70,6 +72,11 @@ namespace Musify.Application.PlayLists
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException exception)
+            {
+                logger.LogWarning(exception, "Upload intent changed concurrently");
+                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

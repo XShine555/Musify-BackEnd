@@ -27,7 +27,7 @@ namespace Musify.Application.Albums
             if (album.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("Album {AlbumId} does not belong to user {UserId}", request.AlbumId, request.UserId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             database.Albums.Remove(album);

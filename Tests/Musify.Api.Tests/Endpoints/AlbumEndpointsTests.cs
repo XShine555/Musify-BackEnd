@@ -103,7 +103,7 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Fact]
-        public async Task DeleteAlbum_NotTheOwner_ReturnsUnauthorized()
+        public async Task DeleteAlbum_NotTheOwner_ReturnsForbidden()
         {
             var owner = await CreateUserAsync();
             var stranger = await CreateUserAsync();
@@ -114,7 +114,7 @@ namespace Musify.Api.Tests.Endpoints
 
             var response = await fixture.CreateAuthenticatedClient(stranger).DeleteAsync($"/albums/{created!.Id}", TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]
@@ -179,7 +179,7 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Fact]
-        public async Task PutAlbum_NotTheOwner_ReturnsUnauthorized()
+        public async Task PutAlbum_NotTheOwner_ReturnsForbidden()
         {
             var ownerId = await CreateUserAsync();
             var strangerId = await CreateUserAsync();
@@ -190,7 +190,7 @@ namespace Musify.Api.Tests.Endpoints
                 new ChangeAlbumRequest("Hijacked", null, null),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]
@@ -213,7 +213,7 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Fact]
-        public async Task PatchAlbumImage_NotTheOwner_ReturnsUnauthorized()
+        public async Task PatchAlbumImage_NotTheOwner_ReturnsForbidden()
         {
             var ownerId = await CreateUserAsync();
             var strangerId = await CreateUserAsync();
@@ -226,7 +226,7 @@ namespace Musify.Api.Tests.Endpoints
                 new ChangeAlbumImageRequest(intentId),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]

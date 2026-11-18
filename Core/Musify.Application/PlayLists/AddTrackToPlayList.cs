@@ -3,6 +3,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Domain.ValueObjects;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
@@ -30,12 +31,12 @@ namespace Musify.Application.PlayLists
             if (playList.UserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             var trackExists = await database.Tracks
                 .AsNoTracking()
-                .AnyAsync(t => t.Id == request.TrackId, cancellationToken);
+                .AnyAsync(t => t.Id == request.TrackId && t.LifeCycleStatus == LifeCycleStatus.Active, cancellationToken);
             if (!trackExists)
             {
                 logger.LogInformation("Track {TrackId} not found", request.TrackId);

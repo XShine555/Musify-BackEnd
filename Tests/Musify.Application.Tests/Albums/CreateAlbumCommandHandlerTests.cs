@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ErrorOr;
 using Musify.Application.Albums;
 using Musify.Application.Contracts;
@@ -72,6 +73,25 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.True(result.IsError);
+        }
+
+        [Fact]
+        public async Task Handle_IntentConsumedConcurrently_ReturnsConflictAndPersistsNoAlbum()
+        {
+            storageService
+                .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new ObjectMetaData("image/webp", 1024));
+            var owner = TestEntities.User();
+            var intent = TestEntities.UploadIntent(owner.Id, Musify.Domain.ValueObjects.UploadIntentPurpose.AlbumPicture, objectName: "cover.webp");
+            await SeedAsync(owner, intent);
+            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreateAlbumResourcesEvent>(eventBus, Database, Musify.Domain.ValueObjects.UploadIntentStatus.Consumed);
+
+            var result = await CreateHandler().Handle(
+                new CreateAlbumCommand(owner.Id, "My Album", null, null, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.False(await Database.Albums.AnyAsync(TestContext.Current.CancellationToken));
         }
     }
 }

@@ -46,7 +46,10 @@ namespace Musify.Infrastructure.Jobs
 
             var expiredCount = await database.UploadIntents
                 .Where(intent => intent.Status == UploadIntentStatus.Issued && intent.ExpiresAt < now)
-                .ExecuteUpdateAsync(updates => updates.SetProperty(intent => intent.Status, UploadIntentStatus.Expired),
+                .ExecuteUpdateAsync(
+                    updates => updates
+                        .SetProperty(intent => intent.Status, UploadIntentStatus.Expired)
+                        .SetProperty(intent => intent.Version, intent => intent.Version + 1),
                     cancellationToken);
 
             if (expiredCount > 0) logger.LogInformation("Marked {Count} upload intents as Expired", expiredCount);

@@ -100,7 +100,7 @@ namespace Musify.Application.Tests.Tracks
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsUnauthorized()
+        public async Task Handle_NotOwner_ReturnsForbidden()
         {
             StorageContainsUploadedObject();
             var owner = TestEntities.User(1, "owner");
@@ -113,10 +113,28 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackImageCommand(stranger.Id, track.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
             await eventBus.DidNotReceive().PublishAsync(
                 Arg.Any<ChangeTrackPictureSourceEvent>(),
                 Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_IntentConsumedConcurrently_ReturnsConflict()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner, "Unchanged Title");
+            var intent = TestEntities.UploadIntent(owner.Id, objectName: "new-cover.webp");
+            await SeedAsync(owner, track, intent);
+            ConcurrentIntentChange.ChangeStatusOnPublish<ChangeTrackPictureSourceEvent>(eventBus, Database, UploadIntentStatus.Consumed);
+
+            var result = await CreateHandler().Handle(
+                new ChangeTrackImageCommand(owner.Id, track.Id, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.FirstError.Description);
         }
     }
 }

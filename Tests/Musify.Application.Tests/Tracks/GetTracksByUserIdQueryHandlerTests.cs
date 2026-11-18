@@ -2,6 +2,7 @@ using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
+using Musify.Domain.ValueObjects;
 using Xunit;
 
 namespace Musify.Application.Tests.Tracks
@@ -27,6 +28,28 @@ namespace Musify.Application.Tests.Tracks
             Assert.False(result.IsError);
             var track = Assert.Single(result.Value.Items);
             Assert.Equal("Mine", track.Title);
+        }
+
+        [Fact]
+        public async Task Handle_OwnerSeesFailedTracksButNotRemovingOnes_OthersSeeOnlyActive()
+        {
+            var owner = TestEntities.User(1, "owner");
+            var active = TestEntities.Track(owner, "Active");
+            var failed = TestEntities.Track(owner, "Failed");
+            failed.LifeCycleStatus = LifeCycleStatus.Failed;
+            var removing = TestEntities.Track(owner, "Removing");
+            removing.LifeCycleStatus = LifeCycleStatus.Removing;
+            await SeedAsync(
+                owner, active, failed, removing,
+                new UserHasTrack { UserId = owner.Id, TrackId = active.Id },
+                new UserHasTrack { UserId = owner.Id, TrackId = failed.Id },
+                new UserHasTrack { UserId = owner.Id, TrackId = removing.Id });
+
+            var asOwner = await CreateHandler().Handle(new GetTracksByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id), TestContext.Current.CancellationToken);
+            var asOther = await CreateHandler().Handle(new GetTracksByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10, RequestingUserId: 99), TestContext.Current.CancellationToken);
+
+            Assert.Equal(["Active", "Failed"], asOwner.Value.Items.Select(track => track.Title).Order());
+            Assert.Equal(["Active"], asOther.Value.Items.Select(track => track.Title));
         }
 
         [Theory]

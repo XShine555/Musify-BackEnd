@@ -15,7 +15,7 @@ namespace Musify.Infrastructure.Tests.Messaging
     public sealed class UploadIntentActivityTests
     {
         [Fact]
-        public async Task Consumption_LogsOnlyChangedIntentsAndCompensationIsRepeatable()
+        public async Task Consumption_LogsAllIntentsAndCompensationIsRepeatable()
         {
             await using var database = await TestDatabase.CreateAsync();
             var user = TestEntities.User();
@@ -35,7 +35,7 @@ namespace Musify.Infrastructure.Tests.Messaging
 
             Assert.Equal(UploadIntentStatus.Consumed, issued.Status);
             context.Received(1).Completed(Arg.Is<ConsumeUploadIntentsLog>(log =>
-                log.IntentIds.Length == 1 && log.IntentIds[0] == issued.Id));
+                log.IntentIds.Length == 2 && log.IntentIds.Contains(issued.Id) && log.IntentIds.Contains(consumed.Id)));
 
             var compensation = Substitute.For<CompensateContext<ConsumeUploadIntentsLog>>();
             compensation.Log.Returns(new ConsumeUploadIntentsLog([issued.Id]));

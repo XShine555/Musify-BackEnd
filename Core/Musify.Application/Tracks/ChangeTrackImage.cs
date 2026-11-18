@@ -46,21 +46,19 @@ namespace Musify.Application.Tracks
             if (track.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} unauthorized to change picture of track {TrackId}", request.UserId, request.TrackId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.ImageIntentId,
                 request.UserId,
+                UploadIntentPurpose.TrackPicture,
                 cancellationToken);
             if (validation.IsError) return validation.Errors;
 
             var pictureIntent = validation.Value;
-            if (pictureIntent.Purpose != UploadIntentPurpose.TrackPicture)
-            {
-                return Error.Validation(description: "The upload intent is not for a track picture.");
-            }
+            pictureIntent.Consume();
 
             var finalPictureKey = trackConfiguration.Routes.BuildOriginalPicturePath(
                 track.OwnerUserId,
@@ -98,6 +96,11 @@ namespace Musify.Application.Tracks
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException exception)
+            {
+                logger.LogWarning(exception, "Upload intent changed concurrently");
+                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

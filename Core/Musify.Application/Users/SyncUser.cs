@@ -20,37 +20,78 @@ namespace Musify.Application.Users
     {
         public async ValueTask<ErrorOr<Success>> Handle(SyncUserCommand request, CancellationToken cancellationToken)
         {
+            var name = Truncate(request.Name, UserFieldLimits.NameMaxLength);
+            var normalizedName = Truncate(name.ToUpperInvariant(), UserFieldLimits.NameMaxLength);
+            var firstName = TruncateOptional(request.FirstName, UserFieldLimits.NameMaxLength);
+            var secondName = TruncateOptional(request.SecondName, UserFieldLimits.NameMaxLength);
+            var profilePictureUrl = LimitProfilePictureUrl(request.ProfilePictureUrl);
+
             var user = await database.Users
                 .SingleOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
 
             if (user == null)
             {
-                await database.Users.AddAsync(new User
+                var newUser = new User
                 {
                     Id = request.Id,
-                    Name = request.Name,
-                    NormalizedName = request.Name.ToUpperInvariant(),
-                    FirstName = request.FirstName,
-                    SecondName = request.SecondName,
-                    ProfilePictureUrl = request.ProfilePictureUrl
-                }, cancellationToken);
+                    Name = name,
+                    NormalizedName = normalizedName,
+                    FirstName = firstName,
+                    SecondName = secondName,
+                    ProfilePictureUrl = profilePictureUrl
+                };
 
-                await database.SaveChangesAsync(cancellationToken);
+                await database.Users.AddAsync(newUser, cancellationToken);
+
+                try
+                {
+                    await database.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateException exception) when (database.IsUniqueConstraintViolation(exception))
+                {
+                    database.Users.Entry(newUser).State = EntityState.Detached;
+                    logger.LogInformation("User {UserId} was provisioned concurrently by another request", request.Id);
+                    return new Success();
+                }
+
                 logger.LogInformation("Provisioned user {UserId}", request.Id);
 
                 return new Success();
             }
 
-            user.Name = request.Name;
-            user.NormalizedName = request.Name.ToUpperInvariant();
-            user.FirstName = request.FirstName;
-            user.SecondName = request.SecondName;
-            user.ProfilePictureUrl = request.ProfilePictureUrl;
+            user.Name = name;
+            user.NormalizedName = normalizedName;
+            user.FirstName = firstName;
+            user.SecondName = secondName;
+            user.ProfilePictureUrl = profilePictureUrl;
 
             var written = await database.SaveChangesAsync(cancellationToken);
             if (written > 0) logger.LogInformation("Synced profile for user {UserId}", request.Id);
 
             return new Success();
+        }
+
+        static string Truncate(string value, int maxLength)
+        {
+            if (value.Length <= maxLength) return value;
+
+            return value[..maxLength];
+        }
+
+        static string? TruncateOptional(string? value, int maxLength)
+        {
+            if (value == null) return null;
+
+            return Truncate(value, maxLength);
+        }
+
+        static string? LimitProfilePictureUrl(string? profilePictureUrl)
+        {
+            if (profilePictureUrl == null) return null;
+
+            if (profilePictureUrl.Length > UserFieldLimits.ProfilePictureUrlMaxLength) return null;
+
+            return profilePictureUrl;
         }
     }
 }

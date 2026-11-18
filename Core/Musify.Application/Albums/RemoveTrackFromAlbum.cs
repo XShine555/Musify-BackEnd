@@ -28,7 +28,7 @@ namespace Musify.Application.Albums
             if (album.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of album {AlbumId}", request.UserId, request.AlbumId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             var albumTracks = await database.AlbumHasTracks

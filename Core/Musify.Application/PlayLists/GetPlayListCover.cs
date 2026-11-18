@@ -8,7 +8,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public record GetPlayListCoverQuery(Guid PlayListId, PictureSize Size)
+    public record GetPlayListCoverQuery(Guid PlayListId, PictureSize Size, long? RequestingUserId = null)
         : IQuery<ErrorOr<PlayListCoverLocation>>;
 
     public class GetPlayListCoverQueryHandler(
@@ -21,11 +21,18 @@ namespace Musify.Application.PlayLists
         {
             if (!Enum.IsDefined(request.Size)) return Error.Validation(description: "Unsupported picture size.");
 
-            var pictures = await database.PlayLists.AsNoTracking()
+            var playList = await database.PlayLists.AsNoTracking()
                 .Where(p => p.Id == request.PlayListId)
-                .Select(p => p.Pictures)
+                .Select(p => new { p.Pictures, p.UserId, p.Visibility, p.LifeCycleStatus })
                 .SingleOrDefaultAsync(cancellationToken);
 
+            if (playList == null) return Error.NotFound();
+
+            if (playList.LifeCycleStatus != LifeCycleStatus.Active) return Error.NotFound();
+
+            if (playList.Visibility == PlaylistVisibility.Private && playList.UserId != request.RequestingUserId) return Error.NotFound();
+
+            var pictures = playList.Pictures;
             if (pictures == null) return Error.NotFound();
 
             var routes = playListConfiguration.Routes;
@@ -40,7 +47,7 @@ namespace Musify.Application.PlayLists
             if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key)) return Error.NotFound();
 
             var contentType = MimeUtility.GetMimeMapping(name);
-            return new PlayListCoverLocation(storageConfiguration.Bucket, key, contentType);
+            return new PlayListCoverLocation(storageConfiguration.Bucket, key, contentType, playList.Visibility == PlaylistVisibility.Public);
         }
 
         static string? BuildKey(Func<string, string> builder, string? name)

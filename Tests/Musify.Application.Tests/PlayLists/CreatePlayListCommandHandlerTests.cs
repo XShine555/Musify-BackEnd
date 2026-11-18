@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ErrorOr;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists;
@@ -109,6 +110,25 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.True(result.IsError);
+        }
+
+        [Fact]
+        public async Task Handle_IntentConsumedConcurrently_ReturnsConflictAndPersistsNoPlayList()
+        {
+            storageService
+                .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new ObjectMetaData("image/webp", 1024));
+            var user = TestEntities.User();
+            var intent = TestEntities.UploadIntent(user.Id, Musify.Domain.ValueObjects.UploadIntentPurpose.PlayListPicture, objectName: "cover.webp");
+            await SeedAsync(user, intent);
+            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreatePlayListResourcesEvent>(eventBus, Database, Musify.Domain.ValueObjects.UploadIntentStatus.Consumed);
+
+            var result = await CreateHandler().Handle(
+                new CreatePlayListCommand(user.Id, "My Playlist", null, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.False(await Database.PlayLists.AnyAsync(TestContext.Current.CancellationToken));
         }
     }
 }

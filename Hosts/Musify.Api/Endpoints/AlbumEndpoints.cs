@@ -85,6 +85,7 @@ namespace Musify.Api.Endpoints
                 .Produces<AlbumResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapPatch("/{albumId}/image", ChangeAlbumImage)
@@ -95,6 +96,7 @@ namespace Musify.Api.Endpoints
                 .Produces<AlbumResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapDelete("/{albumId}", DeleteAlbum)
@@ -103,6 +105,7 @@ namespace Musify.Api.Endpoints
                 .RequireAuthorization()
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapPost("/{albumId}/tracks/{trackId}", AddTrackToAlbum)
@@ -111,6 +114,7 @@ namespace Musify.Api.Endpoints
                 .RequireAuthorization()
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound)
                 .Produces(StatusCodes.Status409Conflict);
 
@@ -120,6 +124,7 @@ namespace Musify.Api.Endpoints
                 .RequireAuthorization()
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             return app;
@@ -189,8 +194,10 @@ namespace Musify.Api.Endpoints
             if (result.IsError) return Results.NotFound();
 
             var location = result.Value;
-            var stream = await storageService.GetFileAsync(location.Bucket, location.Key, cancellationToken);
-            response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
+            if (stream == null) return Results.NotFound();
+
+            response.Headers.CacheControl = "public, max-age=300";
             return Results.Stream(stream, location.ContentType);
         }
 

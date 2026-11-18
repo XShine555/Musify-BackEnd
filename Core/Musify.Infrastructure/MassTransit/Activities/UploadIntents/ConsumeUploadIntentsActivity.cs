@@ -35,20 +35,18 @@ namespace Musify.Infrastructure.MassTransit.Activities.UploadIntents
                 throw new InvalidOperationException("One or more upload intents were not found.");
             }
 
-            var changedIntentIds = new List<Guid>();
+            // Command handlers normally mark the intents as consumed synchronously. Every intent handled by
+            // this workflow is logged, so compensation restores them regardless of who consumed them first.
             foreach (var intent in intents)
             {
-                if (intent.Status == UploadIntentStatus.Consumed) continue;
-
-                intent.Status = UploadIntentStatus.Consumed;
-                changedIntentIds.Add(intent.Id);
+                if (intent.Status == UploadIntentStatus.Issued) intent.Consume();
             }
 
             await database.SaveChangesAsync(executeContext.CancellationToken);
 
             logger.LogInformation("Marked {Count} upload intent(s) as consumed", intents.Count);
 
-            return executeContext.Completed(new ConsumeUploadIntentsLog(changedIntentIds.ToArray()));
+            return executeContext.Completed(new ConsumeUploadIntentsLog(intents.Select(intent => intent.Id).ToArray()));
         }
 
         public async Task<CompensationResult> Compensate(CompensateContext<ConsumeUploadIntentsLog> compensateContext)
@@ -63,12 +61,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.UploadIntents
 
                 foreach (var intent in intents)
                 {
-                    if (intent.Status == UploadIntentStatus.Consumed)
-                    {
-                        intent.Status = intent.ExpiresAt < DateTime.UtcNow
-                            ? UploadIntentStatus.Expired
-                            : UploadIntentStatus.Issued;
-                    }
+                    if (intent.Status == UploadIntentStatus.Consumed) intent.RestoreAfterFailedConsumption(DateTime.UtcNow);
                 }
 
                 await database.SaveChangesAsync(compensateContext.CancellationToken);

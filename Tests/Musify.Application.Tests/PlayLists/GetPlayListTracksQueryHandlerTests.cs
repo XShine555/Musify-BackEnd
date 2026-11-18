@@ -4,6 +4,7 @@ using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
+using Musify.Domain.ValueObjects;
 using Xunit;
 
 namespace Musify.Application.Tests.PlayLists
@@ -24,10 +25,43 @@ namespace Musify.Application.Tests.PlayLists
                 new PlayListHasTrack { PlayListId = playList.Id, TrackId = second.Id, Position = 1 },
                 new PlayListHasTrack { PlayListId = playList.Id, TrackId = first.Id, Position = 0 });
 
-            var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id), TestContext.Current.CancellationToken);
 
             Assert.False(result.IsError);
             Assert.Equal(["First", "Second"], result.Value.Items.Select(track => track.Title));
+        }
+
+        [Fact]
+        public async Task Handle_PrivatePlayListRequestedByStranger_ReturnsNotFound()
+        {
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id, visibility: PlaylistVisibility.Private);
+            await SeedAsync(owner, playList);
+
+            var anonymous = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var stranger = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id + 1), TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.NotFound, anonymous.FirstError.Type);
+            Assert.Equal(ErrorType.NotFound, stranger.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Handle_PublicPlayListRequestedAnonymously_ReturnsOnlyActiveTracks()
+        {
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id, visibility: PlaylistVisibility.Public);
+            var active = TestEntities.Track(owner, "Active");
+            var removing = TestEntities.Track(owner, "Removing");
+            removing.LifeCycleStatus = LifeCycleStatus.Removing;
+            await SeedAsync(
+                owner, playList, active, removing,
+                new PlayListHasTrack { PlayListId = playList.Id, TrackId = active.Id, Position = 0 },
+                new PlayListHasTrack { PlayListId = playList.Id, TrackId = removing.Id, Position = 1 });
+
+            var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsError);
+            Assert.Equal(["Active"], result.Value.Items.Select(track => track.Title));
         }
 
         [Fact]

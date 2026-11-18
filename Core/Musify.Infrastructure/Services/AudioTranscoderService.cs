@@ -132,8 +132,17 @@ namespace Musify.Infrastructure.Services
                 {
                     if (inputStream.CanSeek) inputStream.Position = 0;
 
-                    await inputStream.CopyToAsync(process.StandardInput.BaseStream, executionToken);
-                    process.StandardInput.Close();
+                    try
+                    {
+                        await inputStream.CopyToAsync(process.StandardInput.BaseStream, executionToken);
+                        process.StandardInput.Close();
+                    }
+                    catch (IOException exception)
+                    {
+                        // ffmpeg closed its input early, for example because the input is invalid.
+                        // The exit code reported below tells the caller what happened.
+                        logger.LogWarning(exception, "[{Operation}] ffmpeg closed its input before the stream was fully written", operationName);
+                    }
                 }
 
                 await process.WaitForExitAsync(executionToken);

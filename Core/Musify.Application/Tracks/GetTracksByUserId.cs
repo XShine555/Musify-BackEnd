@@ -6,6 +6,7 @@ using Musify.Application.Tracks.Responses;
 using X.PagedList;
 using X.PagedList.EF;
 using Musify.Application.Contracts;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
@@ -13,7 +14,8 @@ namespace Musify.Application.Tracks
         long UserId,
         string? Name,
         int PageNumber,
-        int PageSize)
+        int PageSize,
+        long? RequestingUserId = null)
         : IQuery<ErrorOr<PaginatedResponse<TrackApplicationResponse>>>;
 
     public class GetTracksByUserIdQueryHandler(IDatabase database)
@@ -29,6 +31,15 @@ namespace Musify.Application.Tracks
                 .Include(ut => ut.Track.Owner)
                 .Include(ut => ut.Track.Tags)
                 .Where(p => p.UserId == request.UserId);
+
+            if (request.RequestingUserId == request.UserId)
+            {
+                tracksQuery = tracksQuery.Where(p => p.Track.LifeCycleStatus != LifeCycleStatus.Removing);
+            }
+            else
+            {
+                tracksQuery = tracksQuery.Where(p => p.Track.LifeCycleStatus == LifeCycleStatus.Active);
+            }
 
             if (!string.IsNullOrEmpty(request.Name))
             {

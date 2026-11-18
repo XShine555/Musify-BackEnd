@@ -6,6 +6,7 @@ using X.PagedList;
 using X.PagedList.EF;
 using Mediator;
 using Musify.Application.Contracts;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
@@ -17,10 +18,14 @@ namespace Musify.Application.PlayLists
     {
         public async ValueTask<ErrorOr<PaginatedResponse<PlayListApplicationResponse>>> Handle(GetPlayListsQuery request, CancellationToken cancellationToken)
         {
-            var totalCount = await database.PlayLists.CountAsync(cancellationToken);
-
-            var pagedEntities = await database.PlayLists
+            var playListsQuery = database.PlayLists
                 .AsNoTracking()
+                .Where(p => p.Visibility == PlaylistVisibility.Public)
+                .Where(p => p.LifeCycleStatus == LifeCycleStatus.Active);
+
+            var totalCount = await playListsQuery.CountAsync(cancellationToken);
+
+            var pagedEntities = await playListsQuery
                 .OrderBy(p => p.Id)
                 .Select(p => new
                 {

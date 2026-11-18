@@ -41,7 +41,7 @@ namespace Musify.Application.Tests.Albums
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsUnauthorized()
+        public async Task Handle_NotOwner_ReturnsForbidden()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
@@ -51,7 +51,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new AddTrackToAlbumCommand(stranger.Id, album.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
         }
 
         [Fact]
@@ -67,7 +67,7 @@ namespace Musify.Application.Tests.Albums
         }
 
         [Fact]
-        public async Task Handle_TrackOwnedByAnotherUser_ReturnsUnauthorized()
+        public async Task Handle_TrackOwnedByAnotherUser_ReturnsForbidden()
         {
             var owner = TestEntities.User(1, "owner");
             var otherOwner = TestEntities.User(2, "other");
@@ -77,7 +77,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new AddTrackToAlbumCommand(owner.Id, album.Id, foreignTrack.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
         }
 
         [Fact]

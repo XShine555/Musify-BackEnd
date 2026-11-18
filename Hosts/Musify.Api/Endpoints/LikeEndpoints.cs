@@ -31,7 +31,8 @@ namespace Musify.Api.Endpoints
                 .WithSummary("Like Or Unlike A Track By Id.")
                 .Produces<bool>()
                 .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             return app;
         }

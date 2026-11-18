@@ -45,10 +45,11 @@ namespace Musify.Application.Albums
             }
 
             var pictureIntent = await uploadIntentValidator.ValidateAndLoadAsync(
-                uploadIntentConfiguration, request.PictureIntentId, request.UserId, cancellationToken);
+                uploadIntentConfiguration, request.PictureIntentId, request.UserId, UploadIntentPurpose.AlbumPicture, cancellationToken);
             if (pictureIntent.IsError) return pictureIntent.Errors;
 
             var intent = pictureIntent.Value;
+            intent.Consume();
             var title = request.Title.Trim();
 
             var album = new Album
@@ -76,6 +77,12 @@ namespace Musify.Application.Albums
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException exception)
+            {
+                database.Albums.Entry(album).State = EntityState.Detached;
+                logger.LogWarning(exception, "Upload intent changed concurrently");
+                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

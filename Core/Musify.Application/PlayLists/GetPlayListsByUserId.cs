@@ -25,7 +25,8 @@ namespace Musify.Application.PlayLists
         {
             var playListsQuery = database.PlayLists
                 .AsNoTracking()
-                .Where(p => p.UserId == request.UserId);
+                .Where(p => p.UserId == request.UserId)
+                .Where(p => p.LifeCycleStatus == LifeCycleStatus.Active);
 
             if (request.OnlyPublic)
             {
@@ -42,7 +43,6 @@ namespace Musify.Application.PlayLists
 
             var pagedEntities = await playListsQuery
                 .OrderBy(p => p.CreatedAt)
-                .Where(p => p.LifeCycleStatus == LifeCycleStatus.Active)
                 .Select(p => new
                 {
                     PlayList = p,

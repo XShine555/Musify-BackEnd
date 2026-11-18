@@ -35,13 +35,24 @@ namespace Musify.Application.Users
                 .AnyAsync(f => f.FollowerId == request.FollowerId && f.FollowedId == request.FollowedId, cancellationToken);
             if (alreadyFollowing) return new Success();
 
-            await database.UserFollows.AddAsync(new UserFollow
+            var follow = new UserFollow
             {
                 FollowerId = request.FollowerId,
                 FollowedId = request.FollowedId
-            }, cancellationToken);
+            };
 
-            await database.SaveChangesAsync(cancellationToken);
+            await database.UserFollows.AddAsync(follow, cancellationToken);
+
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (database.IsUniqueConstraintViolation(exception))
+            {
+                database.UserFollows.Entry(follow).State = EntityState.Detached;
+                logger.LogInformation("User {FollowerId} already follows user {FollowedId}", request.FollowerId, request.FollowedId);
+                return new Success();
+            }
 
             logger.LogInformation("User {FollowerId} followed user {FollowedId}", request.FollowerId, request.FollowedId);
 

@@ -35,6 +35,12 @@ namespace Musify.Domain.Entities.Uploads
         [Required]
         public UploadIntentStatus Status { get; set; } = UploadIntentStatus.Issued;
 
+        /// <summary>
+        /// Optimistic concurrency token. Every status transition must increment it through the intent methods.
+        /// </summary>
+        [ConcurrencyCheck]
+        public int Version { get; set; }
+
         [Required]
         public DateTime ExpiresAt { get; set; }
 
@@ -46,6 +52,43 @@ namespace Musify.Domain.Entities.Uploads
 
         [NotMapped]
         public bool IsExpired => Status == UploadIntentStatus.Expired || ExpiresAt < DateTime.UtcNow;
+
+        public void Consume()
+        {
+            if (Status != UploadIntentStatus.Issued)
+            {
+                throw new InvalidOperationException($"Upload intent {Id} cannot be consumed from status {Status}.");
+            }
+
+            Status = UploadIntentStatus.Consumed;
+            Version++;
+        }
+
+        public void Expire()
+        {
+            if (Status != UploadIntentStatus.Issued)
+            {
+                throw new InvalidOperationException($"Upload intent {Id} cannot expire from status {Status}.");
+            }
+
+            Status = UploadIntentStatus.Expired;
+            Version++;
+        }
+
+        /// <summary>
+        /// Reverts a consumed intent after a failed workflow. The intent becomes Issued again,
+        /// or Expired when its expiry time has already passed.
+        /// </summary>
+        public void RestoreAfterFailedConsumption(DateTime utcNow)
+        {
+            if (Status != UploadIntentStatus.Consumed)
+            {
+                throw new InvalidOperationException($"Upload intent {Id} cannot be restored from status {Status}.");
+            }
+
+            Status = ExpiresAt < utcNow ? UploadIntentStatus.Expired : UploadIntentStatus.Issued;
+            Version++;
+        }
 
         [ForeignKey(nameof(UserId))]
         public User User { get; set; } = null!;

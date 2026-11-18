@@ -3,6 +3,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Domain.ValueObjects;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
@@ -31,22 +32,22 @@ namespace Musify.Application.Albums
             if (album.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of album {AlbumId}", request.UserId, request.AlbumId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             var track = await database.Tracks
                 .AsNoTracking()
                 .SingleOrDefaultAsync(t => t.Id == request.TrackId, cancellationToken);
-            if (track == null)
+            if (track == null || track.LifeCycleStatus != LifeCycleStatus.Active)
             {
-                logger.LogInformation("Track {TrackId} not found", request.TrackId);
+                logger.LogInformation("Track {TrackId} not found or not active", request.TrackId);
                 return Error.NotFound(description: $"Track {request.TrackId} not found");
             }
 
             if (track.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} does not own track {TrackId}", request.UserId, request.TrackId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             var alreadyAdded = await database.AlbumHasTracks

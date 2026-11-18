@@ -93,7 +93,7 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Fact]
-        public async Task PutPlayList_NotTheOwner_ReturnsUnauthorized()
+        public async Task PutPlayList_NotTheOwner_ReturnsForbidden()
         {
             var ownerId = await CreateUserAsync();
             var strangerId = await CreateUserAsync();
@@ -104,7 +104,7 @@ namespace Musify.Api.Tests.Endpoints
                 new ChangePlayListRequest("Hijacked", null, PlaylistVisibility.Private),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]
@@ -127,7 +127,7 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Fact]
-        public async Task PatchPlayListImage_NotTheOwner_ReturnsUnauthorized()
+        public async Task PatchPlayListImage_NotTheOwner_ReturnsForbidden()
         {
             var ownerId = await CreateUserAsync();
             var strangerId = await CreateUserAsync();
@@ -140,7 +140,7 @@ namespace Musify.Api.Tests.Endpoints
                 new ChangePlayListImageRequest(intentId),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]

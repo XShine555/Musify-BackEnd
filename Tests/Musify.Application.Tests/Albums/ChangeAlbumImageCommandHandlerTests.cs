@@ -67,7 +67,7 @@ namespace Musify.Application.Tests.Albums
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsUnauthorized()
+        public async Task Handle_NotOwner_ReturnsForbidden()
         {
             StorageContainsUploadedObject();
             var owner = TestEntities.User(1, "owner");
@@ -80,7 +80,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
             await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
@@ -101,6 +101,24 @@ namespace Musify.Application.Tests.Albums
             Assert.NotNull(stored);
             Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
             await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_IntentConsumedConcurrently_ReturnsConflict()
+        {
+            StorageContainsUploadedObject();
+            var owner = TestEntities.User();
+            var album = TestEntities.Album(owner.Id, title: "Old Title");
+            var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.AlbumPicture, objectName: "new-cover.webp");
+            await SeedAsync(owner, album, intent);
+            ConcurrentIntentChange.ChangeStatusOnPublish<ChangeAlbumPictureSourceEvent>(eventBus, Database, UploadIntentStatus.Consumed);
+
+            var result = await CreateHandler().Handle(
+                new ChangeAlbumImageCommand(owner.Id, album.Id, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.FirstError.Description);
         }
     }
 }

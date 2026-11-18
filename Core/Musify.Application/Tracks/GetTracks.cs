@@ -21,7 +21,7 @@ namespace Musify.Application.Tracks
                 .AsNoTracking()
                 .Include(ut => ut.Track.Owner)
                 .Include(ut => ut.Track.Tags)
-                .AsQueryable();
+                .Where(ut => ut.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
             if (!string.IsNullOrEmpty(request.Name))
             {

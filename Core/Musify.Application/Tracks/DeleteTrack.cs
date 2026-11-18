@@ -33,7 +33,13 @@ namespace Musify.Application.Tracks
             if (track.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} unauthorized to delete track {TrackId}", request.UserId, request.TrackId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
+            }
+
+            if (track.LifeCycleStatus == LifeCycleStatus.Removing)
+            {
+                logger.LogInformation("Track {TrackId} is already being removed", request.TrackId);
+                return Error.Conflict(description: "Track is already being removed");
             }
 
             if (track.Audio.IsInProgress)

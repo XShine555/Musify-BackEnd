@@ -68,6 +68,7 @@ namespace Musify.Api.Endpoints
                 .Produces<PlayListApplicationResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapPatch("/{playlistId}/image", ChangePlayListImage)
@@ -78,6 +79,7 @@ namespace Musify.Api.Endpoints
                 .Produces<PlayListApplicationResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapDelete("/{playlistId}", DeletePlayList)
@@ -86,6 +88,7 @@ namespace Musify.Api.Endpoints
                 .RequireAuthorization()
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapPost("/upload-picture", RequestPlayListPictureUpload)
@@ -104,6 +107,7 @@ namespace Musify.Api.Endpoints
                 .RequireAuthorization()
                 .Produces<TrackResponse>(StatusCodes.Status201Created)
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound)
                 .Produces(StatusCodes.Status409Conflict);
 
@@ -113,6 +117,7 @@ namespace Musify.Api.Endpoints
                 .RequireAuthorization()
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             return app;
@@ -140,6 +145,7 @@ namespace Musify.Api.Endpoints
 
         static async Task<IResult> GetPlayListsByUserId(
             IMediator mediator,
+            CurrentUser currentUser,
             long userId,
             CancellationToken cancellationToken,
             string? name,
@@ -147,35 +153,41 @@ namespace Musify.Api.Endpoints
             int pageSize = 10,
             bool onlyPublic = false)
         {
-            var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, OnlyPublic: onlyPublic), cancellationToken);
+            var isOwner = currentUser.Id == userId;
+            var effectiveOnlyPublic = onlyPublic || !isOwner;
+            var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, OnlyPublic: effectiveOnlyPublic), cancellationToken);
             return result.ToHttpResult();
         }
 
         static async Task<IResult> GetPlayListTracks(
             IMediator mediator,
+            CurrentUser currentUser,
             Guid playlistId,
             CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {
-            var result = await mediator.Send(new GetPlayListTracksQuery(playlistId, pageNumber, pageSize), cancellationToken);
+            var result = await mediator.Send(new GetPlayListTracksQuery(playlistId, pageNumber, pageSize, currentUser.Id), cancellationToken);
             return result.ToHttpResult(TrackResponseMapper.ToResponse);
         }
 
         static async Task<IResult> GetPlayListCover(
             IMediator mediator,
             IStorageService storageService,
+            CurrentUser currentUser,
             HttpResponse response,
             Guid id,
             CancellationToken cancellationToken,
             string size = "medium")
         {
-            var result = await mediator.Send(new GetPlayListCoverQuery(id, PictureSizeMapper.ToPictureSize(size)), cancellationToken);
+            var result = await mediator.Send(new GetPlayListCoverQuery(id, PictureSizeMapper.ToPictureSize(size), currentUser.Id), cancellationToken);
             if (result.IsError) return Results.NotFound();
 
             var location = result.Value;
-            var stream = await storageService.GetFileAsync(location.Bucket, location.Key, cancellationToken);
-            response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
+            if (stream == null) return Results.NotFound();
+
+            response.Headers.CacheControl = location.IsPublic ? "public, max-age=300" : "private, max-age=300";
             return Results.Stream(stream, location.ContentType);
         }
 

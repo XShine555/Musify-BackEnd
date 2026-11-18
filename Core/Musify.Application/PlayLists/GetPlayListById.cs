@@ -31,6 +31,8 @@ namespace Musify.Application.PlayLists
 
             if (entry == null) return Error.NotFound();
 
+            if (entry.PlayList.LifeCycleStatus != LifeCycleStatus.Active) return Error.NotFound();
+
             if (entry.PlayList.Visibility == PlaylistVisibility.Private
                 && entry.PlayList.UserId != request.RequestingUserId)
                 return Error.NotFound();

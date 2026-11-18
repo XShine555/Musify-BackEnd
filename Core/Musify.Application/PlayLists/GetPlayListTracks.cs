@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Tracks.Responses;
+using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
 
@@ -12,7 +13,8 @@ namespace Musify.Application.PlayLists
     public record GetPlayListTracksQuery(
         Guid PlayListId,
         int PageNumber,
-        int PageSize)
+        int PageSize,
+        long? RequestingUserId = null)
         : IQuery<ErrorOr<PaginatedResponse<TrackApplicationResponse>>>;
 
     public class GetPlayListTracksQueryHandler(IDatabase database)
@@ -20,16 +22,24 @@ namespace Musify.Application.PlayLists
     {
         public async ValueTask<ErrorOr<PaginatedResponse<TrackApplicationResponse>>> Handle(GetPlayListTracksQuery request, CancellationToken cancellationToken)
         {
-            var playListExists = await database.PlayLists
+            var playList = await database.PlayLists
                 .AsNoTracking()
-                .AnyAsync(p => p.Id == request.PlayListId, cancellationToken);
-            if (!playListExists) return Error.NotFound();
+                .Where(p => p.Id == request.PlayListId)
+                .Select(p => new { p.UserId, p.Visibility, p.LifeCycleStatus })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (playList == null) return Error.NotFound();
+
+            if (playList.LifeCycleStatus != LifeCycleStatus.Active) return Error.NotFound();
+
+            if (playList.Visibility == PlaylistVisibility.Private && playList.UserId != request.RequestingUserId) return Error.NotFound();
 
             var tracksQuery = database.PlayListHasTracks
                 .AsNoTracking()
                 .Include(plt => plt.Track.Owner)
                 .Include(plt => plt.Track.Tags)
-                .Where(plt => plt.PlayListId == request.PlayListId);
+                .Where(plt => plt.PlayListId == request.PlayListId)
+                .Where(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
             var totalCount = await tracksQuery.CountAsync(cancellationToken);
 

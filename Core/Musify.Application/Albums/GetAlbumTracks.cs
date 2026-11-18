@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Tracks.Responses;
+using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
 
@@ -29,7 +30,8 @@ namespace Musify.Application.Albums
                 .AsNoTracking()
                 .Include(albumTrack => albumTrack.Track.Owner)
                 .Include(albumTrack => albumTrack.Track.Tags)
-                .Where(albumTrack => albumTrack.AlbumId == request.AlbumId);
+                .Where(albumTrack => albumTrack.AlbumId == request.AlbumId)
+                .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
             var totalCount = await tracksQuery.CountAsync(cancellationToken);
 

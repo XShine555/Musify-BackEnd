@@ -3,6 +3,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Domain.ValueObjects;
 using Musify.Application.Tracks.Responses;
 using X.PagedList;
 using X.PagedList.EF;
@@ -24,7 +25,7 @@ namespace Musify.Application.Likes
                 .AsNoTracking()
                 .Include(like => like.Track.Owner)
                 .Include(like => like.Track.Tags)
-                .Where(like => like.UserId == request.UserId);
+                .Where(like => like.UserId == request.UserId && like.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
             var totalCount = await likesQuery.CountAsync(cancellationToken);
 

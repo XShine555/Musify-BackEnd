@@ -75,6 +75,7 @@ namespace Musify.Api.Endpoints
                 .RequireAuthorization()
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound)
                 .Produces(StatusCodes.Status409Conflict);
 
@@ -108,6 +109,7 @@ namespace Musify.Api.Endpoints
                 .Produces<TrackResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound)
                 .Produces(StatusCodes.Status409Conflict);
 
@@ -119,6 +121,7 @@ namespace Musify.Api.Endpoints
                 .Produces<TrackResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound)
                 .Produces(StatusCodes.Status409Conflict);
 
@@ -172,8 +175,10 @@ namespace Musify.Api.Endpoints
             if (result.IsError) return Results.NotFound();
 
             var location = result.Value;
-            var stream = await storageService.GetFileAsync(location.Bucket, location.Key, cancellationToken);
-            response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
+            if (stream == null) return Results.NotFound();
+
+            response.Headers.CacheControl = "public, max-age=300";
             return Results.Stream(stream, location.ContentType);
         }
 
@@ -202,13 +207,14 @@ namespace Musify.Api.Endpoints
 
         static async Task<IResult> GetTracksByUserId(
             IMediator mediator,
+            CurrentUser currentUser,
             long userId,
             CancellationToken cancellationToken,
             string? name,
             int pageNumber = 1,
             int pageSize = 10)
         {
-            var result = await mediator.Send(new GetTracksByUserIdQuery(userId, name, pageNumber, pageSize), cancellationToken);
+            var result = await mediator.Send(new GetTracksByUserIdQuery(userId, name, pageNumber, pageSize, currentUser.Id), cancellationToken);
             return result.ToHttpResult(TrackResponseMapper.ToResponse);
         }
 

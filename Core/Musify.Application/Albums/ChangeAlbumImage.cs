@@ -44,17 +44,19 @@ namespace Musify.Application.Albums
             if (album.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("Album {AlbumId} does not belong to user {UserId}", request.AlbumId, request.UserId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.ImageIntentId,
                 request.UserId,
+                UploadIntentPurpose.AlbumPicture,
                 cancellationToken);
             if (validation.IsError) return validation.Errors;
 
             var pictureIntent = validation.Value;
+            pictureIntent.Consume();
             album.Pictures = new AlbumPictures
             {
                 OriginalName = pictureIntent.ObjectName,
@@ -71,6 +73,11 @@ namespace Musify.Application.Albums
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException exception)
+            {
+                logger.LogWarning(exception, "Upload intent changed concurrently");
+                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

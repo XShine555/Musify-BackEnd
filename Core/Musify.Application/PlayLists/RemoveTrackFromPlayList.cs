@@ -27,7 +27,7 @@ namespace Musify.Application.PlayLists
             if (playList.UserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             var link = await database.PlayListHasTracks

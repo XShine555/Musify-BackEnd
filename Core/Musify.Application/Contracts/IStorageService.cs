@@ -4,6 +4,11 @@ namespace Musify.Application.Contracts
     {
         Task<Stream> GetFileAsync(string bucket, string key, CancellationToken cancellationToken);
 
+        /// <summary>
+        /// Opens the object for reading. Returns null when the object does not exist.
+        /// </summary>
+        Task<Stream?> TryGetFileAsync(string bucket, string key, CancellationToken cancellationToken);
+
         Task<ObjectMetaData?> HeadObjectAsync(string bucket, string key, CancellationToken cancellationToken);
 
         Task<string> GetUrlAsync(string bucket, string key, TimeSpan ExpirationTime, CancellationToken cancellationToken);

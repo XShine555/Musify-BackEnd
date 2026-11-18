@@ -14,20 +14,20 @@ namespace Musify.Domain.Entities.Users
         public required long Id { get; set; }
 
         [Required]
-        [MaxLength(48)]
+        [MaxLength(UserFieldLimits.NameMaxLength)]
         public required string Name { get; set; }
 
         [Required]
-        [MaxLength(48)]
+        [MaxLength(UserFieldLimits.NameMaxLength)]
         public required string NormalizedName { get; set; }
 
-        [MaxLength(48)]
+        [MaxLength(UserFieldLimits.NameMaxLength)]
         public string? FirstName { get; set; }
 
-        [MaxLength(48)]
+        [MaxLength(UserFieldLimits.NameMaxLength)]
         public string? SecondName { get; set; }
 
-        [MaxLength(2048)]
+        [MaxLength(UserFieldLimits.ProfilePictureUrlMaxLength)]
         public string? ProfilePictureUrl { get; set; }
 
         [Required]

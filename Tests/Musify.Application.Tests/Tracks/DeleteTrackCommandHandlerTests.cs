@@ -39,7 +39,7 @@ namespace Musify.Application.Tests.Tracks
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsUnauthorized()
+        public async Task Handle_NotOwner_ReturnsForbidden()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
@@ -48,7 +48,37 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new DeleteTrackCommand(stranger.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Handle_TrackAlreadyRemoving_ReturnsConflictWithoutPublishing()
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner);
+            track.LifeCycleStatus = LifeCycleStatus.Removing;
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            await eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.DeleteTrackEvent>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task Handle_FailedTrack_CanStillBeDeleted()
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner);
+            track.LifeCycleStatus = LifeCycleStatus.Failed;
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsError);
+            var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
+            Assert.NotNull(stored);
+            Assert.Equal(LifeCycleStatus.Removing, stored.LifeCycleStatus);
         }
 
         [Fact]

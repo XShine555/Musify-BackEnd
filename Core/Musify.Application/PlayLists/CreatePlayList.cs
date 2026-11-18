@@ -73,6 +73,12 @@ namespace Musify.Application.PlayLists
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateConcurrencyException exception)
+            {
+                database.PlayLists.Entry(playList).State = EntityState.Detached;
+                logger.LogWarning(exception, "Upload intent changed concurrently");
+                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to save playlist for user {UserId}", request.UserId);
@@ -89,9 +95,11 @@ namespace Musify.Application.PlayLists
             if (!request.PictureIntentId.HasValue) return new ResolvedPlayListPictures(null, null);
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
-                uploadIntentConfiguration, request.PictureIntentId.Value, request.UserId, cancellationToken);
+                uploadIntentConfiguration, request.PictureIntentId.Value, request.UserId, UploadIntentPurpose.PlayListPicture, cancellationToken);
 
             if (validation.IsError) return validation.Errors;
+
+            validation.Value.Consume();
 
             return new ResolvedPlayListPictures(new PlayListPictures
             {

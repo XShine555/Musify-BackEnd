@@ -39,7 +39,7 @@ namespace Musify.Application.Tracks
             if (track.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} unauthorized to change track {TrackId}", request.UserId, request.TrackId);
-                return Error.Unauthorized();
+                return Error.Forbidden();
             }
 
             if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 200)

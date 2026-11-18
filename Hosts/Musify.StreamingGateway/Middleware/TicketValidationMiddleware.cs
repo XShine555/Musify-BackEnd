@@ -72,20 +72,30 @@ namespace Musify.StreamingGateway.Middleware
 
         static bool TryClampRange(HttpContext context, long maxBytes)
         {
+            var previewRange = $"bytes=0-{maxBytes - 1}";
             var rangeHeader = context.Request.Headers.Range;
             if (StringValues.IsNullOrEmpty(rangeHeader))
             {
-                context.Request.Headers.Range = $"bytes=0-{maxBytes - 1}";
+                context.Request.Headers.Range = previewRange;
                 return true;
             }
 
-            if (!RangeHeaderValue.TryParse(rangeHeader.ToString(), out var range) || range.Ranges.Count != 1)
+            var isValidRange = RangeHeaderValue.TryParse(rangeHeader.ToString(), out var range);
+            if (isValidRange == false || range == null || range.Unit.Equals("bytes", StringComparison.OrdinalIgnoreCase) == false || range.Ranges.Count != 1)
             {
+                context.Request.Headers.Range = previewRange;
                 return true;
             }
 
             var requested = range.Ranges.Single();
-            var start = requested.From ?? 0;
+            if (requested.From == null)
+            {
+                // A suffix range addresses the end of the object, which lies outside the preview window.
+                context.Request.Headers.Range = previewRange;
+                return true;
+            }
+
+            var start = requested.From.Value;
             if (start >= maxBytes) return false;
 
             var end = requested.To != null ? Math.Min(requested.To.Value, maxBytes - 1) : maxBytes - 1;

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ErrorOr;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
@@ -148,6 +149,22 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+        }
+
+        [Fact]
+        public async Task Handle_IntentConsumedConcurrently_ReturnsConflictAndPersistsNoTrack()
+        {
+            var user = TestEntities.User();
+            var (picture, audio) = SeedIntents(user.Id);
+            await SeedAsync(user, picture, audio);
+            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreateTrackResourcesEvent>(eventBus, Database, UploadIntentStatus.Consumed);
+
+            var result = await CreateHandler().Handle(
+                new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop]),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.False(await Database.Tracks.AnyAsync(TestContext.Current.CancellationToken));
         }
     }
 }
