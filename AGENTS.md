@@ -52,7 +52,6 @@ These rules apply to the entire Backend repository.
 - Tests live in `Tests/Musify.<Project>.Tests`, one project per production
   project.
 
-<!-- BEGIN shared:general (generated from Standards/Agents/General.md; edit it there) -->
 ## General rules
 
 Base rules for every repository and every language. Language, framework, and infrastructure rules add to them. If two rules conflict, the more specific one wins, then the project's own `AGENTS.md`.
@@ -212,9 +211,9 @@ Rules:
   - Folders `node_modules`, `static`, `public`, `bin`, `obj`.
   - Compound extensions that tools pair by name: `Page.axaml.cs`, `Name.test.ts`, `Name.d.ts`.
 - Generated files (EF Core migrations, generated API clients) keep the generator's names.
-- Other justified exceptions go in `naming.allow` of the repository in `Standards/Repos.json`, with a reason.
+- Document any other justified exception in this file, with the reason.
 
-Web projects (`naming.webSource` set in `Repos.json`), inside `Src/`, `static/`, and `public/`:
+Web projects, inside `Src/`, `static/`, and `public/`:
 
 | What | Convention | Example |
 | --- | --- | --- |
@@ -225,11 +224,7 @@ Web projects (`naming.webSource` set in `Repos.json`), inside `Src/`, `static/`,
 
 The source root itself is named `Src/` (SvelteKit: `kit.files.src = 'Src'`); everything below it follows the table. Outside `Src/` a web project follows the general rule: `Docs/`, `Scripts/`, `Tests/`.
 
-To add another framework, add its convention to this table and a new `webSource` value in `Scripts/CheckNames.mjs`.
-
 Rename with `git mv`. On a case-insensitive file system a case-only rename takes two steps (`git mv a a.tmp && git mv a.tmp A`).
-
-Check: `node <Standards>/Scripts/CheckNames.mjs --repo <Name>` (in CI add `--root <workspace>`). It lists each violation with the suggested name and exits with 1.
 
 ### Types and files
 
@@ -245,11 +240,8 @@ Check: `node <Standards>/Scripts/CheckNames.mjs --repo <Name>` (in CI add `--roo
 ### Tooling
 
 - If a tool can check a rule (`.editorconfig`, analyzer, ESLint, Prettier), the tool enforces it. The text gives the reason and an example.
-- Shared config files start with "Generated from Standards. Edit it there." Change `Standards`, then run its sync script. Do not edit them in a project.
 - Line endings are LF everywhere (`.gitattributes`: `* text=auto eol=lf`, `.editorconfig`: `end_of_line = lf`).
-<!-- END shared:general -->
 
-<!-- BEGIN shared:csharp (generated from Standards/Agents/CSharp.md; edit it there) -->
 ## C# rules
 
 For handwritten C# code and tests. Generated code keeps its generator's style. Apply to new and touched code only.
@@ -451,7 +443,6 @@ The example leaves out logging and error handling that real code needs.
 - Enum validation and wire compatibility.
 - Casing and `_` prefix.
 - Do not copy existing violations.
-<!-- END shared:csharp -->
 
 ## Backend code rules
 
@@ -600,17 +591,14 @@ These describe how the existing code is written. Follow them in new code, and ma
 ## Verification and documentation
 
 - Run `bash Scripts/Verify.sh` before finishing a change.
-- The script runs, in order, and reports every failed step at the end: `sync.mjs --check` for this repository; `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Musify.slnx`; `dotnet build Musify.slnx`; and `dotnet test --solution Musify.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers, so they run only when `docker info` succeeds; otherwise the other test projects run and the skipped ones are listed.
-- After a change in `Standards`, run `node ../Standards/Scripts/Sync.mjs` (without `--check`) to update the generated files.
+- The script runs, in order, and reports every failed step at the end: `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Musify.slnx`; `dotnet build Musify.slnx`; and `dotnet test --solution Musify.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers, so they run only when `docker info` succeeds; otherwise the other test projects run and the skipped ones are listed.
 - For backend code changes, restore and build `Musify.slnx`, then run its relevant test projects.
 - Update OpenAPI and operational documentation when routes, configuration, migrations, ports, or health behavior change.
 - Document required runtime configuration without including real credentials.
 
-<!-- BEGIN shared:version-control (generated from Standards/Agents/VersionControl.md; edit it there) -->
 ## Version control
 
 - Do not add an AI `Co-Authored-By` trailer, or any other AI attribution line, to commit messages or pull request descriptions. Commits carry only the human author.
 - Write commit messages in English. Make one logical change per commit.
 - Do not bypass hooks or verification (for example `--no-verify`).
 - Change only files that belong to the task. Leave unrelated modified files untouched and unstaged.
-<!-- END shared:version-control -->
