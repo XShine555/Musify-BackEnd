@@ -7,9 +7,7 @@ stream them without the bytes ever passing through the API.
 This folder documents the Backend repository: its architecture, API, storage,
 streaming, media processing, and development workflow.
 
-Repository development rules live in [AGENTS.md](../AGENTS.md). The
-user-facing conversation language rule is documented separately in
-[CHAT.md](../CHAT.md).
+Repository development rules live in [AGENTS.md](../AGENTS.md).
 
 ## Index
 
