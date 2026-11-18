@@ -31,4 +31,4 @@ local development details. See [AGENTS.md](AGENTS.md) for repository rules.
 
 ## Verification
 
-Run `bash Scripts/verify.sh` from the repository root before finishing a change. Gitea Actions runs the same script on every push to `master` and on pull requests (`.gitea/workflows/ci.yml`). See `AGENTS.md` for the list of steps.
+Run `bash Scripts/Verify.sh` from the repository root before finishing a change. See `AGENTS.md` for the list of steps.
