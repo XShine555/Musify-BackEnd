@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name) ]
+    [Collection(ApiCollection.Name)]
     public sealed class AlbumEndpointsTests(ApiTestFixture fixture)
     {
         async Task<long> CreateUserAsync()

@@ -7,21 +7,24 @@ namespace Musify.Api.Extensions
     {
         public static IResult ToHttpResult<T>(this ErrorOr<T> result)
         {
-            if (result.IsError) return Problem(result.Errors);
+            if (result.IsError)
+                return Problem(result.Errors);
 
             return typeof(T) == typeof(Success) ? Results.NoContent() : Results.Ok(result.Value);
         }
 
         public static IResult ToHttpResult<T, TResponse>(this ErrorOr<T> result, Func<T, TResponse> map)
         {
-            if (result.IsError) return Problem(result.Errors);
+            if (result.IsError)
+                return Problem(result.Errors);
 
             return Results.Ok(map(result.Value));
         }
 
         public static IResult ToCreatedResult<T>(this ErrorOr<T> result, Func<T, string> locationFactory)
         {
-            if (result.IsError) return Problem(result.Errors);
+            if (result.IsError)
+                return Problem(result.Errors);
 
             return Results.Created(locationFactory(result.Value), result.Value);
         }
@@ -31,7 +34,8 @@ namespace Musify.Api.Extensions
             Func<T, TResponse> map,
             Func<TResponse, string> locationFactory)
         {
-            if (result.IsError) return Problem(result.Errors);
+            if (result.IsError)
+                return Problem(result.Errors);
 
             var response = map(result.Value);
             return Results.Created(locationFactory(response), response);

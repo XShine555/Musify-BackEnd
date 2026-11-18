@@ -1,5 +1,5 @@
-using Musify.Api.DataTransferObjects.PlayBack.Contexts;
 using System.Text.Json.Serialization;
+using Musify.Api.DataTransferObjects.PlayBack.Contexts;
 using Musify.Application.PlayBack.Models.Enums;
 
 namespace Musify.Api.DataTransferObjects.PlayBack.Operations

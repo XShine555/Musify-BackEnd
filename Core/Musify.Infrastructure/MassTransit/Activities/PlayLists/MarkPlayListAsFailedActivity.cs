@@ -7,7 +7,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.PlayLists
 {
-    internal class MarkPlayListAsFailedActivity(
+    class MarkPlayListAsFailedActivity(
         IDatabase database,
         ILogger<MarkPlayListAsFailedActivity> logger)
         : IExecuteActivity<MarkPlayListAsFailedArguments>

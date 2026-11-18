@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.Services;
@@ -136,7 +136,8 @@ namespace Musify.Infrastructure.Tests.Services
         public void PictureConfiguration_BindsQualityOrUsesDefault(string? value, int expected)
         {
             var values = new Dictionary<string, string?>();
-            if (value != null) values["Picture:WebpQuality"] = value;
+            if (value != null)
+                values["Picture:WebpQuality"] = value;
 
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
             var services = new ServiceCollection();

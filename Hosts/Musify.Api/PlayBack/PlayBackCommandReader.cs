@@ -9,7 +9,7 @@ namespace Musify.Api.PlayBack
 {
     public static class PlayBackCommandReader
     {
-        static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
         {
             AllowOutOfOrderMetadataProperties = true,
             RespectNullableAnnotations = true,
@@ -25,13 +25,16 @@ namespace Musify.Api.PlayBack
             {
                 var node = await JsonNode.ParseAsync(request.Body, cancellationToken: cancellationToken);
                 var body = node as JsonObject;
-                if (body == null) return Error.Validation(description: "A playback command object is required.");
+                if (body == null)
+                    return Error.Validation(description: "A playback command object is required.");
 
-                var command = body.Deserialize<PlayBackCommandRequest>(JsonOptions);
-                if (command == null) return Error.Validation(description: "A playback command is required.");
+                var command = body.Deserialize<PlayBackCommandRequest>(_jsonOptions);
+                if (command == null)
+                    return Error.Validation(description: "A playback command is required.");
 
                 var validated = PlayBackCommandValidator.Validate(command);
-                if (validated.IsError) return validated.Errors;
+                if (validated.IsError)
+                    return validated.Errors;
 
                 return PlayBackRequestMapper.ToApplication(validated.Value);
             }

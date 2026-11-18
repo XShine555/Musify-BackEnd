@@ -6,13 +6,13 @@ namespace Musify.Application.Tests.TestSupport
 {
     public abstract class HandlerTestBase : IAsyncLifetime
     {
-        TestDatabase database = null!;
+        TestDatabase _database = null!;
 
-        protected TestDatabase Database => database;
+        protected TestDatabase Database => _database;
 
-        public async ValueTask InitializeAsync() => database = await TestDatabase.CreateAsync();
+        public async ValueTask InitializeAsync() => _database = await TestDatabase.CreateAsync();
 
-        public ValueTask DisposeAsync() => database.DisposeAsync();
+        public ValueTask DisposeAsync() => _database.DisposeAsync();
 
         protected static ILogger<T> NoOpLogger<T>() => NullLogger<T>.Instance;
 

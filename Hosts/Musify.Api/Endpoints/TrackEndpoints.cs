@@ -7,8 +7,8 @@ using Musify.Api.Filters;
 using Musify.Api.Mappers;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
-using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Api.Endpoints
@@ -130,9 +130,9 @@ namespace Musify.Api.Endpoints
 
         static async Task<IResult> GetTracks(
             IMediator mediator,
-            CancellationToken cancellationToken,
             string? name,
             string? genre,
+            CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {
@@ -143,7 +143,7 @@ namespace Musify.Api.Endpoints
                 {
                     return Results.ValidationProblem(new Dictionary<string, string[]>
                     {
-                        [nameof(genre) ] = [$"'{genre}' is not a valid genre."]
+                        [nameof(genre)] = [$"'{genre}' is not a valid genre."]
                     });
                 }
 
@@ -172,11 +172,13 @@ namespace Musify.Api.Endpoints
             string size = "medium")
         {
             var result = await mediator.Send(new GetTrackCoverQuery(id, PictureSizeMapper.ToPictureSize(size)), cancellationToken);
-            if (result.IsError) return Results.NotFound();
+            if (result.IsError)
+                return Results.NotFound();
 
             var location = result.Value;
             var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
-            if (stream == null) return Results.NotFound();
+            if (stream == null)
+                return Results.NotFound();
 
             response.Headers.CacheControl = "public, max-age=300";
             return Results.Stream(stream, location.ContentType);
@@ -209,8 +211,8 @@ namespace Musify.Api.Endpoints
             IMediator mediator,
             CurrentUser currentUser,
             long userId,
-            CancellationToken cancellationToken,
             string? name,
+            CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {

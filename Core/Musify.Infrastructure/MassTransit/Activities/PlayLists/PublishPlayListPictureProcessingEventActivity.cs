@@ -5,7 +5,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.PlayLists
 {
-    internal class PublishPlayListPictureProcessingEventActivity(
+    class PublishPlayListPictureProcessingEventActivity(
         IPublishEndpoint publishEndpoint,
         ILogger<PublishPlayListPictureProcessingEventActivity> logger)
         : IExecuteActivity<PublishPlayListPictureProcessingEventArguments>

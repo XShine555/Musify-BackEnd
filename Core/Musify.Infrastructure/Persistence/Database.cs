@@ -1,7 +1,7 @@
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Npgsql;
-using MassTransit;
+using Musify.Application.Contracts;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Mixes;
@@ -13,21 +13,21 @@ using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.MassTransit.Sagas;
+using Npgsql;
 using AppIDatabase = Musify.Application.Contracts.IDatabase;
-using Musify.Application.Contracts;
 
 namespace Musify.Infrastructure.Persistence
 {
     public class Database(DatabaseConfiguration configuration)
         : DbContext, AppIDatabase
     {
-        static readonly AuditableEntityInterceptor AuditInterceptor = new();
+        static readonly AuditableEntityInterceptor _auditInterceptor = new();
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             optionsBuilder
                 .UseNpgsql(configuration.ConnectionString, o => o.MapEnum<Genre>("genre"))
-                .AddInterceptors(AuditInterceptor);
+                .AddInterceptors(_auditInterceptor);
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

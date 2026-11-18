@@ -42,10 +42,10 @@ namespace Musify.Application.Tests.Albums
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
             var eventBus = Substitute.For<IEventBus>();
             eventBus.PublishAsync(Arg.Any<CreateAlbumResourcesEvent>(), Arg.Any<CancellationToken>())
-                .Returns(_ =>
+                .Returns(async _ =>
                 {
-                    cancellation.Cancel();
-                    return Task.FromCanceled(cancellation.Token);
+                    await cancellation.CancelAsync();
+                    cancellation.Token.ThrowIfCancellationRequested();
                 });
             var handler = new CreateAlbumCommandHandler(eventBus, database,
                 new UploadIntentValidator(database, storage), NullLogger<CreateAlbumCommandHandler>.Instance,

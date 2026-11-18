@@ -1,9 +1,9 @@
-using MassTransit.Courier.Contracts;
 using MassTransit;
+using MassTransit.Courier.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Tests.TestSupport;
-using Musify.Infrastructure.MassTransit.Consumers;
 using Musify.Infrastructure.MassTransit;
+using Musify.Infrastructure.MassTransit.Consumers;
 using NSubstitute;
 using Xunit;
 

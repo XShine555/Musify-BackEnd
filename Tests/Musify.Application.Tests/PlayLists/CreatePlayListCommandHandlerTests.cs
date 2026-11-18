@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using ErrorOr;
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists;
 using Musify.Application.Services;
@@ -11,13 +11,13 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class CreatePlayListCommandHandlerTests : HandlerTestBase
     {
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         CreatePlayListCommandHandler CreateHandler() => new(
-            eventBus,
+            _eventBus,
             Database,
-            new UploadIntentValidator(Database, storageService),
+            new UploadIntentValidator(Database, _storageService),
             NoOpLogger<CreatePlayListCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.PlayList(),
@@ -36,13 +36,13 @@ namespace Musify.Application.Tests.PlayLists
             Assert.False(result.IsError);
             Assert.Equal("My Playlist", result.Value.Name);
             Assert.Null(result.Value.SmallImageKeyName);
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.CreatePlayListResourcesEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.CreatePlayListResourcesEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
         public async Task Handle_WithValidPictureIntent_PublishesResourcesEvent()
         {
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 1024));
 
@@ -58,7 +58,7 @@ namespace Musify.Application.Tests.PlayLists
             var stored = await Database.PlayLists.FindAsync([result.Value.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("cover.webp", stored.Pictures?.OriginalName);
-            await eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreatePlayListResourcesEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreatePlayListResourcesEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -115,13 +115,13 @@ namespace Musify.Application.Tests.PlayLists
         [Fact]
         public async Task Handle_IntentConsumedConcurrently_ReturnsConflictAndPersistsNoPlayList()
         {
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 1024));
             var user = TestEntities.User();
             var intent = TestEntities.UploadIntent(user.Id, Musify.Domain.ValueObjects.UploadIntentPurpose.PlayListPicture, objectName: "cover.webp");
             await SeedAsync(user, intent);
-            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreatePlayListResourcesEvent>(eventBus, Database, Musify.Domain.ValueObjects.UploadIntentStatus.Consumed);
+            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreatePlayListResourcesEvent>(_eventBus, Database, Musify.Domain.ValueObjects.UploadIntentStatus.Consumed);
 
             var result = await CreateHandler().Handle(
                 new CreatePlayListCommand(user.Id, "My Playlist", null, intent.Id),

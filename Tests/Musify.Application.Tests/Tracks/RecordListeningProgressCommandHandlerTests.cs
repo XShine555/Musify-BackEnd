@@ -115,9 +115,9 @@ namespace Musify.Application.Tests.Tracks
         }
 
         [Theory]
-        [InlineData(-1) ]
-        [InlineData(double.NaN) ]
-        [InlineData(double.PositiveInfinity) ]
+        [InlineData(-1)]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
         public async Task Handle_InvalidSeconds_ReturnsValidationError(double seconds)
         {
             var (user, listen) = await SeedListenAsync(200, DateTime.UtcNow.AddSeconds(-60));

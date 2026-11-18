@@ -20,7 +20,8 @@ namespace Musify.Application.Users
                 .Select(u => UserApplicationResponse.FromEntity(u))
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (user == null) return Error.NotFound();
+            if (user == null)
+                return Error.NotFound();
 
             return user;
         }

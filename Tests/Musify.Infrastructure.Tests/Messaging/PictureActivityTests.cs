@@ -1,16 +1,16 @@
+using MassTransit;
 using MassTransit.Courier.Contracts;
 using MassTransit.Testing;
-using MassTransit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
+using Musify.Infrastructure.MassTransit;
 using Musify.Infrastructure.MassTransit.Activities.Pictures;
 using Musify.Infrastructure.MassTransit.Arguments;
 using Musify.Infrastructure.MassTransit.Logs;
 using Musify.Infrastructure.MassTransit.RoutingSlip;
-using Musify.Infrastructure.MassTransit;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Messaging

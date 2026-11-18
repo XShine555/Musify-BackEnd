@@ -1,4 +1,4 @@
-﻿namespace Musify.Application.Events
+namespace Musify.Application.Events
 {
     public record ChangeTrackAudioEvent(
         Guid TrackId,

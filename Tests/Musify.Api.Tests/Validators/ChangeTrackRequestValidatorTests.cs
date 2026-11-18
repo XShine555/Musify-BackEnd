@@ -7,12 +7,12 @@ namespace Musify.Api.Tests.Validators
 {
     public sealed class ChangeTrackRequestValidatorTests
     {
-        readonly ChangeTrackRequestValidator validator = new();
+        readonly ChangeTrackRequestValidator _validator = new();
 
         [Fact]
         public void Validate_ValidRequest_Passes()
         {
-            var result = validator.Validate(new ChangeTrackRequest("Title", [Genre.Rock, Genre.Indie]));
+            var result = _validator.Validate(new ChangeTrackRequest("Title", [Genre.Rock, Genre.Indie]));
 
             Assert.True(result.IsValid);
         }
@@ -23,7 +23,7 @@ namespace Musify.Api.Tests.Validators
         [InlineData("   ")]
         public void Validate_MissingTitle_Fails(string? title)
         {
-            var result = validator.Validate(new ChangeTrackRequest(title!, [Genre.Rock]));
+            var result = _validator.Validate(new ChangeTrackRequest(title!, [Genre.Rock]));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangeTrackRequest.Title));
@@ -32,7 +32,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_TitleOverMaxLength_Fails()
         {
-            var result = validator.Validate(new ChangeTrackRequest(new string('a', 201), [Genre.Rock]));
+            var result = _validator.Validate(new ChangeTrackRequest(new string('a', 201), [Genre.Rock]));
 
             Assert.False(result.IsValid);
         }
@@ -40,7 +40,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_MissingTags_Fails()
         {
-            var result = validator.Validate(new ChangeTrackRequest("Title", null!));
+            var result = _validator.Validate(new ChangeTrackRequest("Title", null!));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangeTrackRequest.Tags));
@@ -49,7 +49,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_EmptyTags_Fails()
         {
-            var result = validator.Validate(new ChangeTrackRequest("Title", []));
+            var result = _validator.Validate(new ChangeTrackRequest("Title", []));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangeTrackRequest.Tags));
@@ -58,7 +58,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_UndefinedGenre_Fails()
         {
-            var result = validator.Validate(new ChangeTrackRequest("Title", [(Genre)9999]));
+            var result = _validator.Validate(new ChangeTrackRequest("Title", [(Genre)9999]));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangeTrackRequest.Tags));
@@ -67,7 +67,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_IncompatibleGenres_Fails()
         {
-            var result = validator.Validate(new ChangeTrackRequest("Title", [Genre.Classical, Genre.Metal]));
+            var result = _validator.Validate(new ChangeTrackRequest("Title", [Genre.Classical, Genre.Metal]));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangeTrackRequest.Tags));

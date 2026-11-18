@@ -21,10 +21,10 @@ namespace Musify.Application.Tests.PlayBack
     {
         const long UserId = 1;
 
-        readonly PlayBackQueue queue = new(TestConfigurations.PlayBack());
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        readonly Guid thisDeviceId = Guid.NewGuid();
-        readonly Guid otherDeviceId = Guid.NewGuid();
+        readonly PlayBackQueue _queue = new(TestConfigurations.PlayBack());
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+        readonly Guid _thisDeviceId = Guid.NewGuid();
+        readonly Guid _otherDeviceId = Guid.NewGuid();
 
         PlayBackStateStore StateStore => new(Database);
         PlayBackSnapShotReader SnapshotReader => new(Database, StateStore);
@@ -34,8 +34,8 @@ namespace Musify.Application.Tests.PlayBack
         PlayBackCommandExecutor CommandExecutor => new(
             Database,
             new PlayBackContextResolver(Database, TestConfigurations.PlayBack()),
-            queue,
-            eventBus,
+            _queue,
+            _eventBus,
             StateStore,
             DeviceStore);
 
@@ -59,7 +59,7 @@ namespace Musify.Application.Tests.PlayBack
                 Type = PlayBackDeviceType.Web,
                 ConnectedAt = lastSeenAt,
                 LastSeenAt = lastSeenAt
-            } );
+            });
         }
 
         async Task<Guid> SeedTrackAsync()
@@ -93,44 +93,44 @@ namespace Musify.Application.Tests.PlayBack
         [Fact]
         public async Task Transfer_ToAnOnlineDevice_ChangesOwnerPreservesPlayingAndAdvancesRevision()
         {
-            await SeedDeviceAsync(thisDeviceId);
-            await SeedDeviceAsync(otherDeviceId);
-            var started = await StartOnAsync(thisDeviceId);
+            await SeedDeviceAsync(_thisDeviceId);
+            await SeedDeviceAsync(_otherDeviceId);
+            var started = await StartOnAsync(_thisDeviceId);
 
-            var transferred = await ExecuteAsync(thisDeviceId, new TransferPlayBackOperation(otherDeviceId), started.Version);
+            var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), started.Version);
 
             Assert.False(transferred.IsError);
-            Assert.Equal(otherDeviceId, transferred.Value.State.ActiveDeviceId);
+            Assert.Equal(_otherDeviceId, transferred.Value.State.ActiveDeviceId);
             Assert.True(transferred.Value.State.IsPlaying);
             Assert.True(transferred.Value.State.PositionRevision > started.State.PositionRevision);
             Assert.Equal(started.State.CurrentEntryId, transferred.Value.State.CurrentEntryId);
-            await eventBus.Received().PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
-            await eventBus.Received().PublishAsync(new PlayBackTrackChangedEvent(UserId, transferred.Value.Version), Token);
+            await _eventBus.Received().PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+            await _eventBus.Received().PublishAsync(new PlayBackTrackChangedEvent(UserId, transferred.Value.Version), Token);
         }
 
         [Fact]
         public async Task Transfer_WhilePaused_KeepsPlaybackPaused()
         {
-            await SeedDeviceAsync(thisDeviceId);
-            await SeedDeviceAsync(otherDeviceId);
-            var started = await StartOnAsync(thisDeviceId);
+            await SeedDeviceAsync(_thisDeviceId);
+            await SeedDeviceAsync(_otherDeviceId);
+            var started = await StartOnAsync(_thisDeviceId);
             var entryId = started.State.CurrentEntryId ?? throw new InvalidOperationException("Expected an entry.");
-            var paused = await ExecuteAsync(thisDeviceId, new SetPlayingPlayBackOperation(entryId, IsPlaying: false), started.Version);
+            var paused = await ExecuteAsync(_thisDeviceId, new SetPlayingPlayBackOperation(entryId, IsPlaying: false), started.Version);
 
-            var transferred = await ExecuteAsync(thisDeviceId, new TransferPlayBackOperation(otherDeviceId), paused.Value.Version);
+            var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), paused.Value.Version);
 
             Assert.False(transferred.IsError);
             Assert.False(transferred.Value.State.IsPlaying);
-            Assert.Equal(otherDeviceId, transferred.Value.State.ActiveDeviceId);
+            Assert.Equal(_otherDeviceId, transferred.Value.State.ActiveDeviceId);
         }
 
         [Fact]
         public async Task Transfer_ToTheActiveDevice_DoesNotAdvanceTheRevision()
         {
-            await SeedDeviceAsync(thisDeviceId);
-            var started = await StartOnAsync(thisDeviceId);
+            await SeedDeviceAsync(_thisDeviceId);
+            var started = await StartOnAsync(_thisDeviceId);
 
-            var transferred = await ExecuteAsync(thisDeviceId, new TransferPlayBackOperation(thisDeviceId), started.Version);
+            var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_thisDeviceId), started.Version);
 
             Assert.False(transferred.IsError);
             Assert.Equal(started.State.PositionRevision, transferred.Value.State.PositionRevision);
@@ -139,26 +139,26 @@ namespace Musify.Application.Tests.PlayBack
         [Fact]
         public async Task Transfer_ToAnUnknownOrOfflineDevice_IsRejectedWithoutChangingTheSession()
         {
-            await SeedDeviceAsync(thisDeviceId);
-            await SeedDeviceAsync(otherDeviceId, secondsSinceLastSeen: 600);
-            var started = await StartOnAsync(thisDeviceId);
+            await SeedDeviceAsync(_thisDeviceId);
+            await SeedDeviceAsync(_otherDeviceId, secondsSinceLastSeen: 600);
+            var started = await StartOnAsync(_thisDeviceId);
 
-            var offline = await ExecuteAsync(thisDeviceId, new TransferPlayBackOperation(otherDeviceId), started.Version);
-            var unknown = await ExecuteAsync(thisDeviceId, new TransferPlayBackOperation(Guid.NewGuid()), started.Version);
+            var offline = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), started.Version);
+            var unknown = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(Guid.NewGuid()), started.Version);
 
             Assert.Equal(ErrorType.Conflict, offline.FirstError.Type);
             Assert.Equal(ErrorType.Conflict, unknown.FirstError.Type);
             var snapshot = await SnapshotReader.GetAsync(UserId, Token);
             Assert.Equal(started.Version, snapshot.Version);
-            Assert.Equal(thisDeviceId, snapshot.State.ActiveDeviceId);
+            Assert.Equal(_thisDeviceId, snapshot.State.ActiveDeviceId);
         }
 
         [Fact]
         public async Task Transfer_WithoutACurrentEntry_IsRejected()
         {
-            await SeedDeviceAsync(otherDeviceId);
+            await SeedDeviceAsync(_otherDeviceId);
 
-            var transferred = await ExecuteAsync(thisDeviceId, new TransferPlayBackOperation(otherDeviceId), version: 0);
+            var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), version: 0);
 
             Assert.Equal(ErrorType.Conflict, transferred.FirstError.Type);
         }
@@ -166,19 +166,19 @@ namespace Musify.Application.Tests.PlayBack
         [Fact]
         public async Task Transfer_ProjectsTheElapsedPositionOfAPlayingSession()
         {
-            await SeedDeviceAsync(otherDeviceId);
+            await SeedDeviceAsync(_otherDeviceId);
             var state = new PlayBackState
             {
                 Items = [new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackEntryOrigin.Track)],
-                ActiveDeviceId = thisDeviceId,
+                ActiveDeviceId = _thisDeviceId,
                 IsPlaying = true,
                 PositionSeconds = 10,
                 UpdatedAt = DateTime.UtcNow.AddSeconds(-5)
             };
             state.CurrentEntryId = state.Items[0].Id;
-            var command = new PlayBackCommand(Guid.NewGuid(), 0, thisDeviceId, new TransferPlayBackOperation(otherDeviceId));
+            var command = new PlayBackCommand(Guid.NewGuid(), 0, _thisDeviceId, new TransferPlayBackOperation(_otherDeviceId));
 
-            var result = queue.Apply(state, command, [], DateTime.UtcNow);
+            var result = _queue.Apply(state, command, [], DateTime.UtcNow);
 
             Assert.False(result.IsError);
             Assert.InRange(state.PositionSeconds, 14.9, 16);
@@ -188,62 +188,62 @@ namespace Musify.Application.Tests.PlayBack
         [Fact]
         public async Task Start_KeepsAnOnlineRemoteActiveDevice()
         {
-            await SeedDeviceAsync(thisDeviceId);
-            await SeedDeviceAsync(otherDeviceId);
-            var first = await StartOnAsync(otherDeviceId);
+            await SeedDeviceAsync(_thisDeviceId);
+            await SeedDeviceAsync(_otherDeviceId);
+            var first = await StartOnAsync(_otherDeviceId);
             var trackId = await SeedTrackAsync();
 
             var restarted = await ExecuteAsync(
-                thisDeviceId,
+                _thisDeviceId,
                 new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart()),
                 first.Version);
 
             Assert.False(restarted.IsError);
-            Assert.Equal(otherDeviceId, restarted.Value.State.ActiveDeviceId);
+            Assert.Equal(_otherDeviceId, restarted.Value.State.ActiveDeviceId);
             Assert.True(restarted.Value.State.IsPlaying);
         }
 
         [Fact]
         public async Task Start_ClaimsOwnershipWhenTheActiveDeviceIsOfflineOrUnregistered()
         {
-            await SeedDeviceAsync(thisDeviceId);
-            await SeedDeviceAsync(otherDeviceId, secondsSinceLastSeen: 600);
-            var first = await StartOnAsync(otherDeviceId);
+            await SeedDeviceAsync(_thisDeviceId);
+            await SeedDeviceAsync(_otherDeviceId, secondsSinceLastSeen: 600);
+            var first = await StartOnAsync(_otherDeviceId);
             var trackId = await SeedTrackAsync();
 
             var restarted = await ExecuteAsync(
-                thisDeviceId,
+                _thisDeviceId,
                 new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart()),
                 first.Version);
 
             Assert.False(restarted.IsError);
-            Assert.Equal(thisDeviceId, restarted.Value.State.ActiveDeviceId);
-            await eventBus.Received().PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+            Assert.Equal(_thisDeviceId, restarted.Value.State.ActiveDeviceId);
+            await _eventBus.Received().PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
         [Fact]
         public async Task TakeOver_ChangingTheActiveDevice_PublishesADevicesChange()
         {
-            var started = await StartOnAsync(otherDeviceId);
-            eventBus.ClearReceivedCalls();
+            var started = await StartOnAsync(_otherDeviceId);
+            _eventBus.ClearReceivedCalls();
 
-            var takenOver = await ExecuteAsync(thisDeviceId, new TakeOverPlayBackOperation(), started.Version);
+            var takenOver = await ExecuteAsync(_thisDeviceId, new TakeOverPlayBackOperation(), started.Version);
 
             Assert.False(takenOver.IsError);
-            Assert.Equal(thisDeviceId, takenOver.Value.State.ActiveDeviceId);
-            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+            Assert.Equal(_thisDeviceId, takenOver.Value.State.ActiveDeviceId);
+            await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
         [Fact]
         public async Task OrdinaryCommands_DoNotPublishDevicesChanges()
         {
-            var started = await StartOnAsync(thisDeviceId);
-            eventBus.ClearReceivedCalls();
+            var started = await StartOnAsync(_thisDeviceId);
+            _eventBus.ClearReceivedCalls();
 
-            var cleared = await ExecuteAsync(thisDeviceId, new ClearPlayBackOperation(), started.Version);
+            var cleared = await ExecuteAsync(_thisDeviceId, new ClearPlayBackOperation(), started.Version);
 
             Assert.False(cleared.IsError);
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
         }
     }
 }

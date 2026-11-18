@@ -6,7 +6,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Files
 {
-    internal class CopyFileInBucketActivity(
+    class CopyFileInBucketActivity(
         IStorageService storageHandler,
         ILogger<CopyFileInBucketActivity> logger)
         : IActivity<CopyFileInBucketArguments, CopyFileInBucketLog>

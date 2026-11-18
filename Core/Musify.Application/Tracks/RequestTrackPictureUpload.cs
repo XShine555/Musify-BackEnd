@@ -1,3 +1,4 @@
+using System.Data;
 using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,6 @@ using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
-using System.Data;
 
 namespace Musify.Application.Tracks
 {
@@ -46,7 +46,7 @@ namespace Musify.Application.Tracks
 
             var expectedSizeBytes = request.ExpectedSizeBytes
                 ?? uploadIntentConfiguration.DefaultExpectedPictureSizeBytes;
-            var objectName = $"{Guid.NewGuid() }.{request.FileType.TrimStart('.').ToLowerInvariant()}";
+            var objectName = $"{Guid.NewGuid()}.{request.FileType.TrimStart('.').ToLowerInvariant()}";
             var tempKey = trackConfiguration.Routes.BuildTempPicturePath(
                 uploadIntentConfiguration.TemporalRootPrefix,
                 request.UserId,
@@ -71,7 +71,8 @@ namespace Musify.Application.Tracks
                     expectedSizeBytes,
                     1,
                     cancellationToken);
-                if (quotaCheck.IsError) return quotaCheck.Errors;
+                if (quotaCheck.IsError)
+                    return quotaCheck.Errors;
 
                 var intent = new UploadIntent
                 {

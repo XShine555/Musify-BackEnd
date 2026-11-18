@@ -6,7 +6,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 {
-    internal class ResizePictureActivity(
+    class ResizePictureActivity(
         IPictureService pictureHandler,
         ILogger<ResizePictureActivity> logger)
         : IActivity<ResizePictureLocalArguments, ResizePictureLog>
@@ -29,7 +29,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 executeContext.CancellationToken);
 
             var destinationDirectory = Path.GetDirectoryName(destinationFilePath);
-            if (!string.IsNullOrEmpty(destinationDirectory)) Directory.CreateDirectory(destinationDirectory);
+            if (!string.IsNullOrEmpty(destinationDirectory))
+                Directory.CreateDirectory(destinationDirectory);
 
             await using var destinationStream = File.Create(destinationFilePath);
             await resizedPicture.CopyToAsync(destinationStream, executeContext.CancellationToken);

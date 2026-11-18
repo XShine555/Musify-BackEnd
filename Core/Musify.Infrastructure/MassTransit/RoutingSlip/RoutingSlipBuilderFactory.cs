@@ -1,10 +1,10 @@
-using MassTransit.Courier.Contracts;
 using MassTransit;
+using MassTransit.Courier.Contracts;
 using Musify.Infrastructure.MassTransit.Consumers;
 
 namespace Musify.Infrastructure.MassTransit.RoutingSlip
 {
-    internal static class RoutingSlipBuilderFactory
+    static class RoutingSlipBuilderFactory
     {
         internal static RoutingSlipBuilder Create(Guid? correlationId)
         {

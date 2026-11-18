@@ -33,7 +33,8 @@ namespace Musify.Application.Users
             var alreadyFollowing = await database.UserFollows
                 .AsNoTracking()
                 .AnyAsync(f => f.FollowerId == request.FollowerId && f.FollowedId == request.FollowedId, cancellationToken);
-            if (alreadyFollowing) return new Success();
+            if (alreadyFollowing)
+                return new Success();
 
             var follow = new UserFollow
             {

@@ -36,13 +36,16 @@ namespace Musify.StreamingGateway.Authentication
 
         public async Task<TicketValidationResult> ValidateTicketAsync(string? token)
         {
-            if (string.IsNullOrWhiteSpace(token)) return TicketValidationResult.Invalid;
+            if (string.IsNullOrWhiteSpace(token))
+                return TicketValidationResult.Invalid;
 
             var result = await _handler.ValidateTokenAsync(token, _validationParameters);
-            if (!result.IsValid) return TicketValidationResult.Invalid;
+            if (!result.IsValid)
+                return TicketValidationResult.Invalid;
 
             var prefix = result.ClaimsIdentity?.FindFirst("prefix")?.Value;
-            if (string.IsNullOrEmpty(prefix)) return TicketValidationResult.Invalid;
+            if (string.IsNullOrEmpty(prefix))
+                return TicketValidationResult.Invalid;
 
             var maxBytesClaim = result.ClaimsIdentity?.FindFirst("maxBytes")?.Value;
             var maxBytes = long.TryParse(maxBytesClaim, out var parsed) ? parsed : (long?)null;

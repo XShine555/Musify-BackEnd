@@ -1,19 +1,18 @@
 using System.Net;
-using Musify.Api.DataTransferObjects.PlayBack.Settings;
-using Musify.Domain.ValueObjects.PlayBack;
 using System.Net.Http.Json;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Musify.Api.DataTransferObjects.PlayBack;
+using Musify.Api.DataTransferObjects.PlayBack.Contexts;
+using Musify.Api.DataTransferObjects.PlayBack.Operations;
+using Musify.Api.DataTransferObjects.PlayBack.Settings;
+using Musify.Api.DataTransferObjects.PlayBack.Starts;
 using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
-using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Application.PlayBack.Models.Enums;
-using Musify.Api.DataTransferObjects.PlayBack.Operations;
-using Musify.Api.DataTransferObjects.PlayBack.Contexts;
-using Musify.Api.DataTransferObjects.PlayBack.Starts;
-
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.ValueObjects;
+using Musify.Domain.ValueObjects.PlayBack;
 using Musify.Infrastructure.Persistence;
 using Xunit;
 
@@ -70,7 +69,7 @@ namespace Musify.Api.Tests.Endpoints
                 Type = PlayBackDeviceType.Web,
                 ConnectedAt = lastSeenAt,
                 LastSeenAt = lastSeenAt
-            } );
+            });
             await database.SaveChangesAsync(Token);
         }
 

@@ -1,6 +1,6 @@
 using Musify.Application.Shared;
 
-﻿namespace Musify.Application.Events
+namespace Musify.Application.Events
 {
     public record ChangeTrackPictureEvent(
         Guid TrackId,

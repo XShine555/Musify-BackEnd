@@ -16,7 +16,7 @@ namespace Musify.Api.Tests.Endpoints
     [Collection(ApiCollection.Name)]
     public sealed class PlayListEndpointsTests(ApiTestFixture fixture)
     {
-        static readonly JsonSerializerOptions ResponseJsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions _responseJsonOptions = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
@@ -37,7 +37,7 @@ namespace Musify.Api.Tests.Endpoints
                 new CreatePlayListRequest(name, description, null, PlaylistVisibility.Private),
                 TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();
-            return (await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(ResponseJsonOptions, TestContext.Current.CancellationToken))!;
+            return (await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken))!;
         }
 
         async Task<Guid> CreatePictureIntentAsync(HttpClient client)
@@ -71,7 +71,7 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var changed = await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(ResponseJsonOptions, TestContext.Current.CancellationToken);
+            var changed = await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(changed);
             Assert.Equal("Changed", changed.Name);
             Assert.Null(changed.Description);
@@ -121,7 +121,7 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var changed = await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(ResponseJsonOptions, TestContext.Current.CancellationToken);
+            var changed = await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(changed);
             Assert.Equal(playList.Id, changed.Id);
         }

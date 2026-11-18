@@ -53,7 +53,8 @@ namespace Musify.Application.Albums
                 request.UserId,
                 UploadIntentPurpose.AlbumPicture,
                 cancellationToken);
-            if (validation.IsError) return validation.Errors;
+            if (validation.IsError)
+                return validation.Errors;
 
             var pictureIntent = validation.Value;
             pictureIntent.Consume();
@@ -68,7 +69,8 @@ namespace Musify.Application.Albums
 
             var publishResult = await PublishChangeAlbumPictureSourceEventAsync(
                 album.Id, pictureIntent, finalPictureKey, cancellationToken);
-            if (publishResult.IsError) return publishResult.Errors;
+            if (publishResult.IsError)
+                return publishResult.Errors;
 
             try
             {

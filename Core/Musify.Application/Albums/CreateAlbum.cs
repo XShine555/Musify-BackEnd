@@ -2,16 +2,16 @@ using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Musify.Application.Configuration;
-using Musify.Application.Shared;
-using Musify.Application.Events;
 using Musify.Application.Albums.Responses;
+using Musify.Application.Configuration;
+using Musify.Application.Contracts;
+using Musify.Application.Events;
 using Musify.Application.Services;
+using Musify.Application.Shared;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
-using Musify.Application.Contracts;
 
 namespace Musify.Application.Albums
 {
@@ -46,7 +46,8 @@ namespace Musify.Application.Albums
 
             var pictureIntent = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration, request.PictureIntentId, request.UserId, UploadIntentPurpose.AlbumPicture, cancellationToken);
-            if (pictureIntent.IsError) return pictureIntent.Errors;
+            if (pictureIntent.IsError)
+                return pictureIntent.Errors;
 
             var intent = pictureIntent.Value;
             intent.Consume();
@@ -72,7 +73,8 @@ namespace Musify.Application.Albums
 
             var finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, intent.ObjectName);
             var publishResult = await PublishCreateAlbumEventAsync(album.Id, intent, finalPictureKey, cancellationToken);
-            if (publishResult.IsError) return publishResult.Errors;
+            if (publishResult.IsError)
+                return publishResult.Errors;
 
             try
             {

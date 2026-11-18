@@ -1,3 +1,4 @@
+using System.Globalization;
 using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,8 @@ namespace Musify.Application.Tracks
                 .Select(t => new { t.Id, t.Audio })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (track == null) return Error.NotFound();
+            if (track == null)
+                return Error.NotFound();
 
             if (!track.Audio.IsProcessed)
             {
@@ -42,7 +44,7 @@ namespace Musify.Application.Tracks
 
             var response = await streamIssuer.IssueAsync(track.Id, track.Audio.FolderName, request.UserId, cancellationToken);
 
-            logger.LogInformation("Issued stream ticket for track {TrackId} to user {UserId}", request.TrackId, request.UserId?.ToString() ?? "(anonymous)");
+            logger.LogInformation("Issued stream ticket for track {TrackId} to user {UserId}", request.TrackId, request.UserId?.ToString(CultureInfo.InvariantCulture) ?? "(anonymous)");
 
             return response;
         }

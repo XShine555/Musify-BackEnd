@@ -8,13 +8,13 @@ namespace Musify.Api.Tests.Extensions
 {
     public sealed class ErrorOrHttpExtensionsTests
     {
-        static readonly IServiceProvider Services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
+        static readonly IServiceProvider _services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
 
         sealed record ExecutionResult(int StatusCode, string Body);
 
         static async Task<ExecutionResult> ExecuteAsync(IResult result)
         {
-            var context = new DefaultHttpContext { RequestServices = Services };
+            var context = new DefaultHttpContext { RequestServices = _services };
             var bodyStream = new MemoryStream();
             context.Response.Body = bodyStream;
 
@@ -118,7 +118,7 @@ namespace Musify.Api.Tests.Extensions
         {
             ErrorOr<string> result = "the-id";
 
-            var context = new DefaultHttpContext { RequestServices = Services, Response = { Body = new MemoryStream() } };
+            var context = new DefaultHttpContext { RequestServices = _services, Response = { Body = new MemoryStream() } };
             await result.ToCreatedResult(value => $"/things/{value}").ExecuteAsync(context);
 
             Assert.Equal(StatusCodes.Status201Created, context.Response.StatusCode);

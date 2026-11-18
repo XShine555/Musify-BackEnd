@@ -10,11 +10,11 @@ namespace Musify.Application.Tests.Services
 {
     public sealed class TrackStreamIssuerTests : HandlerTestBase
     {
-        readonly IStreamTicketService ticketService = Substitute.For<IStreamTicketService>();
+        readonly IStreamTicketService _ticketService = Substitute.For<IStreamTicketService>();
 
         TrackStreamIssuer CreateIssuer(PlayBackConfiguration? playback = null) => new(
             Database,
-            ticketService,
+            _ticketService,
             TestConfigurations.Track(),
             TestConfigurations.StreamGateway("https://stream.musify.test/"),
             playback ?? TestConfigurations.PlayBack());
@@ -22,7 +22,7 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task IssueAsync_BuildsManifestUrlAndRecordsListeningHistory()
         {
-            ticketService.IssueTicket(7, Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("signed-token", 120));
+            _ticketService.IssueTicket(7, Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("signed-token", 120));
             var owner = TestEntities.User(7);
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
@@ -43,20 +43,20 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task IssueAsync_PassesTheProcessedAudioKeyPrefixToTheTicketService()
         {
-            ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("token", 60));
+            _ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("token", 60));
             var owner = TestEntities.User(1);
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
 
             await CreateIssuer().IssueAsync(track.Id, "folder-42", userId: 1, TestContext.Current.CancellationToken);
 
-            ticketService.Received(1).IssueTicket(1, "Tracks/ProcessedAudios/folder-42/", null);
+            _ticketService.Received(1).IssueTicket(1, "Tracks/ProcessedAudios/folder-42/", null);
         }
 
         [Fact]
         public async Task IssueAsync_AnonymousUser_SkipsListeningHistoryAndNeverThrows()
         {
-            ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("token", 60));
+            _ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("token", 60));
             var owner = TestEntities.User(1);
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
@@ -71,7 +71,7 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task IssueAsync_AnonymousUserWithFragmentConfigured_PassesTheByteCapToTheTicketService()
         {
-            ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("token", 60));
+            _ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("token", 60));
             var owner = TestEntities.User(1);
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
@@ -82,13 +82,13 @@ namespace Musify.Application.Tests.Services
             Assert.Equal(playback.AnonymousFragmentSeconds, response.PreviewDurationSeconds);
             Assert.Null(response.ListenId);
 
-            ticketService.Received(1).IssueTicket(null, "Tracks/ProcessedAudios/folder-42/", 30L * playback.EstimatedAudioBytesPerSecond);
+            _ticketService.Received(1).IssueTicket(null, "Tracks/ProcessedAudios/folder-42/", 30L * playback.EstimatedAudioBytesPerSecond);
         }
 
         [Fact]
         public async Task IssueAsync_AuthenticatedUser_IgnoresTheAnonymousFragmentCap()
         {
-            ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("token", 60));
+            _ticketService.IssueTicket(Arg.Any<long?>(), Arg.Any<string>(), Arg.Any<long?>()).Returns(new StreamTicket("token", 60));
             var owner = TestEntities.User(1);
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, track);
@@ -98,7 +98,7 @@ namespace Musify.Application.Tests.Services
 
             Assert.Null(response.PreviewDurationSeconds);
 
-            ticketService.Received(1).IssueTicket(1, "Tracks/ProcessedAudios/folder-42/", null);
+            _ticketService.Received(1).IssueTicket(1, "Tracks/ProcessedAudios/folder-42/", null);
         }
     }
 }

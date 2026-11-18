@@ -29,7 +29,7 @@ namespace Musify.Domain.Entities.Listening
         [Required]
         public bool IsCounted { get; set; }
 
-        [ForeignKey(nameof(UserId) )]
+        [ForeignKey(nameof(UserId))]
         public User User { get; set; }
 
         [ForeignKey(nameof(TrackId))]

@@ -7,7 +7,7 @@ using Musify.Domain.Entities.Tracks;
 namespace Musify.Application.Mixes
 {
 
-    internal static class MixItemMapper
+    static class MixItemMapper
     {
         public static async Task<List<MixItemApplicationResponse>> ToResponsesAsync(
             IDatabase database,

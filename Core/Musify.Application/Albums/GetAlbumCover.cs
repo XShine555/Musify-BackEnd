@@ -19,14 +19,16 @@ namespace Musify.Application.Albums
     {
         public async ValueTask<ErrorOr<AlbumCoverLocation>> Handle(GetAlbumCoverQuery request, CancellationToken cancellationToken)
         {
-            if (!Enum.IsDefined(request.Size)) return Error.Validation(description: "Unsupported picture size.");
+            if (!Enum.IsDefined(request.Size))
+                return Error.Validation(description: "Unsupported picture size.");
 
             var pictures = await database.Albums.AsNoTracking()
                 .Where(a => a.Id == request.AlbumId)
                 .Select(a => a.Pictures)
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (pictures == null) return Error.NotFound();
+            if (pictures == null)
+                return Error.NotFound();
 
             var routes = albumConfiguration.Routes;
             var (name, key) = request.Size switch
@@ -37,7 +39,8 @@ namespace Musify.Application.Albums
                 _ => throw new ArgumentOutOfRangeException(nameof(request), request.Size, "Unsupported picture size.")
             };
 
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key)) return Error.NotFound();
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key))
+                return Error.NotFound();
 
             var contentType = MimeUtility.GetMimeMapping(name);
             return new AlbumCoverLocation(storageConfiguration.Bucket, key, contentType);

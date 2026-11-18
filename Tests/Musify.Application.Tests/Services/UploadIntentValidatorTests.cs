@@ -11,22 +11,22 @@ namespace Musify.Application.Tests.Services
 {
     public sealed class UploadIntentValidatorTests : HandlerTestBase
     {
-        readonly IStorageService storageService = Substitute.For<IStorageService>();
-        readonly User owner = TestEntities.User();
+        readonly IStorageService _storageService = Substitute.For<IStorageService>();
+        readonly User _owner = TestEntities.User();
 
-        UploadIntentValidator CreateValidator() => new(Database, storageService);
+        UploadIntentValidator CreateValidator() => new(Database, _storageService);
 
         [Fact]
         public async Task ValidateAndLoadAsync_UploadedObjectWithinLimits_ReturnsTheIntent()
         {
-            storageService
+            _storageService
                 .HeadObjectAsync("bucket", "temp/object.webp", Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 2048));
 
-            var intent = TestEntities.UploadIntent(owner.Id, bucket: "bucket", key: "temp/object.webp");
-            await SeedAsync(owner, intent);
+            var intent = TestEntities.UploadIntent(_owner.Id, bucket: "bucket", key: "temp/object.webp");
+            await SeedAsync(_owner, intent);
 
-            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
             Assert.False(result.IsError);
             Assert.Equal(intent.Id, result.Value.Id);
@@ -35,10 +35,10 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task ValidateAndLoadAsync_PurposeDoesNotMatch_ReturnsValidationError()
         {
-            var intent = TestEntities.UploadIntent(owner.Id, purpose: UploadIntentPurpose.TrackAudio);
-            await SeedAsync(owner, intent);
+            var intent = TestEntities.UploadIntent(_owner.Id, purpose: UploadIntentPurpose.TrackAudio);
+            await SeedAsync(_owner, intent);
 
-            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
         }
@@ -46,7 +46,7 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task ValidateAndLoadAsync_IntentMissing_ReturnsNotFound()
         {
-            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), Guid.NewGuid(), owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), Guid.NewGuid(), _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
         }
@@ -55,8 +55,8 @@ namespace Musify.Application.Tests.Services
         public async Task ValidateAndLoadAsync_IntentBelongsToAnotherUser_ReturnsNotFound()
         {
             var stranger = TestEntities.User(2, "stranger");
-            var intent = TestEntities.UploadIntent(owner.Id);
-            await SeedAsync(owner, stranger, intent);
+            var intent = TestEntities.UploadIntent(_owner.Id);
+            await SeedAsync(_owner, stranger, intent);
 
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, stranger.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
@@ -66,10 +66,10 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task ValidateAndLoadAsync_AlreadyConsumed_ReturnsConflict()
         {
-            var intent = TestEntities.UploadIntent(owner.Id, status: UploadIntentStatus.Consumed);
-            await SeedAsync(owner, intent);
+            var intent = TestEntities.UploadIntent(_owner.Id, status: UploadIntentStatus.Consumed);
+            await SeedAsync(_owner, intent);
 
-            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
         }
@@ -77,10 +77,10 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task ValidateAndLoadAsync_PastExpiry_ReturnsValidationError()
         {
-            var intent = TestEntities.UploadIntent(owner.Id, expiresAt: DateTime.UtcNow.AddMinutes(-1));
-            await SeedAsync(owner, intent);
+            var intent = TestEntities.UploadIntent(_owner.Id, expiresAt: DateTime.UtcNow.AddMinutes(-1));
+            await SeedAsync(_owner, intent);
 
-            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
         }
@@ -88,14 +88,14 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task ValidateAndLoadAsync_ObjectNeverUploaded_ReturnsNotFound()
         {
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns((ObjectMetaData?)null);
 
-            var intent = TestEntities.UploadIntent(owner.Id);
-            await SeedAsync(owner, intent);
+            var intent = TestEntities.UploadIntent(_owner.Id);
+            await SeedAsync(_owner, intent);
 
-            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
         }
@@ -106,14 +106,14 @@ namespace Musify.Application.Tests.Services
             var config = TestConfigurations.UploadIntent();
             config.MaxUploadBytes = 1024;
 
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 2048));
 
-            var intent = TestEntities.UploadIntent(owner.Id);
-            await SeedAsync(owner, intent);
+            var intent = TestEntities.UploadIntent(_owner.Id);
+            await SeedAsync(_owner, intent);
 
-            var result = await CreateValidator().ValidateAndLoadAsync(config, intent.Id, owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().ValidateAndLoadAsync(config, intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
         }
@@ -121,9 +121,9 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task CheckQuotaAsync_WithinLimits_ReturnsSuccess()
         {
-            await SeedAsync(owner);
+            await SeedAsync(_owner);
 
-            var result = await CreateValidator().CheckQuotaAsync(TestConfigurations.UploadIntent(), owner.Id, requiredBytes: 1024, requiredIntentCount: 1, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().CheckQuotaAsync(TestConfigurations.UploadIntent(), _owner.Id, requiredBytes: 1024, requiredIntentCount: 1, TestContext.Current.CancellationToken);
 
             Assert.False(result.IsError);
         }
@@ -133,9 +133,9 @@ namespace Musify.Application.Tests.Services
         {
             var config = TestConfigurations.UploadIntent();
             config.MaxActiveUploadIntentsPerUser = 1;
-            await SeedAsync(owner, TestEntities.UploadIntent(owner.Id));
+            await SeedAsync(_owner, TestEntities.UploadIntent(_owner.Id));
 
-            var result = await CreateValidator().CheckQuotaAsync(config, owner.Id, requiredBytes: 1, requiredIntentCount: 1, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().CheckQuotaAsync(config, _owner.Id, requiredBytes: 1, requiredIntentCount: 1, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
         }
@@ -146,11 +146,11 @@ namespace Musify.Application.Tests.Services
             var config = TestConfigurations.UploadIntent();
             config.MaxActiveUploadIntentsPerUser = 1;
             await SeedAsync(
-                owner,
-                TestEntities.UploadIntent(owner.Id, status: UploadIntentStatus.Expired),
-                TestEntities.UploadIntent(owner.Id, status: UploadIntentStatus.Consumed));
+                _owner,
+                TestEntities.UploadIntent(_owner.Id, status: UploadIntentStatus.Expired),
+                TestEntities.UploadIntent(_owner.Id, status: UploadIntentStatus.Consumed));
 
-            var result = await CreateValidator().CheckQuotaAsync(config, owner.Id, requiredBytes: 1, requiredIntentCount: 1, TestContext.Current.CancellationToken);
+            var result = await CreateValidator().CheckQuotaAsync(config, _owner.Id, requiredBytes: 1, requiredIntentCount: 1, TestContext.Current.CancellationToken);
 
             Assert.False(result.IsError);
         }

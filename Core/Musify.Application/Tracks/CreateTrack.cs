@@ -3,14 +3,14 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
-using Musify.Application.Shared;
+using Musify.Application.Contracts;
 using Musify.Application.Events;
-using Musify.Application.Tracks.Responses;
 using Musify.Application.Services;
+using Musify.Application.Shared;
+using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
-using Musify.Application.Contracts;
 
 namespace Musify.Application.Tracks
 {
@@ -78,12 +78,14 @@ namespace Musify.Application.Tracks
             var pictureValidation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.PictureIntentId, request.UserId, UploadIntentPurpose.TrackPicture, cancellationToken);
-            if (pictureValidation.IsError) return pictureValidation.Errors;
+            if (pictureValidation.IsError)
+                return pictureValidation.Errors;
 
             var audioValidation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.AudioIntentId, request.UserId, UploadIntentPurpose.TrackAudio, cancellationToken);
-            if (audioValidation.IsError) return audioValidation.Errors;
+            if (audioValidation.IsError)
+                return audioValidation.Errors;
 
             var pictureIntent = pictureValidation.Value;
             var audioIntent = audioValidation.Value;

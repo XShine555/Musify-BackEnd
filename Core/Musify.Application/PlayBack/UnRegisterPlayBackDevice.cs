@@ -20,7 +20,8 @@ namespace Musify.Application.PlayBack
                 device => device.UserId == command.UserId && device.DeviceId == command.DeviceId,
                 cancellationToken);
 
-            if (device == null) return new Success();
+            if (device == null)
+                return new Success();
 
             database.PlayBackDevices.Remove(device);
             await eventBus.PublishAsync(new PlayBackDevicesChangedEvent(command.UserId), cancellationToken);

@@ -1,5 +1,5 @@
 namespace Musify.Infrastructure.MassTransit.Arguments
 {
-    internal record MarkTrackAsRemovingArguments(
+    record MarkTrackAsRemovingArguments(
         Guid TrackId);
 }

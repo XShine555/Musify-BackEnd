@@ -46,7 +46,8 @@ namespace Musify.Domain.Entities.PlayBack
 
         public void EnsureValidState()
         {
-            if (Version < 0) throw new InvalidOperationException("Playback session version cannot be negative.");
+            if (Version < 0)
+                throw new InvalidOperationException("Playback session version cannot be negative.");
 
             if (PositionRevision < 0)
             {

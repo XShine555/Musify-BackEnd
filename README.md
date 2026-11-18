@@ -28,3 +28,7 @@ dotnet test Musify.slnx --no-build -c Release
 
 See [backend documentation](Docs/README.md) for project responsibilities and
 local development details. See [AGENTS.md](AGENTS.md) for repository rules.
+
+## Verification
+
+Run `bash Scripts/verify.sh` from the repository root before finishing a change. Gitea Actions runs the same script on every push to `master` and on pull requests (`.gitea/workflows/ci.yml`; the Standards sync check needs the `STANDARDS_TOKEN` secret). See `AGENTS.md` for the list of steps.

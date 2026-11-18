@@ -1,8 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-
-using Musify.Domain.Entities.Users;
 using Musify.Domain.Abstractions;
+using Musify.Domain.Entities.Users;
 
 namespace Musify.Domain.Entities.Mixes
 {

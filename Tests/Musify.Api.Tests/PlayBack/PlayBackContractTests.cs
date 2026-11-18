@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Api.DataTransferObjects.PlayBack.Contexts;
 using Musify.Api.DataTransferObjects.PlayBack.Operations;
-using Musify.Api.DataTransferObjects.PlayBack.Starts;
 using Musify.Api.DataTransferObjects.PlayBack.Settings;
+using Musify.Api.DataTransferObjects.PlayBack.Starts;
 using Musify.Api.PlayBack;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Contexts;
@@ -17,47 +17,48 @@ namespace Musify.Api.Tests.PlayBack
 {
     public sealed class PlayBackContractTests
     {
-        static readonly Guid EntryId = Guid.Parse("11111111-1111-4111-8111-111111111111");
-        static readonly Guid OtherId = Guid.Parse("22222222-2222-4222-8222-222222222222");
+        static readonly Guid _entryId = Guid.Parse("11111111-1111-4111-8111-111111111111");
+        static readonly Guid _otherId = Guid.Parse("22222222-2222-4222-8222-222222222222");
 
         public static IEnumerable<object[]> Operations()
         {
             yield return [new TakeOverPlayBackOperationRequest()];
-            yield return [new TransferPlayBackOperationRequest(OtherId)];
-            yield return [new NextPlayBackOperationRequest(EntryId)];
-            yield return [new EndedPlayBackOperationRequest(EntryId)];
+            yield return [new TransferPlayBackOperationRequest(_otherId)];
+            yield return [new NextPlayBackOperationRequest(_entryId)];
+            yield return [new EndedPlayBackOperationRequest(_entryId)];
             yield return [new PreviousPlayBackOperationRequest()];
-            yield return [new SelectPlayBackOperationRequest(EntryId)];
-            yield return [new RemovePlayBackOperationRequest(EntryId)];
-            yield return [new MovePlayBackOperationRequest(EntryId, OtherId)];
-            yield return [new MoveToEndPlayBackOperationRequest(EntryId)];
+            yield return [new SelectPlayBackOperationRequest(_entryId)];
+            yield return [new RemovePlayBackOperationRequest(_entryId)];
+            yield return [new MovePlayBackOperationRequest(_entryId, _otherId)];
+            yield return [new MoveToEndPlayBackOperationRequest(_entryId)];
             yield return [new ClearPlayBackOperationRequest()];
-            yield return [new CheckpointPlayBackOperationRequest(EntryId, 42, IsPlaying: false)];
-            yield return [new SeekPlayBackOperationRequest(EntryId, 42)];
-            yield return [new SetPlayingPlayBackOperationRequest(EntryId, IsPlaying: true)];
+            yield return [new CheckpointPlayBackOperationRequest(_entryId, 42, IsPlaying: false)];
+            yield return [new SeekPlayBackOperationRequest(_entryId, 42)];
+            yield return [new SetPlayingPlayBackOperationRequest(_entryId, IsPlaying: true)];
             yield return [new SettingsPlayBackOperationRequest([
                 new RepeatPlayBackSettingRequest(PlayBackRepeatMode.Track), new ShufflePlayBackSettingRequest(Shuffle: true)])];
             var contexts = new PlayBackContextDto[]
             {
-                new PlaylistPlayBackContextDto(EntryId), new AlbumPlayBackContextDto(EntryId),
-                new MixPlayBackContextDto(EntryId), new TrackPlayBackContextDto(EntryId),
+                new PlaylistPlayBackContextDto(_entryId), new AlbumPlayBackContextDto(_entryId),
+                new MixPlayBackContextDto(_entryId), new TrackPlayBackContextDto(_entryId),
                 new FavoritesPlayBackContextDto(), new LibraryPlayBackContextDto(PlayBackLibrarySort.Newest),
-                new SelectionPlayBackContextDto([OtherId, EntryId, OtherId])
+                new SelectionPlayBackContextDto([_otherId, _entryId, _otherId])
             };
             foreach (var context in contexts)
             {
                 yield return [new InsertPlayBackOperationRequest(context, QueuePlacement.Next)];
                 yield return [new StartPlayBackOperationRequest(context, new BeginningPlayBackStartRequest(), Shuffle: true)];
             }
-            yield return [new StartPlayBackOperationRequest(new TrackPlayBackContextDto(EntryId), new TrackPlayBackStartRequest(EntryId))];
-            yield return [new StartPlayBackOperationRequest(new PlaylistPlayBackContextDto(EntryId), new SourceItemPlayBackStartRequest(OtherId))];
+
+            yield return [new StartPlayBackOperationRequest(new TrackPlayBackContextDto(_entryId), new TrackPlayBackStartRequest(_entryId))];
+            yield return [new StartPlayBackOperationRequest(new PlaylistPlayBackContextDto(_entryId), new SourceItemPlayBackStartRequest(_otherId))];
         }
 
         [Theory]
         [MemberData(nameof(Operations))]
         public void RequestMapping_PreservesIdentityAcrossHttpPropertyOrderAndFormatting(PlayBackOperationRequest operation)
         {
-            var request = new PlayBackCommandRequest(EntryId, 7, OtherId, operation);
+            var request = new PlayBackCommandRequest(_entryId, 7, _otherId, operation);
             var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
             {
                 AllowOutOfOrderMetadataProperties = true,
@@ -86,17 +87,17 @@ namespace Musify.Api.Tests.PlayBack
         [Fact]
         public void ResponseMapping_DetachesQueueAndContextFromMutableApplicationState()
         {
-            var ids = new List<Guid> { EntryId, OtherId };
+            var ids = new List<Guid> { _entryId, _otherId };
             var state = new PlayBackState
             {
-                Items = [new QueueEntry(EntryId, OtherId, null, 0, PlayBackEntryOrigin.Selection)],
-                CurrentEntryId = EntryId,
+                Items = [new QueueEntry(_entryId, _otherId, null, 0, PlayBackEntryOrigin.Selection)],
+                CurrentEntryId = _entryId,
                 Context = new SelectionPlayBackContext(ids),
                 Repeat = PlayBackRepeatMode.Track,
                 IsPlaying = true,
                 PositionSeconds = 42,
                 PositionRevision = 3,
-                ActiveDeviceId = OtherId
+                ActiveDeviceId = _otherId
             };
             var response = PlayBackResponseMapper.ToResponse(state);
             state.Items.Clear();

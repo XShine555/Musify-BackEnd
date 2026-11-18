@@ -6,20 +6,20 @@ using Musify.Application.Shared;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Configuration;
+using Musify.Infrastructure.MassTransit;
 using Musify.Infrastructure.MassTransit.Arguments;
 using Musify.Infrastructure.MassTransit.Consumers;
-using Musify.Infrastructure.MassTransit.RoutingSlip.Builders;
 using Musify.Infrastructure.MassTransit.RoutingSlip;
-using Musify.Infrastructure.MassTransit;
+using Musify.Infrastructure.MassTransit.RoutingSlip.Builders;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Messaging
 {
     public sealed class RoutingSlipBuilderTests
     {
-        static readonly ImageSize Small = new("small", 64, 64);
-        static readonly ImageSize Medium = new("medium", 128, 128);
-        static readonly ImageSize Large = new("large", 256, 256);
+        static readonly ImageSize _small = new("small", 64, 64);
+        static readonly ImageSize _medium = new("medium", 128, 128);
+        static readonly ImageSize _large = new("large", 256, 256);
 
         [Fact]
         public void SourceWorkflows_AllSubscribeToProcessingFailures()
@@ -30,13 +30,13 @@ namespace Musify.Infrastructure.Tests.Messaging
             {
                 new CreateTrackRoutingSlipBuilder().Build(new CreateTrackResourcesEvent(
                     id, intentId, Guid.NewGuid(), "bucket", "picture", "final-picture", "audio", "final-audio",
-                    "processed", Small, Medium, Large), correlationId: null).Build(),
+                    "processed", _small, _medium, _large), correlationId: null).Build(),
                 new AlbumPictureSourceRoutingSlipBuilder().Build(new CreateAlbumResourcesEvent(
-                    id, intentId, "bucket", "picture", "final-picture", Small, Medium, Large), correlationId: null).Build(),
+                    id, intentId, "bucket", "picture", "final-picture", _small, _medium, _large), correlationId: null).Build(),
                 new PlayListPictureSourceRoutingSlipBuilder().Build(new CreatePlayListResourcesEvent(
-                    id, intentId, "bucket", "picture", "final-picture", Small, Medium, Large), correlationId: null).Build(),
+                    id, intentId, "bucket", "picture", "final-picture", _small, _medium, _large), correlationId: null).Build(),
                 new TrackPictureSourceRoutingSlipBuilder().Build(new ChangeTrackPictureSourceEvent(
-                    id, intentId, "bucket", "picture", "final-picture", Small, Medium, Large), correlationId: null).Build()
+                    id, intentId, "bucket", "picture", "final-picture", _small, _medium, _large), correlationId: null).Build()
             };
 
             var expectedKinds = new[] { "TrackSource", "AlbumPicture", "PlayListPicture", "TrackPicture" };
@@ -61,9 +61,9 @@ namespace Musify.Infrastructure.Tests.Messaging
 
             var slips = new[]
             {
-                pictures.Build(new ChangeTrackPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
-                pictures.Build(new ChangeAlbumPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
-                pictures.Build(new ChangePlayListPictureEvent(id, "bucket", "source", Small, Medium, Large), correlationId).Build(),
+                pictures.Build(new ChangeTrackPictureEvent(id, "bucket", "source", _small, _medium, _large), correlationId).Build(),
+                pictures.Build(new ChangeAlbumPictureEvent(id, "bucket", "source", _small, _medium, _large), correlationId).Build(),
+                pictures.Build(new ChangePlayListPictureEvent(id, "bucket", "source", _small, _medium, _large), correlationId).Build(),
                 new AudioWorkflowRoutingSlipBuilder(configuration).Build(
                     new ChangeTrackAudioEvent(id, "bucket", "source", "bucket", "processed"), correlationId).Build()
             };

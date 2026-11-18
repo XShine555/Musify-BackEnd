@@ -12,20 +12,20 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class ChangeTrackImageCommandHandlerTests : HandlerTestBase
     {
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         ChangeTrackImageCommandHandler CreateHandler() => new(
             Database,
-            eventBus,
-            new UploadIntentValidator(Database, storageService),
+            _eventBus,
+            new UploadIntentValidator(Database, _storageService),
             NoOpLogger<ChangeTrackImageCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Track(),
             TestConfigurations.UploadIntent());
 
         void StorageContainsUploadedObject() =>
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 1024));
 
@@ -44,7 +44,7 @@ namespace Musify.Application.Tests.Tracks
 
             Assert.False(result.IsError, string.Join("; ", result.Errors.Select(error => error.Description)));
             Assert.Equal("Unchanged Title", result.Value.Title);
-            await eventBus.Received(1).PublishAsync(
+            await _eventBus.Received(1).PublishAsync(
                 Arg.Is<ChangeTrackPictureSourceEvent>(message =>
                     message.TrackId == track.Id
                     && message.PictureIntentId == intent.Id
@@ -67,7 +67,7 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
-            await eventBus.DidNotReceive().PublishAsync(
+            await _eventBus.DidNotReceive().PublishAsync(
                 Arg.Any<ChangeTrackPictureSourceEvent>(),
                 Arg.Any<CancellationToken>());
         }
@@ -84,7 +84,7 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
-            await eventBus.DidNotReceive().PublishAsync(
+            await _eventBus.DidNotReceive().PublishAsync(
                 Arg.Any<ChangeTrackPictureSourceEvent>(),
                 Arg.Any<CancellationToken>());
         }
@@ -114,7 +114,7 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
-            await eventBus.DidNotReceive().PublishAsync(
+            await _eventBus.DidNotReceive().PublishAsync(
                 Arg.Any<ChangeTrackPictureSourceEvent>(),
                 Arg.Any<CancellationToken>());
         }
@@ -127,7 +127,7 @@ namespace Musify.Application.Tests.Tracks
             var track = TestEntities.Track(owner, "Unchanged Title");
             var intent = TestEntities.UploadIntent(owner.Id, objectName: "new-cover.webp");
             await SeedAsync(owner, track, intent);
-            ConcurrentIntentChange.ChangeStatusOnPublish<ChangeTrackPictureSourceEvent>(eventBus, Database, UploadIntentStatus.Consumed);
+            ConcurrentIntentChange.ChangeStatusOnPublish<ChangeTrackPictureSourceEvent>(_eventBus, Database, UploadIntentStatus.Consumed);
 
             var result = await CreateHandler().Handle(
                 new ChangeTrackImageCommand(owner.Id, track.Id, intent.Id),

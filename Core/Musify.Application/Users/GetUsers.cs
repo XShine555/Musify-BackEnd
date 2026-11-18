@@ -1,10 +1,10 @@
 using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Users.Responses;
 using X.PagedList.EF;
-using Musify.Application.Contracts;
 
 namespace Musify.Application.Users
 {

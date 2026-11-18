@@ -27,7 +27,8 @@ namespace Musify.Application.PlayBack
             CancellationToken cancellationToken)
         {
             var validation = Validate(command, out var name);
-            if (validation.IsError) return validation.Errors;
+            if (validation.IsError)
+                return validation.Errors;
 
             var now = DateTime.UtcNow;
             var device = await database.PlayBackDevices.SingleOrDefaultAsync(
@@ -49,11 +50,12 @@ namespace Musify.Application.PlayBack
                     Type = command.Type,
                     ConnectedAt = now,
                     LastSeenAt = now
-                } );
+                });
             }
             else
             {
-                if (!deviceStore.IsOnline(device, now)) device.ConnectedAt = now;
+                if (!deviceStore.IsOnline(device, now))
+                    device.ConnectedAt = now;
 
                 device.Name = name;
                 device.Type = command.Type;
@@ -82,7 +84,8 @@ namespace Musify.Application.PlayBack
         {
             name = command.Name.Trim();
 
-            if (command.DeviceId == Guid.Empty) return Error.Validation(description: "A device ID is required.");
+            if (command.DeviceId == Guid.Empty)
+                return Error.Validation(description: "A device ID is required.");
 
             if (name.Length == 0 || name.Length > PlayBackDevice.NameMaxLength)
             {

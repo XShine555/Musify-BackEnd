@@ -6,12 +6,12 @@ namespace Musify.Api.Tests.Validators
 {
     public sealed class ChangeAlbumRequestValidatorTests
     {
-        readonly ChangeAlbumRequestValidator validator = new();
+        readonly ChangeAlbumRequestValidator _validator = new();
 
         [Fact]
         public void Validate_ValidRequest_Passes()
         {
-            var result = validator.Validate(new ChangeAlbumRequest("My Album", "A short description", 2024));
+            var result = _validator.Validate(new ChangeAlbumRequest("My Album", "A short description", 2024));
 
             Assert.True(result.IsValid);
         }
@@ -19,7 +19,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_NullDescriptionAndReleaseYear_Passes()
         {
-            var result = validator.Validate(new ChangeAlbumRequest("My Album", null, null));
+            var result = _validator.Validate(new ChangeAlbumRequest("My Album", null, null));
 
             Assert.True(result.IsValid);
         }
@@ -30,7 +30,7 @@ namespace Musify.Api.Tests.Validators
         [InlineData("   ")]
         public void Validate_MissingTitle_Fails(string? title)
         {
-            var result = validator.Validate(new ChangeAlbumRequest(title!, null, null));
+            var result = _validator.Validate(new ChangeAlbumRequest(title!, null, null));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangeAlbumRequest.Title));
@@ -39,7 +39,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_TitleOverMaxLength_Fails()
         {
-            var result = validator.Validate(new ChangeAlbumRequest(new string('a', 201), null, null));
+            var result = _validator.Validate(new ChangeAlbumRequest(new string('a', 201), null, null));
 
             Assert.False(result.IsValid);
         }
@@ -47,7 +47,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_DescriptionOverMaxLength_Fails()
         {
-            var result = validator.Validate(new ChangeAlbumRequest("Title", new string('a', 257), null));
+            var result = _validator.Validate(new ChangeAlbumRequest("Title", new string('a', 257), null));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangeAlbumRequest.Description));
@@ -56,7 +56,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_ReleaseYearBeforeTheEarliestBoundary_Fails()
         {
-            var result = validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.Earliest - 1));
+            var result = _validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.Earliest - 1));
 
             Assert.False(result.IsValid);
         }
@@ -64,7 +64,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_ReleaseYearAtTheEarliestBoundary_Passes()
         {
-            var result = validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.Earliest));
+            var result = _validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.Earliest));
 
             Assert.True(result.IsValid);
         }
@@ -72,7 +72,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_ReleaseYearAtTheLatestBoundary_Passes()
         {
-            var result = validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.Latest));
+            var result = _validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.Latest));
 
             Assert.True(result.IsValid);
         }
@@ -80,7 +80,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_ReleaseYearPastTheLatestBoundary_Fails()
         {
-            var result = validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.Latest + 1));
+            var result = _validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.Latest + 1));
 
             Assert.False(result.IsValid);
         }

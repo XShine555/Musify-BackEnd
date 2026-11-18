@@ -8,7 +8,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 {
-    internal class ChangeAlbumPictureActivity(
+    class ChangeAlbumPictureActivity(
         IDatabase database,
         IPublishEndpoint publishEndpoint,
         ILogger<ChangeAlbumPictureActivity> logger)
@@ -75,7 +75,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                     [compensateContext.Log.AlbumId],
                     cancellationToken: compensateContext.CancellationToken);
 
-                if (album == null) return compensateContext.Compensated();
+                if (album == null)
+                    return compensateContext.Compensated();
 
                 album.Pictures = new AlbumPictures
                 {

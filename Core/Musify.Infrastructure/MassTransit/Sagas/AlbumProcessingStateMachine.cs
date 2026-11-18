@@ -29,7 +29,7 @@ namespace Musify.Infrastructure.MassTransit.Sagas
                         context.Saga.UpdatedAt = DateTime.UtcNow;
                         context.Saga.Bucket = context.Message.Bucket;
                         context.Saga.PictureKey = context.Message.PictureDestinationKey;
-                    } )
+                    })
                     .ThenAsync(context =>
                     {
                         var routingSlip = routingSlipBuilder.Build(context.Message, context.CorrelationId).Build();

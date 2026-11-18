@@ -1,10 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Musify.Domain.Abstractions;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Users;
-using Musify.Domain.Abstractions;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Domain.Entities.Tracks

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.Services;
@@ -56,7 +57,7 @@ namespace Musify.Infrastructure.Tests.Services
                     await Task.Delay(25, startupTimeout.Token);
                 }
 
-                var processId = int.Parse(await File.ReadAllTextAsync(pidPath, TestContext.Current.CancellationToken));
+                var processId = int.Parse(await File.ReadAllTextAsync(pidPath, TestContext.Current.CancellationToken), CultureInfo.InvariantCulture);
                 using var process = Process.GetProcessById(processId);
 
                 if (triggerTimeout)
@@ -65,7 +66,7 @@ namespace Musify.Infrastructure.Tests.Services
                 }
                 else
                 {
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                     await Assert.ThrowsAnyAsync<OperationCanceledException>(() => execution.WaitAsync(TimeSpan.FromSeconds(10)));
                 }
 

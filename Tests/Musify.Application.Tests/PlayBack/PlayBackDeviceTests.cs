@@ -17,13 +17,13 @@ namespace Musify.Application.Tests.PlayBack
     {
         const long UserId = 1;
 
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        readonly Guid deviceId = Guid.NewGuid();
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+        readonly Guid _deviceId = Guid.NewGuid();
 
         PlayBackDeviceStore DeviceStore => new(Database, TestConfigurations.PlayBack());
         CancellationToken Token => TestContext.Current.CancellationToken;
 
-        RegisterPlayBackDeviceCommandHandler RegisterHandler => new(Database, DeviceStore, eventBus);
+        RegisterPlayBackDeviceCommandHandler RegisterHandler => new(Database, DeviceStore, _eventBus);
 
         async Task<ErrorOr<Success>> RegisterAsync(
             string name = "Chrome - Windows",
@@ -32,7 +32,7 @@ namespace Musify.Application.Tests.PlayBack
             long userId = UserId)
         {
             return await RegisterHandler.Handle(
-                new RegisterPlayBackDeviceCommand(userId, id ?? deviceId, name, type),
+                new RegisterPlayBackDeviceCommand(userId, id ?? _deviceId, name, type),
                 Token);
         }
 
@@ -59,14 +59,14 @@ namespace Musify.Application.Tests.PlayBack
             var device = await Database.PlayBackDevices.SingleAsync(Token);
             Assert.Equal("Chrome - Windows", device.Name);
             Assert.Equal(PlayBackDeviceType.Web, device.Type);
-            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+            await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
         [Fact]
         public async Task Register_AgainWithTheSameValues_RefreshesPresenceWithoutPublishing()
         {
             await RegisterAsync();
-            eventBus.ClearReceivedCalls();
+            _eventBus.ClearReceivedCalls();
             await AgeDeviceAsync(seconds: 10);
 
             var result = await RegisterAsync();
@@ -74,21 +74,21 @@ namespace Musify.Application.Tests.PlayBack
             Assert.False(result.IsError);
             var device = await Database.PlayBackDevices.SingleAsync(Token);
             Assert.True(device.LastSeenAt > DateTime.UtcNow.AddSeconds(-5));
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
         }
 
         [Fact]
         public async Task Register_WithAChangedNameOrType_PublishesAChange()
         {
             await RegisterAsync();
-            eventBus.ClearReceivedCalls();
+            _eventBus.ClearReceivedCalls();
 
             await RegisterAsync(name: "Firefox - Linux", type: PlayBackDeviceType.Desktop);
 
             var device = await Database.PlayBackDevices.SingleAsync(Token);
             Assert.Equal("Firefox - Linux", device.Name);
             Assert.Equal(PlayBackDeviceType.Desktop, device.Type);
-            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+            await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
         [Fact]
@@ -96,11 +96,11 @@ namespace Musify.Application.Tests.PlayBack
         {
             await RegisterAsync();
             await AgeDeviceAsync(seconds: 600);
-            eventBus.ClearReceivedCalls();
+            _eventBus.ClearReceivedCalls();
 
             await RegisterAsync();
 
-            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+            await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
         [Theory]
@@ -114,7 +114,7 @@ namespace Musify.Application.Tests.PlayBack
 
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
             Assert.Empty(Database.PlayBackDevices);
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
         }
 
         [Fact]
@@ -132,15 +132,15 @@ namespace Musify.Application.Tests.PlayBack
         {
             await RegisterAsync();
             await AgeDeviceAsync(seconds: 20);
-            eventBus.ClearReceivedCalls();
-            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, eventBus);
+            _eventBus.ClearReceivedCalls();
+            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus);
 
-            var result = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, deviceId), Token);
+            var result = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, _deviceId), Token);
 
             Assert.False(result.IsError);
             var device = await Database.PlayBackDevices.SingleAsync(Token);
             Assert.True(device.LastSeenAt > DateTime.UtcNow.AddSeconds(-5));
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
         }
 
         [Fact]
@@ -148,40 +148,40 @@ namespace Musify.Application.Tests.PlayBack
         {
             await RegisterAsync();
             await AgeDeviceAsync(seconds: 600);
-            eventBus.ClearReceivedCalls();
-            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, eventBus);
+            _eventBus.ClearReceivedCalls();
+            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus);
 
-            var revived = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, deviceId), Token);
+            var revived = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, _deviceId), Token);
             var unknown = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, Guid.NewGuid()), Token);
 
             Assert.False(revived.IsError);
             Assert.Equal(ErrorType.NotFound, unknown.FirstError.Type);
-            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+            await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
         [Fact]
         public async Task Unregister_RemovesTheDeviceAndPublishesOnlyWhenItExisted()
         {
             await RegisterAsync();
-            eventBus.ClearReceivedCalls();
-            var handler = new UnregisterPlayBackDeviceCommandHandler(Database, eventBus);
+            _eventBus.ClearReceivedCalls();
+            var handler = new UnregisterPlayBackDeviceCommandHandler(Database, _eventBus);
 
-            var removed = await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, deviceId), Token);
-            var repeated = await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, deviceId), Token);
+            var removed = await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, _deviceId), Token);
+            var repeated = await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, _deviceId), Token);
 
             Assert.False(removed.IsError);
             Assert.False(repeated.IsError);
             Assert.Empty(Database.PlayBackDevices);
-            await eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+            await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
         [Fact]
         public async Task Unregister_CannotRemoveAnotherUsersDevice()
         {
             await RegisterAsync(userId: 2);
-            var handler = new UnregisterPlayBackDeviceCommandHandler(Database, eventBus);
+            var handler = new UnregisterPlayBackDeviceCommandHandler(Database, _eventBus);
 
-            await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, deviceId), Token);
+            await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, _deviceId), Token);
 
             Assert.Single(Database.PlayBackDevices);
         }
@@ -191,7 +191,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var secondId = Guid.NewGuid();
             var staleId = Guid.NewGuid();
-            await RegisterAsync(name: "First", id: deviceId);
+            await RegisterAsync(name: "First", id: _deviceId);
             await Task.Delay(5, Token);
             await RegisterAsync(name: "Second", id: secondId, type: PlayBackDeviceType.Mobile);
             await RegisterAsync(name: "Stale", id: staleId);

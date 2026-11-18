@@ -3,10 +3,10 @@ using Musify.Api.DataTransferObjects.Shared;
 using Musify.Api.DataTransferObjects.Users;
 using Musify.Application.Shared;
 using Musify.Application.Users.Responses;
-using UserProfileResult = Musify.Application.Users.Responses.UserProfileResponse;
-using UserSummaryResult = Musify.Application.Users.Responses.UserSummaryResponse;
 using UserProfileDto = Musify.Api.DataTransferObjects.Users.UserProfileResponse;
+using UserProfileResult = Musify.Application.Users.Responses.UserProfileResponse;
 using UserSummaryDto = Musify.Api.DataTransferObjects.Users.UserSummaryResponse;
+using UserSummaryResult = Musify.Application.Users.Responses.UserSummaryResponse;
 
 namespace Musify.Api.Mappers
 {

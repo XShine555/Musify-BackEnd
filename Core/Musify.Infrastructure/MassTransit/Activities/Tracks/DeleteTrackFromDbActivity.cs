@@ -6,7 +6,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Tracks
 {
-    internal class DeleteTrackFromDbActivity(
+    class DeleteTrackFromDbActivity(
         IDatabase database,
         ILogger<DeleteTrackFromDbActivity> logger)
         : IExecuteActivity<DeleteTrackFromDbArguments>

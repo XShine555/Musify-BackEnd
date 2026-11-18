@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,16 +16,16 @@ namespace Musify.StreamingGateway.Tests.Middleware
     {
         const string Prefix = "Tracks/ProcessedAudios/abc";
 
-        readonly string publicKeyPath = Path.GetTempFileName();
-        readonly RSA rsa = RSA.Create(2048);
-        readonly StreamTicketValidationOptions options;
+        readonly string _publicKeyPath = Path.GetTempFileName();
+        readonly RSA _rsa = RSA.Create(2048);
+        readonly StreamTicketValidationOptions _options;
 
         public TicketValidationMiddlewareTests()
         {
-            File.WriteAllText(publicKeyPath, rsa.ExportSubjectPublicKeyInfoPem());
-            options = new StreamTicketValidationOptions
+            File.WriteAllText(_publicKeyPath, _rsa.ExportSubjectPublicKeyInfoPem());
+            _options = new StreamTicketValidationOptions
             {
-                PublicKeyPath = publicKeyPath,
+                PublicKeyPath = _publicKeyPath,
                 Audience = "media-gateway",
                 Issuer = "musify-webapi",
             };
@@ -32,23 +33,24 @@ namespace Musify.StreamingGateway.Tests.Middleware
 
         public void Dispose()
         {
-            rsa.Dispose();
-            File.Delete(publicKeyPath);
+            _rsa.Dispose();
+            File.Delete(_publicKeyPath);
         }
 
         string IssueValidToken(string prefix = Prefix, long? maxBytes = null)
         {
             var claims = new Dictionary<string, object> { ["prefix"] = prefix };
-            if (maxBytes != null) claims["maxBytes"] = maxBytes.Value.ToString();
+            if (maxBytes != null)
+                claims["maxBytes"] = maxBytes.Value.ToString(CultureInfo.InvariantCulture);
 
             return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
             {
-                Issuer = options.Issuer,
-                Audience = options.Audience,
+                Issuer = _options.Issuer,
+                Audience = _options.Audience,
                 NotBefore = DateTime.UtcNow.AddMinutes(-1),
                 Expires = DateTime.UtcNow.AddMinutes(5),
                 Claims = claims,
-                SigningCredentials = new SigningCredentials(new RsaSecurityKey(rsa), SecurityAlgorithms.RsaSha256),
+                SigningCredentials = new SigningCredentials(new RsaSecurityKey(_rsa), SecurityAlgorithms.RsaSha256),
             });
         }
 
@@ -62,8 +64,8 @@ namespace Musify.StreamingGateway.Tests.Middleware
                 nextCalled = true;
                 return Task.CompletedTask;
             };
-            var validator = new TicketValidator(Options.Create(options));
-            var middleware = new TicketValidationMiddleware(next, validator, Options.Create(options), NullLogger<TicketValidationMiddleware>.Instance);
+            var validator = new TicketValidator(Options.Create(_options));
+            var middleware = new TicketValidationMiddleware(next, validator, Options.Create(_options), NullLogger<TicketValidationMiddleware>.Instance);
             return new MiddlewareUnderTest(middleware, () => nextCalled);
         }
 
@@ -135,8 +137,8 @@ namespace Musify.StreamingGateway.Tests.Middleware
         }
 
         [Theory]
-        [InlineData($"/media/{Prefix}/../../etc/passwd") ]
-        [InlineData($"/media/{Prefix}/./audio.m4a") ]
+        [InlineData($"/media/{Prefix}/../../etc/passwd")]
+        [InlineData($"/media/{Prefix}/./audio.m4a")]
         public async Task InvokeAsync_PathTraversalSegment_ReturnsBadRequest(string path)
         {
             var (middleware, wasNextCalled) = CreateMiddleware();

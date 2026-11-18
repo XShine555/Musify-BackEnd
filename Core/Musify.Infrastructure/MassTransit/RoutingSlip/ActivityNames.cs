@@ -1,6 +1,6 @@
 namespace Musify.Infrastructure.MassTransit.RoutingSlip
 {
-    internal static class ActivityNames
+    static class ActivityNames
     {
         internal const string MarkTrackAsRemoving = "MarkTrackAsRemoving";
         internal const string MarkTrackAsFailed = "MarkTrackAsFailed";

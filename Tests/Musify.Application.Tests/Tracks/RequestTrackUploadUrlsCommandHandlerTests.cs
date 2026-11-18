@@ -13,18 +13,18 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class RequestTrackUploadUrlsCommandHandlerTests : HandlerTestBase
     {
-        readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         RequestTrackUploadUrlsCommandHandler CreateHandler(UploadIntentConfiguration? uploadIntentConfig = null)
         {
-            storageService
+            _storageService
                 .GetUploadUrlAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
                 .Returns("https://storage.musify.test/presigned-upload");
 
             return new RequestTrackUploadUrlsCommandHandler(
                 Database,
-                new UploadIntentValidator(Database, storageService),
-                storageService,
+                new UploadIntentValidator(Database, _storageService),
+                _storageService,
                 NoOpLogger<RequestTrackUploadUrlsCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.Track(),

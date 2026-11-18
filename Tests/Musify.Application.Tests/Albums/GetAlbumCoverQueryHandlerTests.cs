@@ -12,9 +12,9 @@ namespace Musify.Application.Tests.Albums
             new(Database, TestConfigurations.Storage("covers-bucket"), TestConfigurations.Album());
 
         [Theory]
-        [InlineData(PictureSize.Small, "small.webp") ]
-        [InlineData(PictureSize.Large, "large.webp") ]
-        [InlineData(PictureSize.Medium, "medium.webp") ]
+        [InlineData(PictureSize.Small, "small.webp")]
+        [InlineData(PictureSize.Large, "large.webp")]
+        [InlineData(PictureSize.Medium, "medium.webp")]
         public async Task Handle_ExistingAlbum_ReturnsRequestedSize(PictureSize size, string expectedFileName)
         {
             var owner = TestEntities.User();

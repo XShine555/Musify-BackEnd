@@ -20,7 +20,8 @@ namespace Musify.Application.Tracks
                 .Where(l => !l.IsCounted && l.ListenedAt < cutoff)
                 .ToListAsync(cancellationToken);
 
-            if (stale.Count == 0) return 0;
+            if (stale.Count == 0)
+                return 0;
 
             database.ListeningHistories.RemoveRange(stale);
             await database.SaveChangesAsync(cancellationToken);

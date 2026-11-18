@@ -1,5 +1,5 @@
-using Amazon.S3.Model;
 using Amazon.S3;
+using Amazon.S3.Model;
 using Microsoft.Extensions.Logging;
 using MimeMapping;
 using Musify.Application.Contracts;
@@ -94,7 +94,8 @@ namespace Musify.Infrastructure.Services
                 ContentType = contentType
             };
 
-            if (preventOverwrite) request.Headers["If-None-Match"] = "*";
+            if (preventOverwrite)
+                request.Headers["If-None-Match"] = "*";
 
             logger.LogDebug("Generating pre-signed upload URL for {Bucket}/{Key}", bucket, key);
             return await amazonS3.GetPreSignedURLAsync(request);
@@ -235,7 +236,7 @@ namespace Musify.Infrastructure.Services
             do
             {
                 listResponse = await amazonS3.ListObjectsV2Async(listRequest, cancellationToken);
-                foreach (var s3Object in listResponse.S3Objects ?? [] )
+                foreach (var s3Object in listResponse.S3Objects ?? [])
                 {
                     yield return new StorageObject(s3Object.Key, (s3Object.LastModified ?? DateTime.UtcNow).ToUniversalTime());
                 }
@@ -259,13 +260,14 @@ namespace Musify.Infrastructure.Services
             {
                 listResponse = await amazonS3.ListObjectsV2Async(listRequest, cancellationToken);
 
-                if (listResponse.S3Objects == null|| listResponse.S3Objects.Count == 0) break;
+                if (listResponse.S3Objects == null || listResponse.S3Objects.Count == 0)
+                    break;
 
                 var deleteRequest = new DeleteObjectsRequest
                 {
                     BucketName = bucket,
                     Objects = listResponse.S3Objects
-                        .Select(o => new KeyVersion { Key = o.Key } )
+                        .Select(o => new KeyVersion { Key = o.Key })
                         .ToList()
                 };
 

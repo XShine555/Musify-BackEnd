@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -15,7 +16,7 @@ namespace Musify.Api.Tests.TestSupport
 {
     public sealed class ApiTestFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
-        readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine")
+        readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
             .WithDatabase("musify_api_test")
             .WithUsername("postgres")
             .WithPassword("postgres")
@@ -29,7 +30,7 @@ namespace Musify.Api.Tests.TestSupport
 
         public async ValueTask InitializeAsync()
         {
-            await postgres.StartAsync();
+            await _postgres.StartAsync();
 
             using var scope = Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<Musify.Infrastructure.Persistence.Database>();
@@ -39,7 +40,7 @@ namespace Musify.Api.Tests.TestSupport
         public override async ValueTask DisposeAsync()
         {
             await base.DisposeAsync();
-            await postgres.DisposeAsync();
+            await _postgres.DisposeAsync();
         }
 
         public HttpClient CreateAnonymousClient() => CreateClient();
@@ -47,7 +48,7 @@ namespace Musify.Api.Tests.TestSupport
         public HttpClient CreateAuthenticatedClient(long userId, string userName = "test-user")
         {
             var client = CreateClient();
-            client.DefaultRequestHeaders.Add(FakeAuthenticationHandler.UserIdHeader, userId.ToString());
+            client.DefaultRequestHeaders.Add(FakeAuthenticationHandler.UserIdHeader, userId.ToString(CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-User-Name", userName);
             return client;
         }
@@ -58,7 +59,7 @@ namespace Musify.Api.Tests.TestSupport
             {
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["Database:ConnectionString"] = postgres.GetConnectionString(),
+                    ["Database:ConnectionString"] = _postgres.GetConnectionString(),
                     ["Authentication:MetadataAddress"] = "https://auth.musify.test/.well-known/openid-configuration",
                     ["Authentication:IssuerAddress"] = "https://auth.musify.test",
                     ["Authentication:AudienceAddress"] = "musify-api-test",
@@ -94,7 +95,7 @@ namespace Musify.Api.Tests.TestSupport
         }
     }
 
-    [CollectionDefinition(Name) ]
+    [CollectionDefinition(Name)]
     public sealed class ApiCollection : ICollectionFixture<ApiTestFixture>
     {
         public const string Name = "Api";

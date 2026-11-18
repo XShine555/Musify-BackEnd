@@ -3,9 +3,9 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Musify.Application.Configuration;
+using Musify.Application.Contracts;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
-using Musify.Application.Contracts;
 
 namespace Musify.Application.Services
 {
@@ -68,7 +68,8 @@ namespace Musify.Application.Services
             foreach (var entry in intentEntries)
             {
                 var databaseValues = await entry.GetDatabaseValuesAsync(cancellationToken);
-                if (error == null) error = MapCurrentState(databaseValues);
+                if (error == null)
+                    error = MapCurrentState(databaseValues);
             }
 
             foreach (var entry in exception.Entries)
@@ -81,12 +82,15 @@ namespace Musify.Application.Services
 
         static Error MapCurrentState(PropertyValues? databaseValues)
         {
-            if (databaseValues == null) return Error.NotFound(description: NotFoundMessage);
+            if (databaseValues == null)
+                return Error.NotFound(description: NotFoundMessage);
 
             var currentStatus = databaseValues.GetValue<UploadIntentStatus>(nameof(UploadIntent.Status));
-            if (currentStatus == UploadIntentStatus.Consumed) return Error.Conflict(description: AlreadyConsumedMessage);
+            if (currentStatus == UploadIntentStatus.Consumed)
+                return Error.Conflict(description: AlreadyConsumedMessage);
 
-            if (currentStatus == UploadIntentStatus.Expired) return Error.Validation(description: ExpiredMessage);
+            if (currentStatus == UploadIntentStatus.Expired)
+                return Error.Validation(description: ExpiredMessage);
 
             return Error.Conflict(description: ChangedConcurrentlyMessage);
         }
@@ -101,7 +105,7 @@ namespace Musify.Application.Services
             var intent = await database.UploadIntents
                 .FirstOrDefaultAsync(i => i.Id == intentId, cancellationToken);
 
-            if (intent ==null || intent.UserId != userId)
+            if (intent == null || intent.UserId != userId)
             {
                 return Error.NotFound(description: NotFoundMessage);
             }
@@ -111,9 +115,11 @@ namespace Musify.Application.Services
                 return Error.Validation(description: $"The upload intent is not valid for {expectedPurpose}.");
             }
 
-            if (intent.IsConsumed) return Error.Conflict(description: AlreadyConsumedMessage);
+            if (intent.IsConsumed)
+                return Error.Conflict(description: AlreadyConsumedMessage);
 
-            if (intent.IsExpired) return Error.Validation(description: ExpiredMessage);
+            if (intent.IsExpired)
+                return Error.Validation(description: ExpiredMessage);
 
             var metadata = await storageService.HeadObjectAsync(intent.Bucket, intent.Key, cancellationToken);
             if (metadata == null)

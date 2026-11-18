@@ -8,7 +8,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.UploadIntents
 {
-    internal class ConsumeUploadIntentsActivity(
+    class ConsumeUploadIntentsActivity(
         IDatabase database,
         ILogger<ConsumeUploadIntentsActivity> logger)
         : IActivity<ConsumeUploadIntentsArguments, ConsumeUploadIntentsLog>
@@ -39,7 +39,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.UploadIntents
             // this workflow is logged, so compensation restores them regardless of who consumed them first.
             foreach (var intent in intents)
             {
-                if (intent.Status == UploadIntentStatus.Issued) intent.Consume();
+                if (intent.Status == UploadIntentStatus.Issued)
+                    intent.Consume();
             }
 
             await database.SaveChangesAsync(executeContext.CancellationToken);
@@ -61,7 +62,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.UploadIntents
 
                 foreach (var intent in intents)
                 {
-                    if (intent.Status == UploadIntentStatus.Consumed) intent.RestoreAfterFailedConsumption(DateTime.UtcNow);
+                    if (intent.Status == UploadIntentStatus.Consumed)
+                        intent.RestoreAfterFailedConsumption(DateTime.UtcNow);
                 }
 
                 await database.SaveChangesAsync(compensateContext.CancellationToken);

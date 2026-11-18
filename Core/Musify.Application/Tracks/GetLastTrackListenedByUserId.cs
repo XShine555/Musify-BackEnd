@@ -1,4 +1,4 @@
-﻿using ErrorOr;
+using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;

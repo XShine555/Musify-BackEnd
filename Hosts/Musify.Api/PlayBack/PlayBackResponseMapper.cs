@@ -29,13 +29,13 @@ namespace Musify.Api.PlayBack
 
         static PlayBackContextDto ToResponse(PlayBackContext value) => value.Type switch
         {
-                PlayBackContextKind.Playlist => new PlaylistPlayBackContextDto(((PlaylistPlayBackContext)value).Id),
-                PlayBackContextKind.Album => new AlbumPlayBackContextDto(((AlbumPlayBackContext)value).Id),
-                PlayBackContextKind.Mix => new MixPlayBackContextDto(((MixPlayBackContext)value).Id),
-                PlayBackContextKind.Track => new TrackPlayBackContextDto(((TrackPlayBackContext)value).Id),
-                PlayBackContextKind.Library => new LibraryPlayBackContextDto(((LibraryPlayBackContext)value).Sort),
-                PlayBackContextKind.Selection => new SelectionPlayBackContextDto(((SelectionPlayBackContext)value).TrackIds.ToArray()),
-                PlayBackContextKind.Favorites => new FavoritesPlayBackContextDto(),
+            PlayBackContextKind.Playlist => new PlaylistPlayBackContextDto(((PlaylistPlayBackContext)value).Id),
+            PlayBackContextKind.Album => new AlbumPlayBackContextDto(((AlbumPlayBackContext)value).Id),
+            PlayBackContextKind.Mix => new MixPlayBackContextDto(((MixPlayBackContext)value).Id),
+            PlayBackContextKind.Track => new TrackPlayBackContextDto(((TrackPlayBackContext)value).Id),
+            PlayBackContextKind.Library => new LibraryPlayBackContextDto(((LibraryPlayBackContext)value).Sort),
+            PlayBackContextKind.Selection => new SelectionPlayBackContextDto(((SelectionPlayBackContext)value).TrackIds.ToArray()),
+            PlayBackContextKind.Favorites => new FavoritesPlayBackContextDto(),
             _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack context.")
         };
     }

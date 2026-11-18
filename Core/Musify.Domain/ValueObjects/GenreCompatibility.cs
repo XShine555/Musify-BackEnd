@@ -2,7 +2,7 @@ namespace Musify.Domain.ValueObjects
 {
     public static class GenreCompatibility
     {
-        static readonly HashSet<GenreConflict> IncompatiblePairs = BuildIncompatiblePairs();
+        static readonly HashSet<GenreConflict> _incompatiblePairs = BuildIncompatiblePairs();
 
         static HashSet<GenreConflict> BuildIncompatiblePairs()
         {
@@ -29,7 +29,7 @@ namespace Musify.Domain.ValueObjects
         }
 
         public static bool AreCompatible(Genre a, Genre b) =>
-            a == b || !IncompatiblePairs.Contains(new GenreConflict(a, b));
+            a == b || !_incompatiblePairs.Contains(new GenreConflict(a, b));
 
         public static IReadOnlyCollection<GenreConflict> FindConflicts(IEnumerable<Genre> tags)
         {

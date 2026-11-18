@@ -43,8 +43,8 @@ namespace Musify.Application.Services
                 listenId = newListeningHistory.Id;
             }
 
-            int? previewDurationSeconds =null;
-            if (userId ==null && playbackConfiguration.AnonymousFragmentSeconds > 0)
+            int? previewDurationSeconds = null;
+            if (userId == null && playbackConfiguration.AnonymousFragmentSeconds > 0)
             {
                 previewDurationSeconds = playbackConfiguration.AnonymousFragmentSeconds;
             }
@@ -54,7 +54,8 @@ namespace Musify.Application.Services
 
         long? AnonymousFragmentBytes(long? userId)
         {
-            if (userId !=null || playbackConfiguration.AnonymousFragmentSeconds <= 0) return null;
+            if (userId != null || playbackConfiguration.AnonymousFragmentSeconds <= 0)
+                return null;
 
             return (long)playbackConfiguration.AnonymousFragmentSeconds * playbackConfiguration.EstimatedAudioBytesPerSecond;
         }

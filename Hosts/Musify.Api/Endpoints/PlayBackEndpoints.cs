@@ -1,12 +1,12 @@
+using Mediator;
 using Musify.Api.Authentication;
+using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Api.Extensions;
 using Musify.Api.PlayBack;
-using Mediator;
 using Musify.Application.PlayBack;
 using Musify.Application.PlayBack.Models;
-using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Models.Enums;
-using Musify.Api.DataTransferObjects.PlayBack;
+using Musify.Application.PlayBack.Models.Operations;
 
 namespace Musify.Api.Endpoints
 {
@@ -80,13 +80,15 @@ namespace Musify.Api.Endpoints
         {
             var command = await PlayBackCommandReader.ReadAsync(request, cancellationToken);
 
-            if (command.IsError) return command.ToHttpResult();
+            if (command.IsError)
+                return command.ToHttpResult();
 
             var result = await mediator.Send(
                 new ExecutePlayBackCommand(currentUser.RequiredId, command.Value),
                 cancellationToken);
 
-            if (result.IsError) return result.ToHttpResult();
+            if (result.IsError)
+                return result.ToHttpResult();
 
             return Results.Ok(PlayBackResponseMapper.ToResponse(result.Value));
         }
@@ -98,7 +100,8 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var command = await PlayBackCommandReader.ReadAsync(request, cancellationToken);
-            if (command.IsError) return command.ToHttpResult();
+            if (command.IsError)
+                return command.ToHttpResult();
 
             if (command.Value.Operation.Type != PlayBackCommandType.Checkpoint)
             {

@@ -9,7 +9,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Audio
 {
-    internal class ChangeTrackAudioActivity(
+    class ChangeTrackAudioActivity(
         IDatabase database,
         IPublishEndpoint publishEndpoint,
         ILogger<ChangeTrackAudioActivity> logger)
@@ -34,7 +34,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.Audio
                 track => track.Id == arguments.TrackId,
                 executeContext.CancellationToken);
 
-            if (track == null) throw new InvalidOperationException($"Track with ID {arguments.TrackId} not found.");
+            if (track == null)
+                throw new InvalidOperationException($"Track with ID {arguments.TrackId} not found.");
 
             var log = new ChangeTrackAudioLog(
                 track.Id,
@@ -60,7 +61,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.Audio
                     track => track.Id == compensateContext.Log.TrackId,
                     compensateContext.CancellationToken);
 
-                if (track == null) return compensateContext.Compensated();
+                if (track == null)
+                    return compensateContext.Compensated();
 
                 track.Audio.FolderName = compensateContext.Log.PreviousAudioFolderName;
                 track.DurationSeconds = compensateContext.Log.PreviousDurationSeconds;

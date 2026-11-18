@@ -12,20 +12,20 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class ChangeAlbumImageCommandHandlerTests : HandlerTestBase
     {
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         ChangeAlbumImageCommandHandler CreateHandler() => new(
-            eventBus,
+            _eventBus,
             Database,
-            new UploadIntentValidator(Database, storageService),
+            new UploadIntentValidator(Database, _storageService),
             NoOpLogger<ChangeAlbumImageCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Album(),
             TestConfigurations.UploadIntent());
 
         void StorageContainsUploadedObject() =>
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 1024));
 
@@ -47,7 +47,7 @@ namespace Musify.Application.Tests.Albums
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);
-            await eventBus.Received(1).PublishAsync(
+            await _eventBus.Received(1).PublishAsync(
                 Arg.Is<ChangeAlbumPictureSourceEvent>(message =>
                     message.AlbumId == album.Id
                     && message.PictureIntentId == intent.Id
@@ -63,7 +63,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -81,7 +81,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -100,7 +100,7 @@ namespace Musify.Application.Tests.Albums
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -111,7 +111,7 @@ namespace Musify.Application.Tests.Albums
             var album = TestEntities.Album(owner.Id, title: "Old Title");
             var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.AlbumPicture, objectName: "new-cover.webp");
             await SeedAsync(owner, album, intent);
-            ConcurrentIntentChange.ChangeStatusOnPublish<ChangeAlbumPictureSourceEvent>(eventBus, Database, UploadIntentStatus.Consumed);
+            ConcurrentIntentChange.ChangeStatusOnPublish<ChangeAlbumPictureSourceEvent>(_eventBus, Database, UploadIntentStatus.Consumed);
 
             var result = await CreateHandler().Handle(
                 new ChangeAlbumImageCommand(owner.Id, album.Id, intent.Id),

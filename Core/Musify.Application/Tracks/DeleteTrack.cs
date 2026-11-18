@@ -2,11 +2,11 @@ using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Musify.Application.Contracts;
+using Musify.Application.Events;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
-using Musify.Application.Events;
-using Musify.Application.Contracts;
 
 namespace Musify.Application.Tracks
 {

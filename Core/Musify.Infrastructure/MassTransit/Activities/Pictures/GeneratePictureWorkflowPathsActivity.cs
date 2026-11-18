@@ -4,7 +4,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 {
-    internal class GeneratePictureWorkflowPathsActivity(
+    class GeneratePictureWorkflowPathsActivity(
         ILogger<GeneratePictureWorkflowPathsActivity> logger)
         : IExecuteActivity<GeneratePictureWorkflowPathsArguments>
     {

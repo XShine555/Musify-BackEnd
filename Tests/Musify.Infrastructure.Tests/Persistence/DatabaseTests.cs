@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Musify.Infrastructure.Tests.Persistence
 {
-    [Collection(InfrastructureCollection.Name) ]
+    [Collection(InfrastructureCollection.Name)]
     public sealed class DatabaseTests(InfrastructureTestFixture fixture)
     {
         [Fact]

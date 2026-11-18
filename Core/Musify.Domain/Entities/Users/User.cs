@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Musify.Domain.Abstractions;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.PlayLists;
-using Musify.Domain.Abstractions;
 
 namespace Musify.Domain.Entities.Users
 {

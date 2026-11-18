@@ -52,7 +52,8 @@ namespace Musify.Application.PlayLists
                 request.UserId,
                 UploadIntentPurpose.PlayListPicture,
                 cancellationToken);
-            if (validation.IsError) return validation.Errors;
+            if (validation.IsError)
+                return validation.Errors;
 
             var pictureIntent = validation.Value;
             pictureIntent.Consume();
@@ -67,7 +68,8 @@ namespace Musify.Application.PlayLists
 
             var publishResult = await PublishChangePlayListPictureSourceEventAsync(
                 playListEntity.Id, pictureIntent, finalPictureKey, cancellationToken);
-            if (publishResult.IsError) return publishResult.Errors;
+            if (publishResult.IsError)
+                return publishResult.Errors;
 
             try
             {

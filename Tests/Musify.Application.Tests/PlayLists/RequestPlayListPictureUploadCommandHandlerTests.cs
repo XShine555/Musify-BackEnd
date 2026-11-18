@@ -12,18 +12,18 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class RequestPlayListPictureUploadCommandHandlerTests : HandlerTestBase
     {
-        readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         RequestPlayListPictureUploadCommandHandler CreateHandler(UploadIntentConfiguration? uploadIntentConfig = null)
         {
-            storageService
+            _storageService
                 .GetUploadUrlAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
                 .Returns("https://storage.musify.test/presigned-upload");
 
             return new RequestPlayListPictureUploadCommandHandler(
                 Database,
-                new UploadIntentValidator(Database, storageService),
-                storageService,
+                new UploadIntentValidator(Database, _storageService),
+                _storageService,
                 NoOpLogger<RequestPlayListPictureUploadCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.PlayList(),

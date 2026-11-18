@@ -14,10 +14,10 @@ using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name) ]
+    [Collection(ApiCollection.Name)]
     public sealed class GenreEndpointsTests(ApiTestFixture fixture)
     {
-        static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
@@ -40,6 +40,7 @@ namespace Musify.Api.Tests.Endpoints
             {
                 tag.TrackId = track.Id;
             }
+
             database.Users.Add(owner);
             database.Tracks.Add(track);
             database.UserHasTracks.Add(new UserHasTrack { UserId = owner.Id, TrackId = track.Id });
@@ -55,7 +56,7 @@ namespace Musify.Api.Tests.Endpoints
             var response = await fixture.CreateAnonymousClient().GetAsync("/genres", TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<List<GenreResponse>>(JsonOptions, TestContext.Current.CancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<List<GenreResponse>>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.Contains(body!, g => g.Genre == Genre.Funk && g.TrackCount >= 1);
         }
 
@@ -65,14 +66,14 @@ namespace Musify.Api.Tests.Endpoints
             var response = await fixture.CreateAnonymousClient().GetAsync("/genres/available", TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<List<AvailableGenreResponse>>(JsonOptions, TestContext.Current.CancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<List<AvailableGenreResponse>>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.Equal(Enum.GetValues<Genre>().Length, body!.Count);
             Assert.Contains(Genre.Lofi, body.Single(g => g.Genre == Genre.Metal).IncompatibleWith);
         }
 
         [Theory]
-        [InlineData("Nope") ]
-        [InlineData("999") ]
+        [InlineData("Nope")]
+        [InlineData("999")]
         public async Task GetTracks_UnknownGenre_ReturnsBadRequest(string genre)
         {
             var response = await fixture.CreateAnonymousClient().GetAsync($"/tracks?genre={genre}", TestContext.Current.CancellationToken);
@@ -88,7 +89,7 @@ namespace Musify.Api.Tests.Endpoints
             var response = await fixture.CreateAnonymousClient().GetAsync("/tracks?genre=blues&pageSize=100", TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<TracksSearchResponse>(JsonOptions, TestContext.Current.CancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<TracksSearchResponse>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.Contains(body!.Items, item => item.Track.Title == title);
         }
 
@@ -101,7 +102,7 @@ namespace Musify.Api.Tests.Endpoints
             var response = await fixture.CreateAnonymousClient().GetAsync("/tracks?genre=Ambient&pageSize=100", TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<TracksSearchResponse>(JsonOptions, TestContext.Current.CancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<TracksSearchResponse>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.Contains(body!.Items, item => item.Track.Title == title);
             Assert.All(body.Items, item => Assert.Contains(Genre.Ambient, item.Track.Tags));
         }

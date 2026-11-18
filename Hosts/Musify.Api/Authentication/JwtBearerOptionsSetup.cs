@@ -1,7 +1,7 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using System.Security.Claims;
 
 namespace Musify.Api.Authentication
 {
@@ -12,7 +12,8 @@ namespace Musify.Api.Authentication
 
         public void Configure(string? name, JwtBearerOptions options)
         {
-            if (name != JwtBearerDefaults.AuthenticationScheme) return;
+            if (name != JwtBearerDefaults.AuthenticationScheme)
+                return;
 
             Configure(options);
         }

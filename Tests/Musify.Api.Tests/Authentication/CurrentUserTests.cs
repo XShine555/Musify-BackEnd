@@ -46,9 +46,9 @@ namespace Musify.Api.Tests.Authentication
         }
 
         [Theory]
-        [InlineData("not-a-number") ]
-        [InlineData("0") ]
-        [InlineData("") ]
+        [InlineData("not-a-number")]
+        [InlineData("0")]
+        [InlineData("")]
         public async Task BindAsync_NonNumericOrZeroNameIdentifier_LeavesIdNull(string rawId)
         {
             var user = await BindAsync(AuthenticatedPrincipal(new Claim(ClaimTypes.NameIdentifier, rawId)));

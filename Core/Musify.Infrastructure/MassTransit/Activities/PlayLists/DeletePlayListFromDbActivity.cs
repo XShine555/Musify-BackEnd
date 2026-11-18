@@ -6,7 +6,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.PlayLists
 {
-    internal class DeletePlayListFromDbActivity(
+    class DeletePlayListFromDbActivity(
         IDatabase database,
         ILogger<DeletePlayListFromDbActivity> logger)
         : IExecuteActivity<DeletePlayListFromDbArguments>

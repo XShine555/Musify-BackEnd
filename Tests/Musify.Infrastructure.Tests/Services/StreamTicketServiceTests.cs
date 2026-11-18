@@ -9,20 +9,20 @@ namespace Musify.Infrastructure.Tests.Services
 {
     public sealed class StreamTicketServiceTests : IDisposable
     {
-        readonly string privateKeyPath = Path.GetTempFileName();
-        readonly RSA rsa = RSA.Create(2048);
+        readonly string _privateKeyPath = Path.GetTempFileName();
+        readonly RSA _rsa = RSA.Create(2048);
 
-        public StreamTicketServiceTests() => File.WriteAllText(privateKeyPath, rsa.ExportPkcs8PrivateKeyPem());
+        public StreamTicketServiceTests() => File.WriteAllText(_privateKeyPath, _rsa.ExportPkcs8PrivateKeyPem());
 
         public void Dispose()
         {
-            rsa.Dispose();
-            File.Delete(privateKeyPath);
+            _rsa.Dispose();
+            File.Delete(_privateKeyPath);
         }
 
         StreamTicketService CreateService(int ticketTtlSeconds = 3600) => new(new StreamTicketConfiguration
         {
-            PrivateKeyPath = privateKeyPath,
+            PrivateKeyPath = _privateKeyPath,
             Audience = "media-gateway",
             Issuer = "musify-webapi",
             TicketTtlSeconds = ticketTtlSeconds
@@ -88,7 +88,7 @@ namespace Musify.Infrastructure.Tests.Services
             using var service = CreateService();
             var ticket = service.IssueTicket(userId: 1, keyPrefix: "Tracks/ProcessedAudios/xyz/", maxBytes: null);
 
-            var publicKeyPem = rsa.ExportSubjectPublicKeyInfoPem();
+            var publicKeyPem = _rsa.ExportSubjectPublicKeyInfoPem();
             using var verifyingRsa = RSA.Create();
             verifyingRsa.ImportFromPem(publicKeyPem);
 

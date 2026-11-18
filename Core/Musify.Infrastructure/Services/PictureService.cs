@@ -49,7 +49,8 @@ namespace Musify.Infrastructure.Services
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
 
-            if (pictureStream.CanSeek && pictureStream.Position > 0) pictureStream.Position = 0;
+            if (pictureStream.CanSeek && pictureStream.Position > 0)
+                pictureStream.Position = 0;
 
             using var managedStream = new SKManagedStream(pictureStream, disposeManagedStream: false);
             using var picture = SKBitmap.Decode(managedStream)

@@ -1,6 +1,6 @@
 namespace Musify.Infrastructure.MassTransit
 {
-    internal static class RoutingSlipVariableNames
+    static class RoutingSlipVariableNames
     {
         internal static class Workflow
         {

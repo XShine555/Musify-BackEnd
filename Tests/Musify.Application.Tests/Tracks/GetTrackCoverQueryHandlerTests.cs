@@ -1,7 +1,7 @@
 using ErrorOr;
 using Musify.Application.Tests.TestSupport;
-using Musify.Domain.ValueObjects;
 using Musify.Application.Tracks;
+using Musify.Domain.ValueObjects;
 using Xunit;
 
 namespace Musify.Application.Tests.Tracks
@@ -12,9 +12,9 @@ namespace Musify.Application.Tests.Tracks
             new(Database, TestConfigurations.Storage("covers-bucket"), TestConfigurations.Track());
 
         [Theory]
-        [InlineData(PictureSize.Small, "small.webp") ]
-        [InlineData(PictureSize.Medium, "medium.webp") ]
-        [InlineData(PictureSize.Large, "large.webp") ]
+        [InlineData(PictureSize.Small, "small.webp")]
+        [InlineData(PictureSize.Medium, "medium.webp")]
+        [InlineData(PictureSize.Large, "large.webp")]
         public async Task Handle_ProcessedTrack_ReturnsRequestedSize(PictureSize size, string expectedFileName)
         {
             var owner = TestEntities.User();

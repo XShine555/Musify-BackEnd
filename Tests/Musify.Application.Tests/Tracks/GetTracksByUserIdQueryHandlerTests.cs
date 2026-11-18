@@ -53,8 +53,8 @@ namespace Musify.Application.Tests.Tracks
         }
 
         [Theory]
-        [InlineData(0, 1) ]
-        [InlineData(-5, 1) ]
+        [InlineData(0, 1)]
+        [InlineData(-5, 1)]
         public async Task Handle_NonPositivePageNumber_FallsBackToFirstPage(int requestedPageNumber, int expectedPageNumber)
         {
             var owner = TestEntities.User();

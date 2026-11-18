@@ -1,6 +1,6 @@
+using MassTransit;
 using MassTransit.Courier.Contracts;
 using MassTransit.Testing;
-using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

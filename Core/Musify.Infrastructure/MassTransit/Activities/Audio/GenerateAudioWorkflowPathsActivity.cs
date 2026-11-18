@@ -6,7 +6,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Audio
 {
-    internal class GenerateAudioWorkflowPathsActivity(IDatabase database)
+    class GenerateAudioWorkflowPathsActivity(IDatabase database)
         : IExecuteActivity<GenerateAudioWorkflowPathsArguments>
     {
         public const string ExecuteEndpointName = "generate-audio-workflow-paths";
@@ -18,7 +18,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.Audio
                 track => track.Id == arguments.TrackId,
                 executeContext.CancellationToken);
 
-            if (track == null) throw new InvalidOperationException($"Track with ID {arguments.TrackId} not found.");
+            if (track == null)
+                throw new InvalidOperationException($"Track with ID {arguments.TrackId} not found.");
 
             var workingDirectory = Path.Combine(arguments.TemporaryRootDirectory, executeContext.TrackingNumber.ToString());
             var sourceFilePath = Path.Combine(workingDirectory, Path.GetFileName(arguments.SourceKey));

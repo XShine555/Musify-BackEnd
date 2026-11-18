@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using ErrorOr;
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
@@ -14,19 +14,19 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class CreateTrackCommandHandlerTests : HandlerTestBase
     {
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         CreateTrackCommandHandler CreateHandler()
         {
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 1024));
 
             return new CreateTrackCommandHandler(
                 Database,
-                eventBus,
-                new UploadIntentValidator(Database, storageService),
+                _eventBus,
+                new UploadIntentValidator(Database, _storageService),
                 NoOpLogger<CreateTrackCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.Track(),
@@ -55,7 +55,7 @@ namespace Musify.Application.Tests.Tracks
             var localResponse = Assert.IsType<TrackApplicationResponse>(result.Value);
             Assert.Equal(user.Id, localResponse.OwnerUserId);
             Assert.Equal([Genre.Pop, Genre.Rock], localResponse.Tags);
-            await eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreateTrackResourcesEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreateTrackResourcesEvent>(), Arg.Any<CancellationToken>());
 
             var stored = await Database.Tracks.FindAsync([result.Value.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
@@ -63,8 +63,8 @@ namespace Musify.Application.Tests.Tracks
         }
 
         [Theory]
-        [InlineData(true) ]
-        [InlineData(false) ]
+        [InlineData(true)]
+        [InlineData(false)]
         public async Task Handle_StoresExplicitFlag(bool isExplicit)
         {
             var user = TestEntities.User();
@@ -133,7 +133,7 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.True(result.IsError);
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.CreateTrackResourcesEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.CreateTrackResourcesEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -157,7 +157,7 @@ namespace Musify.Application.Tests.Tracks
             var user = TestEntities.User();
             var (picture, audio) = SeedIntents(user.Id);
             await SeedAsync(user, picture, audio);
-            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreateTrackResourcesEvent>(eventBus, Database, UploadIntentStatus.Consumed);
+            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreateTrackResourcesEvent>(_eventBus, Database, UploadIntentStatus.Consumed);
 
             var result = await CreateHandler().Handle(
                 new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop]),

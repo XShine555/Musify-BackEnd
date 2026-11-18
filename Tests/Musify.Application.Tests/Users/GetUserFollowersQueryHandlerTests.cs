@@ -12,7 +12,7 @@ namespace Musify.Application.Tests.Users
     {
         GetUserFollowersQueryHandler CreateHandler() => new(Database);
 
-        async Task<ErrorOr<PaginatedResponse<UserSummaryResponse>>> Send(long? viewerId, long userId) =>
+        async Task<ErrorOr<PaginatedResponse<UserSummaryResponse>>> SendAsync(long? viewerId, long userId) =>
             await CreateHandler().Handle(new GetUserFollowersQuery(viewerId, userId, 1, 20), TestContext.Current.CancellationToken);
 
         [Fact]
@@ -22,7 +22,7 @@ namespace Musify.Application.Tests.Users
             var follower = TestEntities.User(2, "follower");
             await SeedAsync(user, follower, new UserFollow { FollowerId = follower.Id, FollowedId = user.Id });
 
-            var result = await Send(user.Id, user.Id);
+            var result = await SendAsync(user.Id, user.Id);
 
             Assert.False(result.IsError);
             var item = Assert.Single(result.Value.Items);
@@ -43,7 +43,7 @@ namespace Musify.Application.Tests.Users
                 new UserFollow { FollowerId = other.Id, FollowedId = user.Id },
                 new UserFollow { FollowerId = viewer.Id, FollowedId = other.Id });
 
-            var result = await Send(viewer.Id, user.Id);
+            var result = await SendAsync(viewer.Id, user.Id);
 
             Assert.False(result.IsError);
             Assert.Equal(2, result.Value.TotalItemCount);
@@ -57,7 +57,7 @@ namespace Musify.Application.Tests.Users
             var user = TestEntities.User(2, "user");
             await SeedAsync(viewer, user, new UserFollow { FollowerId = viewer.Id, FollowedId = user.Id });
 
-            var result = await Send(viewer.Id, user.Id);
+            var result = await SendAsync(viewer.Id, user.Id);
 
             Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
         }
@@ -69,7 +69,7 @@ namespace Musify.Application.Tests.Users
             var user = TestEntities.User(2, "user");
             await SeedAsync(viewer, user, new UserFollow { FollowerId = user.Id, FollowedId = viewer.Id });
 
-            var result = await Send(viewer.Id, user.Id);
+            var result = await SendAsync(viewer.Id, user.Id);
 
             Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
         }
@@ -79,7 +79,7 @@ namespace Musify.Application.Tests.Users
         {
             await SeedAsync(TestEntities.User(1, "user"));
 
-            var result = await Send(null, 1);
+            var result = await SendAsync(null, 1);
 
             Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
         }
@@ -87,7 +87,7 @@ namespace Musify.Application.Tests.Users
         [Fact]
         public async Task Handle_UserMissing_ReturnsNotFound()
         {
-            var result = await Send(1, 404);
+            var result = await SendAsync(1, 404);
 
             Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
         }

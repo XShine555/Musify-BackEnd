@@ -15,14 +15,14 @@ namespace Musify.Api.Tests.Serialization
 {
     public sealed class UserIdResponseTests
     {
-        static readonly DateTime Timestamp = new(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
+        static readonly DateTime _timestamp = new(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
 
         static TrackApplicationResponse Track(long ownerId) => new(
             Guid.NewGuid(), "Track", "Artist", ProcessingStatus.Completed, 120, 7,
-            Timestamp, Timestamp, ownerId, [], IsExplicit: false);
+            _timestamp, _timestamp, ownerId, [], IsExplicit: false);
 
         static AlbumApplicationResponse Album(long ownerId) => new(
-            Guid.NewGuid(), "Album", null, null, ownerId, 1, null, null, null, Timestamp, Timestamp, []);
+            Guid.NewGuid(), "Album", null, null, ownerId, 1, null, null, null, _timestamp, _timestamp, []);
 
         static void AssertId(JsonElement value, string field, long expected)
         {
@@ -36,8 +36,8 @@ namespace Musify.Api.Tests.Serialization
         [InlineData(long.MaxValue)]
         public void ResponseDtos_PreserveFullUserIdPrecisionAsStrings(long userId)
         {
-            var user = new UserApplicationResponse(userId, "User", null, null, null, Timestamp, Timestamp);
-            var profile = new UserProfileResponse(userId, "User", null, null, null, Timestamp, 3, 4, IsFollowing: false, CanViewFollowers: true);
+            var user = new UserApplicationResponse(userId, "User", null, null, null, _timestamp, _timestamp);
+            var profile = new UserProfileResponse(userId, "User", null, null, null, _timestamp, 3, 4, IsFollowing: false, CanViewFollowers: true);
             var summary = new UserSummaryResponse(userId, "User", null, null, null, IsFollowedByViewer: false);
             var track = Track(userId);
             var album = Album(userId);

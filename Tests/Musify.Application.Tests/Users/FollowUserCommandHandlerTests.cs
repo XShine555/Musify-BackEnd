@@ -2,9 +2,8 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
-using Xunit;
-
 using Musify.Domain.Entities.Users;
+using Xunit;
 
 namespace Musify.Application.Tests.Users
 {

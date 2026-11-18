@@ -6,7 +6,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Files
 {
-    internal class DownloadFileFromBucketActivity(
+    class DownloadFileFromBucketActivity(
         IStorageService storageHandler,
         ILogger<DownloadFileFromBucketActivity> logger)
         : IActivity<DownloadFileFromBucketArguments, DownloadFileFromBucketLog>
@@ -24,9 +24,11 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
                 executeContext.CancellationToken);
 
             var destinationDirectory = Path.GetDirectoryName(destinationPath);
-            if (!string.IsNullOrWhiteSpace(destinationDirectory)) Directory.CreateDirectory(destinationDirectory);
+            if (!string.IsNullOrWhiteSpace(destinationDirectory))
+                Directory.CreateDirectory(destinationDirectory);
 
-            if (fileStream.CanSeek) fileStream.Position = 0;
+            if (fileStream.CanSeek)
+                fileStream.Position = 0;
 
             using var destinationStream = File.Create(destinationPath);
             await fileStream.CopyToAsync(destinationStream, executeContext.CancellationToken);

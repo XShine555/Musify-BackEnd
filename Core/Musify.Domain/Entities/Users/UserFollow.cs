@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-
 namespace Musify.Domain.Entities.Users
 {
 #pragma warning disable CS8618

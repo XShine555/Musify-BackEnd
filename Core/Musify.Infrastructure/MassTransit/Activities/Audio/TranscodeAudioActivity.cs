@@ -6,7 +6,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Audio
 {
-    internal class TranscodeAudioActivity(
+    class TranscodeAudioActivity(
         IAudioTranscoderService audioTranscoder,
         ILogger<TranscodeAudioActivity> logger)
         : IActivity<TranscodeAudioArguments, TranscodeAudioLog>

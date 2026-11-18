@@ -1,8 +1,8 @@
 using ErrorOr;
-using Microsoft.EntityFrameworkCore;
-using Musify.Application.PlayLists.Responses;
 using Mediator;
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.PlayLists.Responses;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
@@ -29,9 +29,11 @@ namespace Musify.Application.PlayLists
                 })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (entry == null) return Error.NotFound();
+            if (entry == null)
+                return Error.NotFound();
 
-            if (entry.PlayList.LifeCycleStatus != LifeCycleStatus.Active) return Error.NotFound();
+            if (entry.PlayList.LifeCycleStatus != LifeCycleStatus.Active)
+                return Error.NotFound();
 
             if (entry.PlayList.Visibility == PlaylistVisibility.Private
                 && entry.PlayList.UserId != request.RequestingUserId)

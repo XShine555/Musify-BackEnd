@@ -8,7 +8,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 {
-    internal class ChangeTrackPictureActivity(
+    class ChangeTrackPictureActivity(
         IDatabase database,
         IPublishEndpoint publishEndpoint,
         ILogger<ChangeTrackPictureActivity> logger)
@@ -70,7 +70,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                     [compensateContext.Log.TrackId],
                     cancellationToken: compensateContext.CancellationToken);
 
-                if (track == null) return compensateContext.Compensated();
+                if (track == null)
+                    return compensateContext.Compensated();
 
                 track.Pictures.OriginalName = compensateContext.Log.PreviousOriginalPictureKey;
                 track.Pictures.SmallName = compensateContext.Log.PreviousSmallPictureKey;

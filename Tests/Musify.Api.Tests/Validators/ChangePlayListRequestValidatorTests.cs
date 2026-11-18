@@ -7,12 +7,12 @@ namespace Musify.Api.Tests.Validators
 {
     public sealed class ChangePlayListRequestValidatorTests
     {
-        readonly ChangePlayListRequestValidator validator = new();
+        readonly ChangePlayListRequestValidator _validator = new();
 
         [Fact]
         public void Validate_ValidRequest_Passes()
         {
-            var result = validator.Validate(new ChangePlayListRequest("Name", "Description", PlaylistVisibility.Public));
+            var result = _validator.Validate(new ChangePlayListRequest("Name", "Description", PlaylistVisibility.Public));
 
             Assert.True(result.IsValid);
         }
@@ -20,7 +20,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_NullDescription_Passes()
         {
-            var result = validator.Validate(new ChangePlayListRequest("Name", null, PlaylistVisibility.Private));
+            var result = _validator.Validate(new ChangePlayListRequest("Name", null, PlaylistVisibility.Private));
 
             Assert.True(result.IsValid);
         }
@@ -31,7 +31,7 @@ namespace Musify.Api.Tests.Validators
         [InlineData("   ")]
         public void Validate_MissingName_Fails(string? name)
         {
-            var result = validator.Validate(new ChangePlayListRequest(name!, null, PlaylistVisibility.Private));
+            var result = _validator.Validate(new ChangePlayListRequest(name!, null, PlaylistVisibility.Private));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangePlayListRequest.Name));
@@ -40,7 +40,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_NameOverMaxLength_Fails()
         {
-            var result = validator.Validate(new ChangePlayListRequest(new string('a', 51), null, PlaylistVisibility.Private));
+            var result = _validator.Validate(new ChangePlayListRequest(new string('a', 51), null, PlaylistVisibility.Private));
 
             Assert.False(result.IsValid);
         }
@@ -48,7 +48,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_DescriptionOverMaxLength_Fails()
         {
-            var result = validator.Validate(new ChangePlayListRequest("Name", new string('a', 257), PlaylistVisibility.Private));
+            var result = _validator.Validate(new ChangePlayListRequest("Name", new string('a', 257), PlaylistVisibility.Private));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangePlayListRequest.Description));
@@ -57,7 +57,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_UndefinedVisibility_Fails()
         {
-            var result = validator.Validate(new ChangePlayListRequest("Name", null, (PlaylistVisibility)99));
+            var result = _validator.Validate(new ChangePlayListRequest("Name", null, (PlaylistVisibility)99));
 
             Assert.False(result.IsValid);
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(ChangePlayListRequest.Visibility));

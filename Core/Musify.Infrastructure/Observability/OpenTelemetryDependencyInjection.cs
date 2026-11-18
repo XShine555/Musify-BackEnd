@@ -27,14 +27,14 @@ namespace Musify.Infrastructure.Observability
                 .Configure<OpenTelemetryConfiguration>((exporterOptions, openTelemetryConfiguration) =>
                 {
                     exporterOptions.Endpoint = new Uri(openTelemetryConfiguration.OtlpEndpoint);
-                } );
+                });
 
             serviceDescriptors
                 .AddOpenTelemetry()
                 .ConfigureResource(resource =>
                 {
                     resource.AddService("Musify");
-                } )
+                })
                 .WithTracing(tracing =>
                     tracing.AddSource("MassTransit")
                         .AddAspNetCoreInstrumentation()

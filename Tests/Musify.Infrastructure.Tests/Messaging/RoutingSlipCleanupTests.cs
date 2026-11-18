@@ -1,9 +1,9 @@
-using MassTransit.Courier.Contracts;
 using MassTransit;
+using MassTransit.Courier.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Infrastructure.Configuration;
-using Musify.Infrastructure.MassTransit.Consumers;
 using Musify.Infrastructure.MassTransit;
+using Musify.Infrastructure.MassTransit.Consumers;
 using NSubstitute;
 using Xunit;
 
@@ -64,7 +64,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             try
             {
                 using var cancellation = new CancellationTokenSource();
-                cancellation.Cancel();
+                await cancellation.CancelAsync();
                 var context = CreateContext(directory);
                 context.CancellationToken.Returns(cancellation.Token);
 

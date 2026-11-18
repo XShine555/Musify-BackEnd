@@ -18,14 +18,16 @@ namespace Musify.Application.Tracks
     {
         public async ValueTask<ErrorOr<TrackCoverLocation>> Handle(GetTrackCoverQuery request, CancellationToken cancellationToken)
         {
-            if (!Enum.IsDefined(request.Size)) return Error.Validation(description: "Unsupported picture size.");
+            if (!Enum.IsDefined(request.Size))
+                return Error.Validation(description: "Unsupported picture size.");
 
             var track = await database.Tracks.AsNoTracking()
                 .Where(t => t.Id == request.TrackId)
                 .Select(t => new { t.Pictures.SmallName, t.Pictures.MediumName, t.Pictures.LargeName })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (track == null) return Error.NotFound();
+            if (track == null)
+                return Error.NotFound();
 
             var routes = trackConfiguration.Routes;
             var (name, key) = request.Size switch
@@ -36,7 +38,8 @@ namespace Musify.Application.Tracks
                 _ => throw new ArgumentOutOfRangeException(nameof(request), request.Size, "Unsupported picture size.")
             };
 
-            if (string.IsNullOrEmpty(name) || key == null) return Error.NotFound();
+            if (string.IsNullOrEmpty(name) || key == null)
+                return Error.NotFound();
 
             var contentType = name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
                 ? "image/webp"

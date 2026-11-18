@@ -7,7 +7,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Tracks
 {
-    internal class MarkTrackAsFailedActivity(
+    class MarkTrackAsFailedActivity(
         IDatabase database,
         ILogger<MarkTrackAsFailedActivity> logger)
         : IExecuteActivity<MarkTrackAsFailedArguments>

@@ -3,9 +3,9 @@ using Musify.Application.PlayBack.Models.Enums;
 
 namespace Musify.Api.DataTransferObjects.PlayBack.Settings
 {
-    [JsonPolymorphic(TypeDiscriminatorPropertyName = "type") ]
-    [JsonDerivedType(typeof(ShufflePlayBackSettingRequest), nameof(PlayBackSettingType.Shuffle)) ]
-    [JsonDerivedType(typeof(RepeatPlayBackSettingRequest), nameof(PlayBackSettingType.Repeat)) ]
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+    [JsonDerivedType(typeof(ShufflePlayBackSettingRequest), nameof(PlayBackSettingType.Shuffle))]
+    [JsonDerivedType(typeof(RepeatPlayBackSettingRequest), nameof(PlayBackSettingType.Repeat))]
     public abstract record PlayBackSettingRequest
     {
         [JsonIgnore]

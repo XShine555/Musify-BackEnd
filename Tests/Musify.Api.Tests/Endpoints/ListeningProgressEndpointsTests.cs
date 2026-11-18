@@ -4,16 +4,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.DataTransferObjects.Users;
+using Musify.Api.Tests.TestSupport;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Infrastructure.Persistence;
 using Xunit;
-using Musify.Api.Tests.TestSupport;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name) ]
+    [Collection(ApiCollection.Name)]
     public sealed class ListeningProgressEndpointsTests(ApiTestFixture fixture)
     {
         async Task<long> CreateUserAsync()

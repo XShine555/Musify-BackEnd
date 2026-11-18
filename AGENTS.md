@@ -152,7 +152,7 @@ These rules apply to handwritten C# production code and tests. Generated sources
 - Name boolean parameters descriptively, and pass boolean values as named arguments so the call site explains the meaning of `true` or `false`:
 
   ```csharp
-  await storage.GetUploadUrlAsync(bucket, key, contentType, expirationTime, cancellationToken, preventOverwrite: true);
+  await storage.GetUploadUrlAsync(bucket, key, contentType, expirationTime, preventOverwrite: true, cancellationToken);
   ```
 
 ### Namespaces and files
@@ -554,7 +554,9 @@ These describe how the existing code is written. Follow them in new code, and ma
 
 ## Verification and documentation
 
-- Run `node ../Standards/scripts/sync.mjs --check` to confirm the shared rules and configuration are current (run it without `--check` after a change in `Standards`).
+- Run `bash Scripts/verify.sh` before finishing a change. CI (Gitea Actions, `.gitea/workflows/ci.yml`) runs the same script on every push to `master` and on every pull request. It checks out Standards into `_standards` using the `STANDARDS_TOKEN` secret (a token with read access to the Standards repository, needed because the repository is private); without the secret the sync check is skipped with a message and the rest still runs.
+- The script runs, in order, and reports every failed step at the end: `sync.mjs --check` for this repository; `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Musify.slnx`; `dotnet build Musify.slnx`; and `dotnet test --solution Musify.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers, so they run only when `docker info` succeeds; otherwise the other test projects run and the skipped ones are listed.
+- After a change in `Standards`, run `node ../Standards/scripts/sync.mjs` (without `--check`) to update the generated files.
 - For backend code changes, restore and build `Musify.slnx`, then run its relevant test projects.
 - Update OpenAPI and operational documentation when routes, configuration, migrations, ports, or health behavior change.
 - Document required runtime configuration without including real credentials.

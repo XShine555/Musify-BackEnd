@@ -25,7 +25,8 @@ namespace Musify.Application.Tracks
                 .Include(l => l.Track)
                 .SingleOrDefaultAsync(l => l.Id == request.ListenId && l.UserId == request.UserId, cancellationToken);
 
-            if (listen == null) return Error.NotFound();
+            if (listen == null)
+                return Error.NotFound();
 
             var now = DateTime.UtcNow;
             var durationCap = listen.Track.DurationSeconds + ListeningRules.DurationToleranceSeconds;

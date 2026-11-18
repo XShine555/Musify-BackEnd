@@ -1,7 +1,7 @@
 using System.Net;
 using Amazon.Runtime;
-using Amazon.S3.Model;
 using Amazon.S3;
+using Amazon.S3.Model;
 using DotNet.Testcontainers.Builders;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -20,8 +20,8 @@ using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Configuration;
-using Musify.Infrastructure.MassTransit.Sagas;
 using Musify.Infrastructure.MassTransit;
+using Musify.Infrastructure.MassTransit.Sagas;
 using Musify.Infrastructure.Persistence;
 using Musify.Infrastructure.Services;
 using Musify.Infrastructure.Tests.TestSupport;
@@ -214,13 +214,13 @@ namespace Musify.Infrastructure.Tests.Messaging
             : AmazonS3Client(InfrastructureTestFixture.S3AccessKey, InfrastructureTestFixture.S3SecretKey,
                 new AmazonS3Config { ServiceURL = serviceUrl, ForcePathStyle = true, UseHttp = true })
         {
-            int copyAttempts;
+            int _copyAttempts;
 
-            public int CopyAttempts => Volatile.Read(ref copyAttempts);
+            public int CopyAttempts => Volatile.Read(ref _copyAttempts);
 
             public override Task<CopyObjectResponse> CopyObjectAsync(CopyObjectRequest request, CancellationToken cancellationToken)
             {
-                if (Interlocked.Increment(ref copyAttempts) == 1)
+                if (Interlocked.Increment(ref _copyAttempts) == 1)
                 {
                     throw new AmazonS3Exception("Transient test failure.", ErrorType.Receiver,
                         "ServiceUnavailable", "test-request", HttpStatusCode.ServiceUnavailable);

@@ -16,7 +16,8 @@ namespace Musify.Application.Users
     {
         public async ValueTask<ErrorOr<PaginatedResponse<UserSummaryResponse>>> Handle(GetUserFollowingQuery request, CancellationToken cancellationToken)
         {
-            if (!await database.Users.AnyAsync(u => u.Id == request.UserId, cancellationToken)) return Error.NotFound();
+            if (!await database.Users.AnyAsync(u => u.Id == request.UserId, cancellationToken))
+                return Error.NotFound();
 
             var followsQuery = database.UserFollows
                 .AsNoTracking()

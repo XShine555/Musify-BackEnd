@@ -14,14 +14,14 @@ namespace Musify.Infrastructure.Tests.Services
         {
             var cache = CreateCache();
             var calls = 0;
-            Task<ErrorOr<int>> Factory()
+            Task<ErrorOr<int>> FactoryAsync()
             {
                 calls++;
                 return Task.FromResult<ErrorOr<int>>(calls);
             }
 
-            var first = await cache.GetOrCreateAsync("key", TimeSpan.FromMinutes(1), Factory);
-            var second = await cache.GetOrCreateAsync("key", TimeSpan.FromMinutes(1), Factory);
+            var first = await cache.GetOrCreateAsync("key", TimeSpan.FromMinutes(1), FactoryAsync);
+            var second = await cache.GetOrCreateAsync("key", TimeSpan.FromMinutes(1), FactoryAsync);
 
             Assert.Equal(1, first.Value);
             Assert.Equal(1, second.Value);
@@ -33,18 +33,18 @@ namespace Musify.Infrastructure.Tests.Services
         {
             var cache = CreateCache();
             var calls = 0;
-            var gate = new TaskCompletionSource();
+            var gate = new SemaphoreSlim(0, 1);
 
-            async Task<ErrorOr<int>> Factory()
+            async Task<ErrorOr<int>> FactoryAsync()
             {
                 Interlocked.Increment(ref calls);
-                await gate.Task;
+                await gate.WaitAsync(TestContext.Current.CancellationToken);
                 return 7;
             }
 
-            var first = cache.GetOrCreateAsync("concurrent-key", TimeSpan.FromMinutes(1), Factory);
-            var second = cache.GetOrCreateAsync("concurrent-key", TimeSpan.FromMinutes(1), Factory);
-            gate.SetResult();
+            var first = cache.GetOrCreateAsync("concurrent-key", TimeSpan.FromMinutes(1), FactoryAsync);
+            var second = cache.GetOrCreateAsync("concurrent-key", TimeSpan.FromMinutes(1), FactoryAsync);
+            gate.Release();
 
             var results = await Task.WhenAll(first, second);
 
@@ -57,14 +57,14 @@ namespace Musify.Infrastructure.Tests.Services
         {
             var cache = CreateCache();
             var calls = 0;
-            Task<ErrorOr<int>> Factory()
+            Task<ErrorOr<int>> FactoryAsync()
             {
                 calls++;
                 return Task.FromResult<ErrorOr<int>>(Error.Failure(description: "boom"));
             }
 
-            await cache.GetOrCreateAsync("error-key", TimeSpan.FromMinutes(1), Factory);
-            await cache.GetOrCreateAsync("error-key", TimeSpan.FromMinutes(1), Factory);
+            await cache.GetOrCreateAsync("error-key", TimeSpan.FromMinutes(1), FactoryAsync);
+            await cache.GetOrCreateAsync("error-key", TimeSpan.FromMinutes(1), FactoryAsync);
 
             Assert.Equal(2, calls);
         }
@@ -74,14 +74,14 @@ namespace Musify.Infrastructure.Tests.Services
         {
             var cache = CreateCache();
             var calls = 0;
-            Task<ErrorOr<int>> Factory()
+            Task<ErrorOr<int>> FactoryAsync()
             {
                 calls++;
                 return Task.FromResult<ErrorOr<int>>(calls);
             }
 
-            await cache.GetOrCreateAsync("no-cache-key", TimeSpan.Zero, Factory);
-            await cache.GetOrCreateAsync("no-cache-key", TimeSpan.Zero, Factory);
+            await cache.GetOrCreateAsync("no-cache-key", TimeSpan.Zero, FactoryAsync);
+            await cache.GetOrCreateAsync("no-cache-key", TimeSpan.Zero, FactoryAsync);
 
             Assert.Equal(2, calls);
         }

@@ -3,8 +3,8 @@ using Musify.Application.Configuration;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
-using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Models.Settings;
+using Musify.Application.PlayBack.Models.Starts;
 using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Services
@@ -96,7 +96,8 @@ namespace Musify.Application.PlayBack.Services
                     entry.SourceItemId == ((SourceItemPlayBackStart)operation.Start).SourceItemId),
                 _ => throw new ArgumentOutOfRangeException(nameof(operation), "UnSupported PlayBack start selection.")
             };
-            if (selection.IsError) return selection.Errors;
+            if (selection.IsError)
+                return selection.Errors;
 
             var selectedEntry = selection.Value;
 
@@ -105,11 +106,13 @@ namespace Musify.Application.PlayBack.Services
             state.CurrentEntryId = selectedEntry.Id;
             state.PositionSeconds = 0;
             state.IsPlaying = true;
-            if (state.ActiveDeviceId == null || !isActiveDeviceOnline) state.ActiveDeviceId = deviceId;
+            if (state.ActiveDeviceId == null || !isActiveDeviceOnline)
+                state.ActiveDeviceId = deviceId;
 
             state.Shuffle = false;
 
-            if (operation.Shuffle) SetShuffle(state, shuffleEnabled: true);
+            if (operation.Shuffle)
+                SetShuffle(state, shuffleEnabled: true);
 
             return new Success();
         }
@@ -120,7 +123,8 @@ namespace Musify.Application.PlayBack.Services
         {
             foreach (var entry in entries)
             {
-                if (matches(entry)) return entry;
+                if (matches(entry))
+                    return entry;
             }
 
             return Error.Validation(description: "Starting item is outside the PlayBack context.");
@@ -135,7 +139,8 @@ namespace Musify.Application.PlayBack.Services
 
         static ErrorOr<Success> Transfer(PlayBackState state, Guid targetDeviceId, int currentIndex)
         {
-            if (currentIndex < 0) return Error.Conflict(description: "The PlayBack session has no current entry.");
+            if (currentIndex < 0)
+                return Error.Conflict(description: "The PlayBack session has no current entry.");
 
             state.ActiveDeviceId = targetDeviceId;
 
@@ -148,7 +153,8 @@ namespace Musify.Application.PlayBack.Services
             IReadOnlyList<QueueEntry> resolved,
             int currentIndex)
         {
-            if (resolved.Count == 0) return Error.Validation(description: "Playable items are required.");
+            if (resolved.Count == 0)
+                return Error.Validation(description: "Playable items are required.");
 
             if (resolved.Count > configuration.MaximumItems - state.Items.Count)
             {
@@ -164,7 +170,7 @@ namespace Musify.Application.PlayBack.Services
                 {
                     OriginalOrder = firstOriginalOrder + offset,
                     IsPriority = operation.Placement == QueuePlacement.Next
-                } )
+                })
                 .ToList();
 
             if (state.Items.Count == 0)
@@ -213,7 +219,8 @@ namespace Musify.Application.PlayBack.Services
 
         static ErrorOr<Success> Previous(PlayBackState state, int currentIndex)
         {
-            if (currentIndex >= 0) Select(state, Math.Max(0, currentIndex - 1));
+            if (currentIndex >= 0)
+                Select(state, Math.Max(0, currentIndex - 1));
 
             return new Success();
         }
@@ -222,7 +229,8 @@ namespace Musify.Application.PlayBack.Services
         {
             var targetIndex = state.FindEntryIndex(entryId);
 
-            if (targetIndex < 0) return Error.Validation(description: "Queue entry was not found.");
+            if (targetIndex < 0)
+                return Error.Validation(description: "Queue entry was not found.");
 
             Select(state, targetIndex);
 
@@ -253,13 +261,15 @@ namespace Musify.Application.PlayBack.Services
                 return Error.Validation(description: "Only upcoming entries can be moved.");
             }
 
-            if (operation.BeforeEntryId == operation.EntryId) return new Success();
+            if (operation.BeforeEntryId == operation.EntryId)
+                return new Success();
 
             var items = state.Items;
             var entry = items[entryIndex];
             items.RemoveAt(entryIndex);
 
-            if (destinationIndex > entryIndex) destinationIndex--;
+            if (destinationIndex > entryIndex)
+                destinationIndex--;
 
             items.Insert(destinationIndex, entry);
 
@@ -270,7 +280,8 @@ namespace Musify.Application.PlayBack.Services
         {
             var entryIndex = state.FindEntryIndex(entryId);
 
-            if (entryIndex <= currentIndex) return Error.Validation(description: "Only upcoming entries can be moved.");
+            if (entryIndex <= currentIndex)
+                return Error.Validation(description: "Only upcoming entries can be moved.");
 
             var items = state.Items;
             var entry = items[entryIndex];
@@ -283,7 +294,8 @@ namespace Musify.Application.PlayBack.Services
         static ErrorOr<Success> ClearUpcoming(PlayBackState state, int currentIndex)
         {
             var upcomingCount = state.Items.Count - currentIndex - 1;
-            if (upcomingCount > 0) state.Items.RemoveRange(currentIndex + 1, upcomingCount);
+            if (upcomingCount > 0)
+                state.Items.RemoveRange(currentIndex + 1, upcomingCount);
 
             return new Success();
         }
@@ -347,11 +359,13 @@ namespace Musify.Application.PlayBack.Services
 
         static void SetShuffle(PlayBackState state, bool shuffleEnabled)
         {
-            if (state.Shuffle == shuffleEnabled) return;
+            if (state.Shuffle == shuffleEnabled)
+                return;
 
             state.Shuffle = shuffleEnabled;
             var currentIndex = state.FindEntryIndex(state.CurrentEntryId);
-            if (currentIndex + 1 == state.Items.Count) return;
+            if (currentIndex + 1 == state.Items.Count)
+                return;
 
             var upcomingEntries = state.Items.Skip(currentIndex + 1).ToArray();
             var priorityEntries = upcomingEntries.Where(item => item.IsPriority).ToArray();

@@ -7,7 +7,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Files
 {
-    internal class RemoveFileFromBucketActivity(
+    class RemoveFileFromBucketActivity(
         IStorageService storageHandler,
         ILogger<RemoveFileFromBucketActivity> logger)
         : IExecuteActivity<RemoveFileFromBucketArguments>
@@ -28,6 +28,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
                 {
                     await storageHandler.RemoveFileAsync(arguments.Bucket, arguments.Key, executeContext.CancellationToken);
                 }
+
                 return executeContext.Completed();
             }
             catch (AmazonS3Exception exception) when (

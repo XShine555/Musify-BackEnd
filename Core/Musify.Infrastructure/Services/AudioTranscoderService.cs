@@ -13,7 +13,7 @@ namespace Musify.Infrastructure.Services
     {
         record FfmpegExecutionResult(int ExitCode, string StandardOutput, string StandardError);
 
-        [GeneratedRegex(@"Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)", RegexOptions.IgnoreCase) ]
+        [GeneratedRegex(@"Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)", RegexOptions.IgnoreCase)]
         private static partial Regex DurationRegex();
 
         public async Task<AudioTranscodeResult> TranscodeToAudioFileAsync(Stream audioStream, string destinationPath, CancellationToken cancellationToken)
@@ -102,6 +102,7 @@ namespace Musify.Infrastructure.Services
             {
                 logger.LogError(exception, "Failed to validate audio file {FilePath}", filePath);
             }
+
             return false;
         }
 
@@ -130,7 +131,8 @@ namespace Musify.Infrastructure.Services
             {
                 if (inputStream != null)
                 {
-                    if (inputStream.CanSeek) inputStream.Position = 0;
+                    if (inputStream.CanSeek)
+                        inputStream.Position = 0;
 
                     try
                     {

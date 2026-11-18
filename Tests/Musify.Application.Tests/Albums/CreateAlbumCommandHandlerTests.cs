@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using ErrorOr;
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
@@ -11,13 +11,13 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class CreateAlbumCommandHandlerTests : HandlerTestBase
     {
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
-        readonly IStorageService storageService = Substitute.For<IStorageService>();
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+        readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         CreateAlbumCommandHandler CreateHandler() => new(
-            eventBus,
+            _eventBus,
             Database,
-            new UploadIntentValidator(Database, storageService),
+            new UploadIntentValidator(Database, _storageService),
             NoOpLogger<CreateAlbumCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Album(),
@@ -26,7 +26,7 @@ namespace Musify.Application.Tests.Albums
         [Fact]
         public async Task Handle_ValidPictureIntent_CreatesAlbumAndPublishesResourcesEvent()
         {
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 1024));
 
@@ -49,7 +49,7 @@ namespace Musify.Application.Tests.Albums
             Assert.NotNull(stored);
             Assert.Equal("MY ALBUM", stored.NormalizedTitle);
             Assert.Equal("cover.webp", stored.Pictures?.OriginalName);
-            await eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreateAlbumResourcesEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreateAlbumResourcesEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -78,13 +78,13 @@ namespace Musify.Application.Tests.Albums
         [Fact]
         public async Task Handle_IntentConsumedConcurrently_ReturnsConflictAndPersistsNoAlbum()
         {
-            storageService
+            _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 1024));
             var owner = TestEntities.User();
             var intent = TestEntities.UploadIntent(owner.Id, Musify.Domain.ValueObjects.UploadIntentPurpose.AlbumPicture, objectName: "cover.webp");
             await SeedAsync(owner, intent);
-            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreateAlbumResourcesEvent>(eventBus, Database, Musify.Domain.ValueObjects.UploadIntentStatus.Consumed);
+            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreateAlbumResourcesEvent>(_eventBus, Database, Musify.Domain.ValueObjects.UploadIntentStatus.Consumed);
 
             var result = await CreateHandler().Handle(
                 new CreateAlbumCommand(owner.Id, "My Album", null, null, intent.Id),

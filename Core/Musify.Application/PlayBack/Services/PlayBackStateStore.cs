@@ -23,7 +23,8 @@ namespace Musify.Application.PlayBack.Services
             IReadOnlyList<PlayBackQueueEntry> entries,
             IReadOnlyList<Guid> selectionTrackIds)
         {
-            if (session == null) return new PlayBackState();
+            if (session == null)
+                return new PlayBackState();
 
             IReadOnlyList<QueueEntry> items = entries.Count == 0
                 ? Array.Empty<QueueEntry>()
@@ -58,7 +59,8 @@ namespace Musify.Application.PlayBack.Services
             PlayBackSession? session,
             CancellationToken cancellationToken)
         {
-            if (session ==null || session.ContextType != PlayBackContextKind.Selection) return Array.Empty<Guid>();
+            if (session == null || session.ContextType != PlayBackContextKind.Selection)
+                return Array.Empty<Guid>();
 
             return await database.PlayBackContextSelectionTracks
                 .AsNoTracking()
@@ -73,7 +75,7 @@ namespace Musify.Application.PlayBack.Services
             PlayBackContext? context,
             CancellationToken cancellationToken)
         {
-            session.ContextId =null;
+            session.ContextId = null;
             session.ContextType = PlayBackContextKind.None;
             session.ContextLibrarySort = PlayBackLibrarySort.None;
 
@@ -135,7 +137,7 @@ namespace Musify.Application.PlayBack.Services
                         UserId = userId,
                         Position = position,
                         TrackId = trackIds[position]
-                    } );
+                    });
                 }
             }
 

@@ -25,7 +25,8 @@ namespace Musify.Application.PlayBack
                 device => device.UserId == command.UserId && device.DeviceId == command.DeviceId,
                 cancellationToken);
 
-            if (device == null) return Error.NotFound(description: "The device is not registered.");
+            if (device == null)
+                return Error.NotFound(description: "The device is not registered.");
 
             if (!deviceStore.IsOnline(device, now))
             {

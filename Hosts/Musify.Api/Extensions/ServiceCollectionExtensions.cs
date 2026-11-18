@@ -1,14 +1,14 @@
 using FluentValidation;
 using MassTransit;
-using Musify.Infrastructure.MassTransit;
-using Musify.Infrastructure.Persistence;
-using Musify.Application;
-using Musify.Infrastructure.Services;
 using Musify.Api.Authentication;
 using Musify.Api.DataTransferObjects.PlayLists;
 using Musify.Api.OpenApi;
-using Musify.Api.Scalar;
 using Musify.Api.PlayBack;
+using Musify.Api.Scalar;
+using Musify.Application;
+using Musify.Infrastructure.MassTransit;
+using Musify.Infrastructure.Persistence;
+using Musify.Infrastructure.Services;
 
 namespace Musify.Api.Extensions
 {
@@ -25,7 +25,7 @@ namespace Musify.Api.Extensions
             {
                 registration.AddConsumer<PlayBackChangedConsumer>();
                 registration.AddConsumer<PlayBackDevicesChangedConsumer>();
-            } );
+            });
             services.AddAuthenticationConfiguration(configuration);
             services.AddOpenApiConfiguration();
             services.AddScalarConfiguration();

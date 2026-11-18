@@ -52,9 +52,11 @@ namespace Musify.Infrastructure.Jobs
                         .SetProperty(intent => intent.Version, intent => intent.Version + 1),
                     cancellationToken);
 
-            if (expiredCount > 0) logger.LogInformation("Marked {Count} upload intents as Expired", expiredCount);
+            if (expiredCount > 0)
+                logger.LogInformation("Marked {Count} upload intents as Expired", expiredCount);
 
-            if (uploadIntentConfiguration.ExpiredIntentsRetentionDays < 0) return;
+            if (uploadIntentConfiguration.ExpiredIntentsRetentionDays < 0)
+                return;
 
             var retentionCutoff = now.AddDays(-uploadIntentConfiguration.ExpiredIntentsRetentionDays);
             var deletedCount = await database.UploadIntents

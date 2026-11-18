@@ -8,7 +8,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 {
-    internal class ChangePlayListPictureActivity(
+    class ChangePlayListPictureActivity(
         IDatabase database,
         IPublishEndpoint publishEndpoint,
         ILogger<ChangePlayListPictureActivity> logger)
@@ -75,7 +75,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                     [compensateContext.Log.PlayListId],
                     cancellationToken: compensateContext.CancellationToken);
 
-                if (playList == null) return compensateContext.Compensated();
+                if (playList == null)
+                    return compensateContext.Compensated();
 
                 playList.Pictures = new PlayListPictures
                 {

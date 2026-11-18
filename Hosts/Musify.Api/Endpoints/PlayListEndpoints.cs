@@ -7,11 +7,11 @@ using Musify.Api.Extensions;
 using Musify.Api.Filters;
 using Musify.Api.Mappers;
 using Musify.Application.Contracts;
-using Musify.Application.PlayLists.Responses;
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Responses;
 using Musify.Application.Shared;
-using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 
 namespace Musify.Api.Endpoints
 {
@@ -147,8 +147,8 @@ namespace Musify.Api.Endpoints
             IMediator mediator,
             CurrentUser currentUser,
             long userId,
-            CancellationToken cancellationToken,
             string? name,
+            CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10,
             bool onlyPublic = false)
@@ -181,11 +181,13 @@ namespace Musify.Api.Endpoints
             string size = "medium")
         {
             var result = await mediator.Send(new GetPlayListCoverQuery(id, PictureSizeMapper.ToPictureSize(size), currentUser.Id), cancellationToken);
-            if (result.IsError) return Results.NotFound();
+            if (result.IsError)
+                return Results.NotFound();
 
             var location = result.Value;
             var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
-            if (stream == null) return Results.NotFound();
+            if (stream == null)
+                return Results.NotFound();
 
             response.Headers.CacheControl = location.IsPublic ? "public, max-age=300" : "private, max-age=300";
             return Results.Stream(stream, location.ContentType);
@@ -265,7 +267,8 @@ namespace Musify.Api.Endpoints
             var addResult = await mediator.Send(
                 new AddTrackToPlayListCommand(currentUser.RequiredId, playlistId, request.TrackId),
                 cancellationToken);
-            if (addResult.IsError) return addResult.ToHttpResult();
+            if (addResult.IsError)
+                return addResult.ToHttpResult();
 
             var trackResult = await mediator.Send(new GetTrackByIdQuery(request.TrackId), cancellationToken);
             return trackResult.ToCreatedResult(TrackResponseMapper.ToResponse, track => $"/tracks/{track.Id}");

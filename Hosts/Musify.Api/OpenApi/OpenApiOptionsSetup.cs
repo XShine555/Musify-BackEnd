@@ -38,7 +38,7 @@ namespace Musify.Api.OpenApi
                 };
 
                 return Task.CompletedTask;
-            } );
+            });
 
             options.AddOperationTransformer((operation, context, _) =>
             {
@@ -50,17 +50,18 @@ namespace Musify.Api.OpenApi
                     .OfType<IAllowAnonymous>()
                     .Any();
 
-                if (!requiresAuthorization || allowsAnonymous) return Task.CompletedTask;
+                if (!requiresAuthorization || allowsAnonymous)
+                    return Task.CompletedTask;
 
                 operation.Security ??= new List<OpenApiSecurityRequirement>();
                 operation.Security.Add(new OpenApiSecurityRequirement
                 {
-                    [new OpenApiSecuritySchemeReference(SecuritySchemeId, context.Document) ] =
+                    [new OpenApiSecuritySchemeReference(SecuritySchemeId, context.Document)] =
                         _configuration.Scopes.ToList(),
-                } );
+                });
 
                 return Task.CompletedTask;
-            } );
+            });
         }
     }
 }

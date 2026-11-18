@@ -12,20 +12,21 @@ namespace Musify.StreamingGateway.Middleware
         IOptions<StreamTicketValidationOptions> options,
         ILogger<TicketValidationMiddleware> logger)
     {
-        readonly StreamTicketValidationOptions options = options.Value;
+        readonly StreamTicketValidationOptions _options = options.Value;
 
         public async Task InvokeAsync(HttpContext context)
         {
             var path = context.Request.Path;
 
-            if (!path.StartsWithSegments(options.MediaPathPrefix, out var remaining))
+            if (!path.StartsWithSegments(_options.MediaPathPrefix, out var remaining))
             {
                 await next(context);
                 return;
             }
 
-            var token = context.Request.Query[options.QueryParameterName].ToString();
-            if (string.IsNullOrEmpty(token)) token = context.Request.Headers[options.HeaderName].ToString();
+            var token = context.Request.Query[_options.QueryParameterName].ToString();
+            if (string.IsNullOrEmpty(token))
+                token = context.Request.Headers[_options.HeaderName].ToString();
 
             var validation = await ticketValidator.ValidateTicketAsync(token);
 
@@ -66,7 +67,7 @@ namespace Musify.StreamingGateway.Middleware
                 return;
             }
 
-            StripQueryParameter(context, options.QueryParameterName);
+            StripQueryParameter(context, _options.QueryParameterName);
             await next(context);
         }
 
@@ -96,7 +97,8 @@ namespace Musify.StreamingGateway.Middleware
             }
 
             var start = requested.From.Value;
-            if (start >= maxBytes) return false;
+            if (start >= maxBytes)
+                return false;
 
             var end = requested.To != null ? Math.Min(requested.To.Value, maxBytes - 1) : maxBytes - 1;
             context.Request.Headers.Range = $"bytes={start}-{end}";

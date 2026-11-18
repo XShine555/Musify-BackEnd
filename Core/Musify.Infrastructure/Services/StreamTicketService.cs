@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -9,9 +10,9 @@ namespace Musify.Infrastructure.Services
     public sealed class StreamTicketService : IStreamTicketService, IDisposable
     {
         readonly StreamTicketConfiguration _configuration;
-        
+
         readonly RSA _rsa;
-        
+
         readonly SigningCredentials _signingCredentials;
 
         readonly JsonWebTokenHandler _tokenHandler = new JsonWebTokenHandler();
@@ -32,8 +33,11 @@ namespace Musify.Infrastructure.Services
             var now = DateTimeOffset.UtcNow;
 
             var claims = new Dictionary<string, object> { ["prefix"] = keyPrefix };
-            if (userId != null) claims["sub"] = userId.Value.ToString();
-            if (maxBytes != null) claims["maxBytes"] = maxBytes.Value.ToString();
+            if (userId != null)
+                claims["sub"] = userId.Value.ToString(CultureInfo.InvariantCulture);
+
+            if (maxBytes != null)
+                claims["maxBytes"] = maxBytes.Value.ToString(CultureInfo.InvariantCulture);
 
             var descriptor = new SecurityTokenDescriptor
             {

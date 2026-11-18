@@ -1,13 +1,13 @@
 using System.Text.Json;
 using Amazon.S3;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.TestSupport
@@ -18,13 +18,13 @@ namespace Musify.Infrastructure.Tests.TestSupport
         public const string S3SecretKey = "musify-test-secret";
         public const string S3Bucket = "musify-test-bucket";
 
-        readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine")
+        readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
             .WithDatabase("musify_test")
             .WithUsername("postgres")
             .WithPassword("postgres")
             .Build();
 
-        readonly IContainer seaweedFs = new ContainerBuilder("chrislusf/seaweedfs:latest")
+        readonly IContainer _seaweedFs = new ContainerBuilder("chrislusf/seaweedfs:latest")
             .WithEntrypoint("/bin/sh", "-c")
             .WithCommand(BuildSeaweedFsStartupScript())
             .WithPortBinding(9333, assignRandomHostPort: true)
@@ -33,13 +33,13 @@ namespace Musify.Infrastructure.Tests.TestSupport
                 .UntilHttpRequestIsSucceeded(request => request.ForPort(9333).ForPath("/cluster/healthz")))
             .Build();
 
-        public string ConnectionString => postgres.GetConnectionString();
+        public string ConnectionString => _postgres.GetConnectionString();
 
-        public string S3ServiceUrl => $"http://{seaweedFs.Hostname}:{seaweedFs.GetMappedPublicPort(8333)}";
+        public string S3ServiceUrl => $"http://{_seaweedFs.Hostname}:{_seaweedFs.GetMappedPublicPort(8333)}";
 
         public async ValueTask InitializeAsync()
         {
-            await Task.WhenAll(postgres.StartAsync(), seaweedFs.StartAsync());
+            await Task.WhenAll(_postgres.StartAsync(), _seaweedFs.StartAsync());
 
             await using var database = new Database(new DatabaseConfiguration { ConnectionString = ConnectionString });
             await database.Database.MigrateAsync();
@@ -50,14 +50,14 @@ namespace Musify.Infrastructure.Tests.TestSupport
 
         public async ValueTask DisposeAsync()
         {
-            await postgres.DisposeAsync();
-            await seaweedFs.DisposeAsync();
+            await _postgres.DisposeAsync();
+            await _seaweedFs.DisposeAsync();
         }
 
         public Database CreateDatabase()
         {
             var configuration = new ConfigurationBuilder()
-                .AddInMemoryCollection([new("Database:ConnectionString", ConnectionString) ])
+                .AddInMemoryCollection([new("Database:ConnectionString", ConnectionString)])
                 .Build();
 
             var services = new ServiceCollection();
@@ -97,7 +97,7 @@ namespace Musify.Infrastructure.Tests.TestSupport
         }
     }
 
-    [CollectionDefinition(Name) ]
+    [CollectionDefinition(Name)]
     public sealed class InfrastructureCollection : ICollectionFixture<InfrastructureTestFixture>
     {
         public const string Name = "Infrastructure";

@@ -1,6 +1,6 @@
 using Amazon.S3;
-using Hangfire.PostgreSql;
 using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -34,7 +34,7 @@ namespace Musify.Infrastructure.Services
                     UseHttp = configuration.UseHttp,
                 };
                 return new AmazonS3Client(configuration.AccessKey, configuration.SecretAccessKey, s3Configuration);
-            } );
+            });
 
             serviceDescriptors.AddScoped<IStorageService, StorageService>();
             return serviceDescriptors;

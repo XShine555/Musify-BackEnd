@@ -1,10 +1,10 @@
 using ErrorOr;
 using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Api.DataTransferObjects.PlayBack.Contexts;
-using Musify.Application.PlayBack.Models.Enums;
 using Musify.Api.DataTransferObjects.PlayBack.Operations;
 using Musify.Api.DataTransferObjects.PlayBack.Settings;
 using Musify.Api.DataTransferObjects.PlayBack.Starts;
+using Musify.Application.PlayBack.Models.Enums;
 using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Api.PlayBack
@@ -52,7 +52,8 @@ namespace Musify.Api.PlayBack
 
         static bool IsValidStart(StartPlayBackOperationRequest operation)
         {
-            if (!IsValidContext(operation.Context)) return false;
+            if (!IsValidContext(operation.Context))
+                return false;
 
             return operation.Start.Type switch
             {

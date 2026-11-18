@@ -21,7 +21,8 @@ namespace Musify.Infrastructure.Persistence
 
         static void ApplyTimestamps(DbContext? context)
         {
-            if (context == null) return;
+            if (context == null)
+                return;
 
             context.ChangeTracker.DetectChanges();
 

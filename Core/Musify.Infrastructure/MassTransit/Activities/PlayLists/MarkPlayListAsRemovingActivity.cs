@@ -1,13 +1,13 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Musify.Infrastructure.MassTransit.Arguments;
-using Musify.Domain.ValueObjects;
 using Musify.Application.Contracts;
+using Musify.Domain.ValueObjects;
+using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.PlayLists
 {
-    internal class MarkPlayListAsRemovingActivity(
+    class MarkPlayListAsRemovingActivity(
         IDatabase database,
         ILogger<MarkPlayListAsRemovingActivity> logger)
         : IExecuteActivity<MarkPlayListAsRemovingArguments>

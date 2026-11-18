@@ -7,8 +7,8 @@ using Musify.Api.Extensions;
 using Musify.Api.Filters;
 using Musify.Api.Mappers;
 using Musify.Application.Shared;
-using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 using Musify.Application.Users;
 
 namespace Musify.Api.Endpoints
@@ -104,8 +104,8 @@ namespace Musify.Api.Endpoints
         static async Task<IResult> GetUsers(
             IMediator mediator,
             CurrentUser currentUser,
-            CancellationToken cancellationToken,
             string? usernameSearch,
+            CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {

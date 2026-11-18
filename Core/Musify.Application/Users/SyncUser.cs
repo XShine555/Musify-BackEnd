@@ -66,30 +66,35 @@ namespace Musify.Application.Users
             user.ProfilePictureUrl = profilePictureUrl;
 
             var written = await database.SaveChangesAsync(cancellationToken);
-            if (written > 0) logger.LogInformation("Synced profile for user {UserId}", request.Id);
+            if (written > 0)
+                logger.LogInformation("Synced profile for user {UserId}", request.Id);
 
             return new Success();
         }
 
         static string Truncate(string value, int maxLength)
         {
-            if (value.Length <= maxLength) return value;
+            if (value.Length <= maxLength)
+                return value;
 
             return value[..maxLength];
         }
 
         static string? TruncateOptional(string? value, int maxLength)
         {
-            if (value == null) return null;
+            if (value == null)
+                return null;
 
             return Truncate(value, maxLength);
         }
 
         static string? LimitProfilePictureUrl(string? profilePictureUrl)
         {
-            if (profilePictureUrl == null) return null;
+            if (profilePictureUrl == null)
+                return null;
 
-            if (profilePictureUrl.Length > UserFieldLimits.ProfilePictureUrlMaxLength) return null;
+            if (profilePictureUrl.Length > UserFieldLimits.ProfilePictureUrlMaxLength)
+                return null;
 
             return profilePictureUrl;
         }

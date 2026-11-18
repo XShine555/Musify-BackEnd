@@ -11,11 +11,13 @@ namespace Musify.Application.Users
             long userId,
             CancellationToken cancellationToken)
         {
-            if (viewerId == null) return false;
+            if (viewerId == null)
+                return false;
 
             var viewer = viewerId.Value;
 
-            if (viewer == userId) return true;
+            if (viewer == userId)
+                return true;
 
             var mutualRows = await database.UserFollows
                 .AsNoTracking()

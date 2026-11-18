@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name) ]
+    [Collection(ApiCollection.Name)]
     public sealed class ConfigEndpointsTests(ApiTestFixture fixture)
     {
         [Fact]

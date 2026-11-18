@@ -1,6 +1,6 @@
 namespace Musify.Infrastructure.MassTransit.RoutingSlip
 {
-    internal static class EndpointHelper
+    static class EndpointHelper
     {
         internal static Uri BuildExecuteActivityUri(string endpointName) => new($"queue:{endpointName}_execute");
 

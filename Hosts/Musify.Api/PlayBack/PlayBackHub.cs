@@ -61,14 +61,16 @@ namespace Musify.Api.PlayBack
 
         static void ThrowIfError(ErrorOr<Success> result)
         {
-            if (result.IsError) throw new HubException(result.FirstError.Description);
+            if (result.IsError)
+                throw new HubException(result.FirstError.Description);
         }
 
         long GetRequiredUserId()
         {
             var rawUserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            if (long.TryParse(rawUserId, out var userId) && userId != 0) return userId;
+            if (long.TryParse(rawUserId, out var userId) && userId != 0)
+                return userId;
 
             throw new HubException("The authenticated user ID claim is missing or invalid.");
         }

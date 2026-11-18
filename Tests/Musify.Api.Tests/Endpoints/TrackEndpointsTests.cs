@@ -13,10 +13,10 @@ using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name) ]
+    [Collection(ApiCollection.Name)]
     public sealed class TrackEndpointsTests(ApiTestFixture fixture)
     {
-        static readonly JsonSerializerOptions ResponseJsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions _responseJsonOptions = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
@@ -51,7 +51,7 @@ namespace Musify.Api.Tests.Endpoints
                 new CreateTrackRequest("Original Title", upload!.PictureIntentId, upload.AudioIntentId, [Genre.Pop]),
                 TestContext.Current.CancellationToken);
             createResponse.EnsureSuccessStatusCode();
-            return (await createResponse.Content.ReadFromJsonAsync<TrackApplicationResponse>(ResponseJsonOptions, TestContext.Current.CancellationToken))!;
+            return (await createResponse.Content.ReadFromJsonAsync<TrackApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken))!;
         }
 
         [Fact]
@@ -67,7 +67,7 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var updated = await response.Content.ReadFromJsonAsync<TrackApplicationResponse>(ResponseJsonOptions, TestContext.Current.CancellationToken);
+            var updated = await response.Content.ReadFromJsonAsync<TrackApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(updated);
             Assert.Equal("Updated Title", updated.Title);
             Assert.Equal([Genre.Rock, Genre.Indie], updated.Tags);
@@ -152,7 +152,7 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var changed = await response.Content.ReadFromJsonAsync<TrackApplicationResponse>(ResponseJsonOptions, TestContext.Current.CancellationToken);
+            var changed = await response.Content.ReadFromJsonAsync<TrackApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(changed);
             Assert.Equal(track.Id, changed.Id);
         }

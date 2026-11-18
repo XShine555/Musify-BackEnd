@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Musify.Infrastructure.Tests.Persistence
 {
-    [Collection(InfrastructureCollection.Name) ]
+    [Collection(InfrastructureCollection.Name)]
     public sealed class AuditableEntityInterceptorTests(InfrastructureTestFixture fixture)
     {
         [Fact]

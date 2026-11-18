@@ -5,7 +5,7 @@ using Musify.Infrastructure.MassTransit.Logs;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Files
 {
-    internal class DownloadFileFromUrlActivity(
+    class DownloadFileFromUrlActivity(
         IHttpClientFactory httpClientFactory,
         ILogger<DownloadFileFromUrlActivity> logger)
         : IActivity<DownloadFileFromUrlArguments, DownloadFileFromUrlLog>
@@ -26,7 +26,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.Files
             response.EnsureSuccessStatusCode();
 
             var destinationDirectory = Path.GetDirectoryName(destinationPath);
-            if (!string.IsNullOrWhiteSpace(destinationDirectory)) Directory.CreateDirectory(destinationDirectory);
+            if (!string.IsNullOrWhiteSpace(destinationDirectory))
+                Directory.CreateDirectory(destinationDirectory);
 
             await using (var destinationStream = File.Create(destinationPath))
             {

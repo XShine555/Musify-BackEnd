@@ -1,37 +1,41 @@
 using System.Collections.Concurrent;
 using ErrorOr;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.VisualStudio.Threading;
 
 namespace Musify.Infrastructure.Services
 {
     public sealed class SingleFlightCache(IMemoryCache cache)
     {
-        readonly ConcurrentDictionary<string, object> inFlight = new();
+        readonly ConcurrentDictionary<string, object> _inFlight = new();
 
         public async Task<ErrorOr<TValue>> GetOrCreateAsync<TValue>(
             string key,
             TimeSpan duration,
             Func<Task<ErrorOr<TValue>>> factory)
         {
-            if (duration <= TimeSpan.Zero) return await factory();
+            if (duration <= TimeSpan.Zero)
+                return await factory();
 
-            if (cache.TryGetValue(key, out TValue? cached) && cached != null) return cached;
+            if (cache.TryGetValue(key, out TValue? cached) && cached != null)
+                return cached;
 
-            var pending = (Lazy<Task<ErrorOr<TValue>>>)inFlight.GetOrAdd(
+            var pending = (AsyncLazy<ErrorOr<TValue>>)_inFlight.GetOrAdd(
                 key,
-                _ => new Lazy<Task<ErrorOr<TValue>>>(factory));
+                _ => new AsyncLazy<ErrorOr<TValue>>(() => factory(), joinableTaskFactory: null));
 
             try
             {
-                var result = await pending.Value;
+                var result = await pending.GetValueAsync();
 
-                if (!result.IsError) cache.Set(key, result.Value, duration);
+                if (!result.IsError)
+                    cache.Set(key, result.Value, duration);
 
                 return result;
             }
             finally
             {
-                inFlight.TryRemove(key, out _);
+                _inFlight.TryRemove(key, out _);
             }
         }
     }

@@ -12,14 +12,15 @@ namespace Musify.Application.PlayBack.Services
 {
     public sealed class PlayBackContextResolver(IDatabase database, PlayBackConfiguration configuration)
     {
-        public async Task<ErrorOr<List<QueueEntry>> > ResolveAsync(
+        public async Task<ErrorOr<List<QueueEntry>>> ResolveAsync(
             long userId,
             PlayBackContext context,
             CancellationToken cancellationToken)
         {
             var resolution = await ResolveSourceAsync(userId, context, cancellationToken);
 
-            if (resolution.IsError) return resolution.Errors;
+            if (resolution.IsError)
+                return resolution.Errors;
 
             var entries = resolution.Value;
 
@@ -31,7 +32,7 @@ namespace Musify.Application.PlayBack.Services
             return await FilterAvailableEntriesAsync(entries, context.Type, cancellationToken);
         }
 
-        async Task<ErrorOr<List<QueueEntry>> > ResolveSourceAsync(
+        async Task<ErrorOr<List<QueueEntry>>> ResolveSourceAsync(
             long userId,
             PlayBackContext context,
             CancellationToken cancellationToken)
@@ -43,13 +44,13 @@ namespace Musify.Application.PlayBack.Services
                 PlayBackContextKind.Mix => await ResolveMixAsync(userId, ((MixPlayBackContext)context).Id, cancellationToken),
                 PlayBackContextKind.Favorites => await ResolveFavoritesAsync(userId, cancellationToken),
                 PlayBackContextKind.Library => await ResolveLibraryAsync(userId, ((LibraryPlayBackContext)context).Sort, cancellationToken),
-                PlayBackContextKind.Track => CreateEntries( [ ((TrackPlayBackContext)context).Id], PlayBackEntryOrigin.Track),
+                PlayBackContextKind.Track => CreateEntries([((TrackPlayBackContext)context).Id], PlayBackEntryOrigin.Track),
                 PlayBackContextKind.Selection => ResolveSelection(((SelectionPlayBackContext)context).TrackIds),
                 _ => throw new ArgumentOutOfRangeException(nameof(context), "Unsupported playback context.")
             };
         }
 
-        async Task<ErrorOr<List<QueueEntry>> > ResolvePlaylistAsync(
+        async Task<ErrorOr<List<QueueEntry>>> ResolvePlaylistAsync(
             long userId,
             Guid playlistId,
             CancellationToken cancellationToken)
@@ -60,7 +61,8 @@ namespace Musify.Application.PlayBack.Services
                 && (playlist.UserId == userId || playlist.Visibility == PlaylistVisibility.Public),
                 cancellationToken);
 
-            if (!isAccessible) return Error.NotFound(description: "PlayList is not accessible.");
+            if (!isAccessible)
+                return Error.NotFound(description: "PlayList is not accessible.");
 
             return await database.PlayListHasTracks
                 .Where(entry => entry.PlayListId == playlistId)
@@ -71,7 +73,7 @@ namespace Musify.Application.PlayBack.Services
                 .ToListAsync(cancellationToken);
         }
 
-        async Task<ErrorOr<List<QueueEntry>> > ResolveAlbumAsync(
+        async Task<ErrorOr<List<QueueEntry>>> ResolveAlbumAsync(
             Guid albumId,
             CancellationToken cancellationToken)
         {
@@ -79,7 +81,8 @@ namespace Musify.Application.PlayBack.Services
                 album.Id == albumId && album.LifeCycleStatus == LifeCycleStatus.Active,
                 cancellationToken);
 
-            if (!isAvailable) return Error.NotFound(description: "Album is not available.");
+            if (!isAvailable)
+                return Error.NotFound(description: "Album is not available.");
 
             return await database.AlbumHasTracks
                 .Where(entry => entry.AlbumId == albumId)
@@ -90,7 +93,7 @@ namespace Musify.Application.PlayBack.Services
                 .ToListAsync(cancellationToken);
         }
 
-        async Task<ErrorOr<List<QueueEntry>> > ResolveMixAsync(
+        async Task<ErrorOr<List<QueueEntry>>> ResolveMixAsync(
             long userId,
             Guid mixId,
             CancellationToken cancellationToken)
@@ -99,7 +102,8 @@ namespace Musify.Application.PlayBack.Services
                 mix.Id == mixId && mix.UserId == userId,
                 cancellationToken);
 
-            if (!isAccessible) return Error.NotFound(description: "Mix is not accessible.");
+            if (!isAccessible)
+                return Error.NotFound(description: "Mix is not accessible.");
 
             return await database.MixItems
                 .Where(entry => entry.MixId == mixId)
@@ -110,7 +114,7 @@ namespace Musify.Application.PlayBack.Services
                 .ToListAsync(cancellationToken);
         }
 
-        async Task<ErrorOr<List<QueueEntry>> > ResolveFavoritesAsync(
+        async Task<ErrorOr<List<QueueEntry>>> ResolveFavoritesAsync(
             long userId,
             CancellationToken cancellationToken)
         {
@@ -125,7 +129,7 @@ namespace Musify.Application.PlayBack.Services
             return CreateEntries(trackIds, PlayBackEntryOrigin.Favorites);
         }
 
-        async Task<ErrorOr<List<QueueEntry>> > ResolveLibraryAsync(
+        async Task<ErrorOr<List<QueueEntry>>> ResolveLibraryAsync(
             long userId,
             PlayBackLibrarySort sort,
             CancellationToken cancellationToken)
@@ -153,12 +157,13 @@ namespace Musify.Application.PlayBack.Services
             return CreateEntries(trackIds, PlayBackEntryOrigin.Selection);
         }
 
-        async Task<ErrorOr<List<QueueEntry> >> FilterAvailableEntriesAsync(
+        async Task<ErrorOr<List<QueueEntry>>> FilterAvailableEntriesAsync(
             List<QueueEntry> entries,
             PlayBackContextKind contextType,
             CancellationToken cancellationToken)
         {
-            if (entries.Count == 0) return entries;
+            if (entries.Count == 0)
+                return entries;
 
             var trackIds = entries.Select(entry => entry.TrackId).Distinct().ToArray();
             var availableTrackIds = await database.Tracks

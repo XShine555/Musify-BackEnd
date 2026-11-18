@@ -28,11 +28,14 @@ namespace Musify.Application.PlayLists
                 .Select(p => new { p.UserId, p.Visibility, p.LifeCycleStatus })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (playList == null) return Error.NotFound();
+            if (playList == null)
+                return Error.NotFound();
 
-            if (playList.LifeCycleStatus != LifeCycleStatus.Active) return Error.NotFound();
+            if (playList.LifeCycleStatus != LifeCycleStatus.Active)
+                return Error.NotFound();
 
-            if (playList.Visibility == PlaylistVisibility.Private && playList.UserId != request.RequestingUserId) return Error.NotFound();
+            if (playList.Visibility == PlaylistVisibility.Private && playList.UserId != request.RequestingUserId)
+                return Error.NotFound();
 
             var tracksQuery = database.PlayListHasTracks
                 .AsNoTracking()

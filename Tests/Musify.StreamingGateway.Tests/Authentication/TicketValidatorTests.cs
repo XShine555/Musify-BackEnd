@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -13,21 +14,21 @@ namespace Musify.StreamingGateway.Tests.Authentication
         const string Issuer = "musify-webapi";
         const string Audience = "media-gateway";
 
-        readonly string publicKeyPath = Path.GetTempFileName();
-        readonly RSA rsa = RSA.Create(2048);
-        readonly JsonWebTokenHandler tokenHandler = new();
+        readonly string _publicKeyPath = Path.GetTempFileName();
+        readonly RSA _rsa = RSA.Create(2048);
+        readonly JsonWebTokenHandler _tokenHandler = new();
 
-        public TicketValidatorTests() => File.WriteAllText(publicKeyPath, rsa.ExportSubjectPublicKeyInfoPem());
+        public TicketValidatorTests() => File.WriteAllText(_publicKeyPath, _rsa.ExportSubjectPublicKeyInfoPem());
 
         public void Dispose()
         {
-            rsa.Dispose();
-            File.Delete(publicKeyPath);
+            _rsa.Dispose();
+            File.Delete(_publicKeyPath);
         }
 
         TicketValidator CreateValidator() => new(Options.Create(new StreamTicketValidationOptions
         {
-            PublicKeyPath = publicKeyPath,
+            PublicKeyPath = _publicKeyPath,
             Audience = Audience,
             Issuer = Issuer
         }));
@@ -36,7 +37,8 @@ namespace Musify.StreamingGateway.Tests.Authentication
             DateTime? expires = null, DateTime? notBefore = null, long? maxBytes = null)
         {
             var claims = new Dictionary<string, object> { ["prefix"] = prefix };
-            if (maxBytes != null) claims["maxBytes"] = maxBytes.Value.ToString();
+            if (maxBytes != null)
+                claims["maxBytes"] = maxBytes.Value.ToString(CultureInfo.InvariantCulture);
 
             var descriptor = new SecurityTokenDescriptor
             {
@@ -45,9 +47,9 @@ namespace Musify.StreamingGateway.Tests.Authentication
                 NotBefore = notBefore ?? DateTime.UtcNow.AddMinutes(-1),
                 Expires = expires ?? DateTime.UtcNow.AddMinutes(5),
                 Claims = claims,
-                SigningCredentials = new SigningCredentials(new RsaSecurityKey(rsa), SecurityAlgorithms.RsaSha256),
+                SigningCredentials = new SigningCredentials(new RsaSecurityKey(_rsa), SecurityAlgorithms.RsaSha256),
             };
-            return tokenHandler.CreateToken(descriptor);
+            return _tokenHandler.CreateToken(descriptor);
         }
 
         [Fact]
@@ -74,9 +76,9 @@ namespace Musify.StreamingGateway.Tests.Authentication
         }
 
         [Theory]
-        [InlineData(null) ]
-        [InlineData("") ]
-        [InlineData("   ") ]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
         public async Task ValidateTicketAsync_BlankToken_ReturnsInvalid(string? token)
         {
             var result = await CreateValidator().ValidateTicketAsync(token);
@@ -136,7 +138,7 @@ namespace Musify.StreamingGateway.Tests.Authentication
                 Claims = new Dictionary<string, object> { ["prefix"] = "Tracks/ProcessedAudios/abc/" },
                 SigningCredentials = new SigningCredentials(new RsaSecurityKey(otherKey), SecurityAlgorithms.RsaSha256),
             };
-            var token = tokenHandler.CreateToken(descriptor);
+            var token = _tokenHandler.CreateToken(descriptor);
 
             var result = await CreateValidator().ValidateTicketAsync(token);
 
@@ -152,9 +154,9 @@ namespace Musify.StreamingGateway.Tests.Authentication
                 Audience = Audience,
                 NotBefore = DateTime.UtcNow.AddMinutes(-1),
                 Expires = DateTime.UtcNow.AddMinutes(5),
-                SigningCredentials = new SigningCredentials(new RsaSecurityKey(rsa), SecurityAlgorithms.RsaSha256),
+                SigningCredentials = new SigningCredentials(new RsaSecurityKey(_rsa), SecurityAlgorithms.RsaSha256),
             };
-            var token = tokenHandler.CreateToken(descriptor);
+            var token = _tokenHandler.CreateToken(descriptor);
 
             var result = await CreateValidator().ValidateTicketAsync(token);
 

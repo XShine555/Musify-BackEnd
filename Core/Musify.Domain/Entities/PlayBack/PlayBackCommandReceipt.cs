@@ -1,6 +1,6 @@
-using Musify.Domain.Abstractions;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Musify.Domain.Abstractions;
 
 namespace Musify.Domain.Entities.PlayBack
 {

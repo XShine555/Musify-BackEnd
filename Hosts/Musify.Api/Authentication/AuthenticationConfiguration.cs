@@ -30,7 +30,7 @@ namespace Musify.Api.Authentication
         public required string TokenEndpoint { get; set; }
 
         [Required]
-        [MinLength(1) ]
+        [MinLength(1)]
         public required string[] Scopes { get; set; }
 
         public string? ScalarRedirectUri { get; set; }

@@ -10,9 +10,9 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class DeletePlayListCommandHandlerTests : HandlerTestBase
     {
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
 
-        DeletePlayListCommandHandler CreateHandler() => new(Database, eventBus, NoOpLogger<DeletePlayListCommandHandler>());
+        DeletePlayListCommandHandler CreateHandler() => new(Database, _eventBus, NoOpLogger<DeletePlayListCommandHandler>());
 
         [Fact]
         public async Task Handle_Owner_MarksPlayListAsRemoving()
@@ -27,7 +27,7 @@ namespace Musify.Application.Tests.PlayLists
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(LifeCycleStatus.Removing, stored.LifeCycleStatus);
-            await eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.DeletePlayListEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.DeletePlayListEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]

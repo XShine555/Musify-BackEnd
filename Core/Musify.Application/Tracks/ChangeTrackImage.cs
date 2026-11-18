@@ -55,7 +55,8 @@ namespace Musify.Application.Tracks
                 request.UserId,
                 UploadIntentPurpose.TrackPicture,
                 cancellationToken);
-            if (validation.IsError) return validation.Errors;
+            if (validation.IsError)
+                return validation.Errors;
 
             var pictureIntent = validation.Value;
             pictureIntent.Consume();

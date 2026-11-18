@@ -7,7 +7,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Albums
 {
-    internal class MarkAlbumAsFailedActivity(
+    class MarkAlbumAsFailedActivity(
         IDatabase database,
         ILogger<MarkAlbumAsFailedActivity> logger)
         : IExecuteActivity<MarkAlbumAsFailedArguments>

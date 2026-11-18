@@ -5,7 +5,7 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Tracks
 {
-    internal class PublishTrackPictureProcessingEventActivity(
+    class PublishTrackPictureProcessingEventActivity(
         IPublishEndpoint publishEndpoint,
         ILogger<PublishTrackPictureProcessingEventActivity> logger)
         : IExecuteActivity<PublishTrackPictureProcessingEventArguments>

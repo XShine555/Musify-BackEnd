@@ -53,7 +53,8 @@ namespace Musify.Application.Tracks
             }
 
             var tags = request.Tags.Distinct().ToList();
-            if (tags.Count == 0) return Error.Validation(description: "At least one tag is required.");
+            if (tags.Count == 0)
+                return Error.Validation(description: "At least one tag is required.");
 
             var conflicts = GenreCompatibility.FindConflicts(tags);
             if (conflicts.Count > 0)

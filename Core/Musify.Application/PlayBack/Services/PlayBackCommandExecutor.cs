@@ -28,9 +28,11 @@ namespace Musify.Application.PlayBack.Services
             var fingerPrint = PlayBackCommandFingerPrint.Create(command);
             var replay = await CheckReceiptAsync(receiptId, fingerPrint, cancellationToken);
 
-            if (replay.IsError) return replay.Errors;
+            if (replay.IsError)
+                return replay.Errors;
 
-            if (replay.Value) return new Success();
+            if (replay.Value)
+                return new Success();
 
             var session = await database.PlayBackSessions
                 .SingleOrDefaultAsync(session => session.UserId == userId, cancellationToken);
@@ -76,20 +78,22 @@ namespace Musify.Application.PlayBack.Services
                     : ((InsertPlayBackOperation)operation).Context;
 
                 var resolution = await resolver.ResolveAsync(userId, context, cancellationToken);
-                if (resolution.IsError) return resolution.Errors;
+                if (resolution.IsError)
+                    return resolution.Errors;
 
                 resolvedEntries = resolution.Value;
             }
 
             var previousActiveDeviceId = state.ActiveDeviceId;
 
-            if (session ==null && operation.Type == PlayBackCommandType.Insert)
+            if (session == null && operation.Type == PlayBackCommandType.Insert)
             {
                 state.ActiveDeviceId = command.Metadata.DeviceId;
             }
 
             var targetValidation = await ValidateTransferTargetAsync(userId, operation, cancellationToken);
-            if (targetValidation.IsError) return targetValidation.Errors;
+            if (targetValidation.IsError)
+                return targetValidation.Errors;
 
             var isActiveDeviceOnline = await IsRemoteActiveDeviceOnlineAsync(
                 userId, state, command, cancellationToken);
@@ -102,7 +106,8 @@ namespace Musify.Application.PlayBack.Services
             var applicationResult = await ApplyOperationAsync(
                 state, command, resolvedEntries, isActiveDeviceOnline, cancellationToken);
 
-            if (applicationResult.IsError) return applicationResult.Errors;
+            if (applicationResult.IsError)
+                return applicationResult.Errors;
 
             session ??= stateStore.CreateSession(userId);
 
@@ -131,10 +136,12 @@ namespace Musify.Application.PlayBack.Services
             PlayBackOperation operation,
             CancellationToken cancellationToken)
         {
-            if (operation.Type != PlayBackCommandType.Transfer) return new Success();
+            if (operation.Type != PlayBackCommandType.Transfer)
+                return new Success();
 
             var targetDeviceId = ((TransferPlayBackOperation)operation).TargetDeviceId;
-            if (await deviceStore.IsOnlineAsync(userId, targetDeviceId, cancellationToken)) return new Success();
+            if (await deviceStore.IsOnlineAsync(userId, targetDeviceId, cancellationToken))
+                return new Success();
 
             return Error.Conflict(description: "The target device is not available.");
         }
@@ -163,7 +170,8 @@ namespace Musify.Application.PlayBack.Services
             string fingerprint,
             CancellationToken cancellationToken)
         {
-            if (session == null) return Error.Conflict(description: "The PlayBack session has no current entry.");
+            if (session == null)
+                return Error.Conflict(description: "The PlayBack session has no current entry.");
 
             var currentEntry = await database.PlayBackQueueEntries
                 .SingleOrDefaultAsync(entry => entry.UserId == userId
@@ -174,7 +182,8 @@ namespace Musify.Application.PlayBack.Services
             var operationResult = await ApplyOperationAsync(
                 state, command, Array.Empty<QueueEntry>(), isActiveDeviceOnline: false, cancellationToken);
 
-            if (operationResult.IsError) return operationResult.Errors;
+            if (operationResult.IsError)
+                return operationResult.Errors;
 
             var notifyClients = command.Operation.Type != PlayBackCommandType.Checkpoint
                 || session.IsPlaying != state.IsPlaying;
@@ -198,14 +207,16 @@ namespace Musify.Application.PlayBack.Services
         {
             var result = queue.Apply(
                 state, command, resolvedEntries, DateTime.UtcNow, isActiveDeviceOnline: isActiveDeviceOnline);
-            if (result.IsError) return result.Errors;
+            if (result.IsError)
+                return result.Errors;
 
             return await ValidateCurrentTrackAsync(state, cancellationToken);
         }
 
         async Task RemoveUnavailableEntriesAsync(PlayBackState state, CancellationToken cancellationToken)
         {
-            if (state.Items.Count == 0) return;
+            if (state.Items.Count == 0)
+                return;
 
             var trackIds = state.Items.Select(item => item.TrackId).Distinct().ToArray();
             var availableTrackIds = await database.Tracks
@@ -225,14 +236,15 @@ namespace Musify.Application.PlayBack.Services
             PlayBackState state,
             CancellationToken cancellationToken)
         {
-            if (!state.CurrentEntryId.HasValue) return new Success();
+            if (!state.CurrentEntryId.HasValue)
+                return new Success();
 
             var currentTrackId = state.Items.Single(item => item.Id == state.CurrentEntryId).TrackId;
             var playableTrack = await database.Tracks
                 .AsNoTracking()
                 .WherePlayable()
                 .Where(track => track.Id == currentTrackId)
-                .Select(track => new { track.DurationSeconds } )
+                .Select(track => new { track.DurationSeconds })
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (playableTrack == null)
@@ -260,7 +272,7 @@ namespace Musify.Application.PlayBack.Services
             {
                 Id = receiptId,
                 FingerPrint = fingerprint
-            } );
+            });
 
             try
             {
@@ -289,7 +301,8 @@ namespace Musify.Application.PlayBack.Services
                 .AsNoTracking()
                 .SingleOrDefaultAsync(receipt => receipt.Id == receiptId, cancellationToken);
 
-            if (receipt == null) return false;
+            if (receipt == null)
+                return false;
 
             if (receipt.FingerPrint != fingerPrint)
             {
@@ -307,9 +320,11 @@ namespace Musify.Application.PlayBack.Services
         {
             var replay = await CheckReceiptAsync(receiptId, fingerprint, cancellationToken);
 
-            if (replay.IsError) return replay.Errors;
+            if (replay.IsError)
+                return replay.Errors;
 
-            if (replay.Value) return new Success();
+            if (replay.Value)
+                return new Success();
 
             return Error.Conflict(description: description);
         }

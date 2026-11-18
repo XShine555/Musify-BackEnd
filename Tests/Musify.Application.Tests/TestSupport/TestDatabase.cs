@@ -14,12 +14,12 @@ namespace Musify.Application.Tests.TestSupport
 {
     public sealed class TestDatabase : DbContext, IDatabase
     {
-        readonly SqliteConnection connection;
+        readonly SqliteConnection _connection;
 
         TestDatabase(SqliteConnection connection, DbContextOptions<TestDatabase> options)
             : base(options)
         {
-            this.connection = connection;
+            _connection = connection;
         }
 
         public static async Task<TestDatabase> CreateAsync()
@@ -225,7 +225,7 @@ namespace Musify.Application.Tests.TestSupport
         public override async ValueTask DisposeAsync()
         {
             await base.DisposeAsync();
-            await connection.DisposeAsync();
+            await _connection.DisposeAsync();
         }
 
         sealed class SqliteDatabaseTransaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction inner)

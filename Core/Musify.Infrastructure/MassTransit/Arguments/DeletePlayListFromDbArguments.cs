@@ -1,5 +1,5 @@
 namespace Musify.Infrastructure.MassTransit.Arguments
 {
-    internal record DeletePlayListFromDbArguments(
+    record DeletePlayListFromDbArguments(
         Guid PlayListId);
 }

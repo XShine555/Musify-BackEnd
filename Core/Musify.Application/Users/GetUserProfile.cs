@@ -27,7 +27,8 @@ namespace Musify.Application.Users
                 })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (user == null) return Error.NotFound();
+            if (user == null)
+                return Error.NotFound();
 
             var followersCount = await database.UserFollows
                 .AsNoTracking()

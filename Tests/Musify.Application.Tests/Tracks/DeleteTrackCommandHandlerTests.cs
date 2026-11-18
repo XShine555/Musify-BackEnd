@@ -10,9 +10,9 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class DeleteTrackCommandHandlerTests : HandlerTestBase
     {
-        readonly IEventBus eventBus = Substitute.For<IEventBus>();
+        readonly IEventBus _eventBus = Substitute.For<IEventBus>();
 
-        DeleteTrackCommandHandler CreateHandler() => new(Database, eventBus, NoOpLogger<DeleteTrackCommandHandler>());
+        DeleteTrackCommandHandler CreateHandler() => new(Database, _eventBus, NoOpLogger<DeleteTrackCommandHandler>());
 
         [Fact]
         public async Task Handle_Owner_MarksTrackAsRemovingAndPublishesEvent()
@@ -27,7 +27,7 @@ namespace Musify.Application.Tests.Tracks
             var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(LifeCycleStatus.Removing, stored.LifeCycleStatus);
-            await eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.DeleteTrackEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.DeleteTrackEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -62,7 +62,7 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
             Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
-            await eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.DeleteTrackEvent>(), Arg.Any<CancellationToken>());
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.DeleteTrackEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]

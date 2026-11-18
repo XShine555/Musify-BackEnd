@@ -22,9 +22,9 @@ namespace Musify.Application.Tests.Shared
         }
 
         [Theory]
-        [InlineData(null) ]
-        [InlineData("") ]
-        [InlineData("   ") ]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
         public void Combine_BlankSegment_IsSkipped(string? blank)
         {
             var key = StorageKey.Combine("Tracks", blank!, "cover.webp");

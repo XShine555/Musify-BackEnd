@@ -26,15 +26,17 @@ namespace Musify.Application.PlayBack.Services
             writer.Flush();
 
             var hash = SHA256.HashData(buffer.GetBuffer().AsSpan(0, checked((int)buffer.Length)));
-            return $"v{formatVersion}:{Convert.ToHexString(hash) }";
+            return $"v{formatVersion}:{Convert.ToHexString(hash)}";
         }
 
         static int GetFormatVersion(PlayBackOperation operation)
         {
-            if (operation.Type != PlayBackCommandType.Settings) return 1;
+            if (operation.Type != PlayBackCommandType.Settings)
+                return 1;
 
             var settings = (SettingsPlayBackOperation)operation;
-            if (settings.Changes.Count > 1) return 2;
+            if (settings.Changes.Count > 1)
+                return 2;
 
             return 1;
         }
@@ -166,7 +168,7 @@ namespace Musify.Application.PlayBack.Services
                         PlayBackLibrarySort.Title => "title",
                         PlayBackLibrarySort.Newest => "newest",
                         _ => throw new ArgumentOutOfRangeException(nameof(context), "UnSupported library sort.")
-                    } );
+                    });
                     return;
                 case PlayBackContextKind.Track:
                     WriteToken(writer, "track");
@@ -181,9 +183,11 @@ namespace Musify.Application.PlayBack.Services
                         {
                             WriteGuid(writer, trackId);
                         }
+
                         return;
                     }
             }
+
             throw new ArgumentOutOfRangeException(nameof(context), "UnSupported PlayBack context.");
         }
 
@@ -203,6 +207,7 @@ namespace Musify.Application.PlayBack.Services
                     WriteGuid(writer, ((SourceItemPlayBackStart)start).SourceItemId);
                     return;
             }
+
             throw new ArgumentOutOfRangeException(nameof(start), "UnSupported PlayBack start selection.");
         }
 
@@ -224,7 +229,7 @@ namespace Musify.Application.PlayBack.Services
                             PlayBackRepeatMode.Off => "off",
                             PlayBackRepeatMode.Track => "track",
                             _ => throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack repeat mode.")
-                        } );
+                        });
                         break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack setting.");
@@ -249,7 +254,8 @@ namespace Musify.Application.PlayBack.Services
                 throw new ArgumentOutOfRangeException(nameof(positionSeconds), "A finite nonnegative position is required.");
             }
 
-            if (positionSeconds == 0) positionSeconds = 0;
+            if (positionSeconds == 0)
+                positionSeconds = 0;
 
             writer.Write(positionSeconds);
         }

@@ -16,10 +16,10 @@ using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
 {
-    [Collection(ApiCollection.Name) ]
+    [Collection(ApiCollection.Name)]
     public sealed class UserEndpointsTests(ApiTestFixture fixture)
     {
-        static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
@@ -119,7 +119,7 @@ namespace Musify.Api.Tests.Endpoints
             var response = await client.GetAsync($"/users/{userId}/last-listened-track", TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<TrackApplicationResponse>(JsonOptions, TestContext.Current.CancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<TrackApplicationResponse>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.Equal("Newer listen", body?.Title);
         }
 

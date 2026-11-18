@@ -24,7 +24,8 @@ namespace Musify.Application.Albums
             var albumExists = await database.Albums
                 .AsNoTracking()
                 .AnyAsync(album => album.Id == request.AlbumId, cancellationToken);
-            if (!albumExists) return Error.NotFound();
+            if (!albumExists)
+                return Error.NotFound();
 
             var tracksQuery = database.AlbumHasTracks
                 .AsNoTracking()

@@ -1,11 +1,11 @@
-using Mediator;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Caching.Memory;
-using Musify.Application.Users;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
+using Mediator;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Caching.Memory;
+using Musify.Application.Users;
 
 namespace Musify.Api.Authentication
 {
@@ -16,7 +16,7 @@ namespace Musify.Api.Authentication
         AuthenticationConfiguration authenticationConfiguration,
         ILogger<JwtBearerEventsHandler> logger) : JwtBearerEvents
     {
-        static readonly TimeSpan UserSyncCacheTtl = TimeSpan.FromMinutes(15);
+        static readonly TimeSpan _userSyncCacheTtl = TimeSpan.FromMinutes(15);
 
         public override Task MessageReceived(MessageReceivedContext context)
         {
@@ -32,17 +32,18 @@ namespace Musify.Api.Authentication
         }
 
         sealed record UserInfoResponse(
-            [property: JsonPropertyName("name") ] string? Name,
-            [property: JsonPropertyName("preferred_username") ] string? PreferredUsername,
-            [property: JsonPropertyName("email") ] string? Email,
-            [property: JsonPropertyName("given_name") ] string? GivenName,
-            [property: JsonPropertyName("family_name") ] string? FamilyName,
-            [property: JsonPropertyName("picture") ] string? Picture);
+            [property: JsonPropertyName("name")] string? Name,
+            [property: JsonPropertyName("preferred_username")] string? PreferredUsername,
+            [property: JsonPropertyName("email")] string? Email,
+            [property: JsonPropertyName("given_name")] string? GivenName,
+            [property: JsonPropertyName("family_name")] string? FamilyName,
+            [property: JsonPropertyName("picture")] string? Picture);
 
         public override async Task TokenValidated(TokenValidatedContext tokenValidatedContext)
         {
             var principal = tokenValidatedContext.Principal;
-            if (principal == null) throw new InvalidOperationException("The validated token has no principal.");
+            if (principal == null)
+                throw new InvalidOperationException("The validated token has no principal.");
 
             var rawId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
             if (rawId == null || !long.TryParse(rawId, out var userId))
@@ -52,7 +53,8 @@ namespace Musify.Api.Authentication
             }
 
             var cacheKey = $"user-synced:{userId}";
-            if (cache.TryGetValue(cacheKey, out _)) return;
+            if (cache.TryGetValue(cacheKey, out _))
+                return;
 
             var userInfo = await FetchUserInfoAsync(tokenValidatedContext, tokenValidatedContext.HttpContext.RequestAborted);
 
@@ -80,7 +82,7 @@ namespace Musify.Api.Authentication
                     new SyncUserCommand(userId, username, firstName, lastName, profilePictureUrl),
                     tokenValidatedContext.HttpContext.RequestAborted);
 
-                cache.Set(cacheKey, value: true, UserSyncCacheTtl);
+                cache.Set(cacheKey, value: true, _userSyncCacheTtl);
             }
             catch (Exception exception)
             {
@@ -92,10 +94,12 @@ namespace Musify.Api.Authentication
             TokenValidatedContext tokenValidatedContext, CancellationToken cancellationToken)
         {
             var authorizationHeader = tokenValidatedContext.HttpContext.Request.Headers.Authorization.ToString();
-            if (!authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return null;
+            if (!authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                return null;
 
             var accessToken = authorizationHeader["Bearer ".Length..].Trim();
-            if (accessToken.Length == 0) return null;
+            if (accessToken.Length == 0)
+                return null;
 
             try
             {
@@ -135,6 +139,7 @@ namespace Musify.Api.Authentication
             {
                 logger.LogWarning("JWT challenge: {Error} - {Description}", context.Error, context.ErrorDescription);
             }
+
             return Task.CompletedTask;
         }
     }
