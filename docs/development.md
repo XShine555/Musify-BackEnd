@@ -10,11 +10,11 @@ Bring up the separate `SharedServices` repository first (Postgres, Zitadel,
 SeaweedFS, RabbitMQ, Jaeger, see its own README for the exact command), then:
 
 ```sh
-docker compose -f ../Deploy/Compose.yml -f ../Deploy/Compose/Overlays/Development.yml up -d
+docker compose -f ../Deploy/compose.yml -f ../Deploy/compose/overlays/development.yml up -d
 ```
 
 That runs Musify's one-shot bootstrap jobs: it generates RS256 stream-ticket
-keys in `../Deploy/Keys/`, applies EF Core migrations, creates Musify's
+keys in `../Deploy/keys/`, applies EF Core migrations, creates Musify's
 storage bucket, and provisions Zitadel (project + OIDC apps), writing the
 client ids into `../Deploy/.env`. Full details, including how to run the apps
 in Docker with `--profile apps`, are in the Deploy repository README.
@@ -47,7 +47,7 @@ come from `../Deploy/.env`.
 
 ## Migrations
 
-The `migrate` service in `../Deploy/Compose.yml` applies them on every `docker
+The `migrate` service in `../Deploy/compose.yml` applies them on every `docker
 compose up -d` (a no-op if the schema is already current). To run them by
 hand after a schema change, against the local database:
 
@@ -65,12 +65,12 @@ user-secrets (which is how the `migrate` container uses it, see
 ## Stream tickets (RS256 keys)
 
 The API signs stream tickets with the private key, and the gateway validates
-them with the public one. The `keys-init` service in `../Deploy/Compose.yml`
-generates them in `../Deploy/Keys/` if they don't exist yet; to do it by hand:
+them with the public one. The `keys-init` service in `../Deploy/compose.yml`
+generates them in `../Deploy/keys/` if they don't exist yet; to do it by hand:
 
 ```powershell
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out ../Deploy/Keys/StreamPrivate.pem
-openssl rsa -in ../Deploy/Keys/StreamPrivate.pem -pubout -out ../Deploy/Keys/StreamPublic.pem
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out ../Deploy/keys/stream-private.pem
+openssl rsa -in ../Deploy/keys/stream-private.pem -pubout -out ../Deploy/keys/stream-public.pem
 ```
 
 - API: `StreamTicket:PrivateKeyPath`.
@@ -114,7 +114,7 @@ since those are plain interfaces.
 These two need Docker running. They spin up a real Postgres
 (`Testcontainers.PostgreSql`) and, in `Infrastructure.Tests`, a real
 SeaweedFS too (the same `chrislusf/seaweedfs:latest` image/command as
-`../Deploy/Compose.yml`, not MinIO), so `StorageService` is tested against the
+`../Deploy/compose.yml`, not MinIO), so `StorageService` is tested against the
 same S3-compatible backend production uses, not against AWS S3. Containers
 are started once per run (`ICollectionFixture`), with real EF Core
 migrations applied against the ephemeral Postgres.
@@ -139,7 +139,7 @@ changes.
 Convention: `appsettings.json` is the template, with empty or neutral
 values; `appsettings.Development.json` has the real dev values; in Docker
 everything is overridden with environment variables (`Section__Key`) from
-`../Deploy/Compose.yml`. To run `Musify.Api` from the IDE, the `Authentication`
+`../Deploy/compose.yml`. To run `Musify.Api` from the IDE, the `Authentication`
 values go into user-secrets (not the repo). Copy them from `../Deploy/.env`
 once `zitadel-init` has generated them (see
 the Deploy repository README).
