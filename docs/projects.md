@@ -73,5 +73,5 @@ real Postgres + SeaweedFS), and `Musify.StreamingGateway.Tests`. Details in
 
 - **Deploy repository**: Musify's Docker Compose stacks and release
   configuration. Shared infrastructure (Postgres, Zitadel, SeaweedFS,
-  RabbitMQ, Jaeger) is owned by SharedServices.
+  RabbitMQ, Jaeger) is owned by VPS Services.
 - **`docs/`**: Backend architecture and operational documentation.

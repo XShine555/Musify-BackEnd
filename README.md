@@ -3,7 +3,7 @@
 The independent .NET backend for Musify. It owns the REST API, background
 worker, streaming gateway, persistence, EF Core migrations, and backend tests.
 WebApp and Deploy are separate repositories; shared PostgreSQL, Zitadel,
-SeaweedFS, RabbitMQ, and Jaeger are owned by SharedServices.
+SeaweedFS, RabbitMQ, and Jaeger are owned by VPS Services.
 
 ## Structure
 
@@ -26,5 +26,16 @@ dotnet build BackEnd.slnx --no-restore -c Release
 dotnet test BackEnd.slnx --no-build -c Release
 ```
 
-See [backend documentation](docs/README.md) for project responsibilities and
-local development details. See [AGENTS.md](AGENTS.md) for repository rules.
+## Documentation
+
+| Topic | File |
+|---|---|
+| Overview and main flows | [docs/architecture.md](docs/architecture.md) |
+| What each project is for | [docs/projects.md](docs/projects.md) |
+| Running everything locally | [docs/development.md](docs/development.md) |
+| Sign-in and JWT validation | [docs/authentication.md](docs/authentication.md) |
+| Storage and presigned URLs | [docs/storage.md](docs/storage.md) |
+| Streaming and stream tickets | [docs/streaming.md](docs/streaming.md) |
+| Worker and media processing | [docs/media-processing.md](docs/media-processing.md) |
+| Everything else | [docs/README.md](docs/README.md) |
+| Repository rules | [AGENTS.md](AGENTS.md) |

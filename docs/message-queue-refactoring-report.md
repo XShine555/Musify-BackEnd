@@ -262,4 +262,4 @@ The following inventory is generated from the final working tree. It excludes th
 | `Tests/Musify.Infrastructure.Tests/Services/AudioTranscoderLifecycleTests.cs` | Created | Verification: Audio Transcoder Lifecycle |
 | `Tests/Musify.Infrastructure.Tests/Services/StorageTransferFailureTests.cs` | Created | Verification: Storage Transfer Failure |
 
-No deployment or SharedServices files changed. Local ignored test scripts/results are listed as evidence above, not source changes.
+No deployment or VPS Services files changed. Local ignored test scripts/results are listed as evidence above, not source changes.

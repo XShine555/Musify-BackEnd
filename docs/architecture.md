@@ -27,10 +27,10 @@ See [playback-queue.md](playback-queue.md) for the concrete layout. HTTP routing
 | **Domain/Application/Infrastructure** | Domain + use cases + shared infrastructure (EF, S3, MassTransit, ffmpeg) | Logic shared between the API and the Worker |
 | **StreamingGateway** | Reverse proxy (YARP) that validates the ticket and serves the audio (`.m4a`) from SeaweedFS | Scales with byte traffic independently of the API, and keeps SeaweedFS private behind it |
 | **Worker** | Consumes MassTransit events: transcodes audio to `.m4a` and generates thumbnails | Keeps CPU/IO-heavy work off the HTTP request path |
-| **PostgreSQL** *(shared, runs in the separate `SharedServices` repo)* | Metadata (users, tracks, playlists, upload intents) | n/a |
-| **RabbitMQ** *(shared, runs in SharedServices)* | Event queue + transactional outbox | Decouples creation from processing |
-| **SeaweedFS** *(shared, runs in SharedServices)* | Object storage (S3 + filer) | Stores originals and derivatives (`.m4a` audio, thumbnails) |
-| **Zitadel** *(shared, runs in SharedServices)* | Identity (OIDC/OAuth2) | Login and JWT issuance |
+| **PostgreSQL** *(shared, runs in the separate `VPS Services` repo)* | Metadata (users, tracks, playlists, upload intents) | n/a |
+| **RabbitMQ** *(shared, runs in VPS Services)* | Event queue + transactional outbox | Decouples creation from processing |
+| **SeaweedFS** *(shared, runs in VPS Services)* | Object storage (S3 + filer) | Stores originals and derivatives (`.m4a` audio, thumbnails) |
+| **Zitadel** *(shared, runs in VPS Services)* | Identity (OIDC/OAuth2) | Login and JWT issuance |
 
 ## Main flows
 

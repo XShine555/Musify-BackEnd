@@ -6,7 +6,7 @@ stack instructions.
 
 ## Startup
 
-Bring up the separate `SharedServices` repository first (Postgres, Zitadel,
+Bring up the separate `VPS Services` repository first (Postgres, Zitadel,
 SeaweedFS, RabbitMQ, Jaeger, see its own README for the exact command), then:
 
 ```sh
@@ -37,12 +37,12 @@ npm --prefix ../WebApp run dev                      # :5174
 | WebApp | 5174 (`npm run dev`) or 3000 (container) |
 
 Postgres, Zitadel, SeaweedFS, RabbitMQ and Jaeger are not run by this repo.
-Their ports are documented in the separate `SharedServices` repository's own
+Their ports are documented in the separate `VPS Services` repository's own
 README.
 
-DB: `musify_db`, user `postgres`/`postgres` on SharedServices' shared
+DB: `musify_db`, user `postgres`/`postgres` on VPS Services' shared
 Postgres. S3 bucket: `webapi-storage` (credentials
-`admin_access_key`/`admin_secret_key`, also SharedServices'). All of these
+`admin_access_key`/`admin_secret_key`, also VPS Services'). All of these
 come from `../Deploy/.env`.
 
 ## Migrations

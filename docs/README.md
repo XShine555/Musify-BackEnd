@@ -43,7 +43,7 @@ Planning documents are kept locally in `Plans/` and excluded from version contro
 ```
 
 PostgreSQL, Zitadel, SeaweedFS and RabbitMQ are not run by this repository.
-They're shared infrastructure, provided by the separate `SharedServices`
+They're shared infrastructure, provided by the separate `VPS Services`
 repository, that this stack connects to the same way any other project
 does.
 
@@ -66,5 +66,5 @@ Docker build contexts use the Backend repository root so shared NuGet and
 MSBuild configuration remain available.
 
 The WebApp and Deploy are independent repositories. PostgreSQL, Zitadel,
-SeaweedFS, RabbitMQ, and Jaeger are owned by the separate SharedServices
+SeaweedFS, RabbitMQ, and Jaeger are owned by the separate VPS Services
 repository and are not part of Backend.
