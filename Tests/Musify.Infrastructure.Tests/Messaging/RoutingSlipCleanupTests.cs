@@ -90,7 +90,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             message.Variables.Returns(new Dictionary<string, object>
             {
                 [RoutingSlipVariableNames.Workflow.TemporalDirectory] = directory
-            });
+            } );
 
             var context = Substitute.For<ConsumeContext<RoutingSlipCompleted>>();
             context.Message.Returns(message);

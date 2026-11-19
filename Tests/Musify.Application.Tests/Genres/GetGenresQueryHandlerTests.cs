@@ -1,6 +1,5 @@
 using Musify.Application.Genres;
 using Musify.Application.Tests.TestSupport;
-using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Xunit;

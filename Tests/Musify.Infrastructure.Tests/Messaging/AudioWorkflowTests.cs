@@ -48,7 +48,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                     Assert.Single(Directory.GetFiles(outputDirectory));
                     Assert.Equal("audio.m4a", Path.GetFileName(Directory.GetFiles(outputDirectory)[0]));
                     return Task.FromResult<IReadOnlyList<string>>(["processed/final-folder/audio.m4a"]);
-                });
+                } );
 
             var transcoder = Substitute.For<IAudioTranscoderService>();
             transcoder.TranscodeToAudioFileAsync(Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -58,7 +58,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                     Directory.CreateDirectory(outputDirectory);
                     await File.WriteAllTextAsync(Path.Combine(outputDirectory, "audio.m4a"), "encoded-audio", call.ArgAt<CancellationToken>(2));
                     return new AudioTranscodeResult(failTranscoding ? 1 : 0, TimeSpan.FromSeconds(123.456));
-                });
+                } );
 
             var services = new ServiceCollection();
             services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Warning));
@@ -76,7 +76,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 registration.AddActivity<TranscodeAudioActivity, TranscodeAudioArguments, TranscodeAudioLog>();
                 registration.AddActivity<TransferFilesToBucketActivity, TransferFilesToBucketArguments, TransferFilesToBucketLog>();
                 registration.AddActivity<ChangeTrackAudioActivity, ChangeTrackAudioArguments, ChangeTrackAudioLog>();
-            });
+            } );
 
             try
             {

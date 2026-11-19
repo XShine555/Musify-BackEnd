@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
-using Musify.Infrastructure.MassTransit;
 using Musify.Infrastructure.MassTransit.Activities.Pictures;
 using Musify.Infrastructure.MassTransit.Arguments;
 using Musify.Infrastructure.MassTransit.Logs;
@@ -45,7 +44,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 registration.AddActivity<ChangeAlbumPictureActivity, ChangeAlbumPictureArguments, ChangeAlbumPictureLog>();
                 registration.AddActivity<ChangePlayListPictureActivity, ChangePlayListPictureArguments, ChangePlayListPictureLog>();
                 registration.AddExecuteActivity<FailAfterChangeActivity, MarkTrackAsFailedArguments>();
-            });
+            } );
 
             await using var provider = services.BuildServiceProvider(validateScopes: true);
             var harness = provider.GetRequiredService<ITestHarness>();

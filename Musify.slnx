@@ -16,4 +16,113 @@
     <Project Path="Tests/Musify.Api.Tests/Api.Tests.csproj" />
     <Project Path="Tests/Musify.StreamingGateway.Tests/StreamingGateway.Tests.csproj" />
   </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="dotnet-tools.json" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="README.md" />
+    <File Path="skills-lock.json" />
+  </Folder>
+  <Folder Name="/Solution Items/Docker/">
+    <File Path="Docker/Musify.Api.Dockerfile" />
+    <File Path="Docker/Musify.Migrator.Dockerfile" />
+    <File Path="Docker/Musify.StreamingGateway.Dockerfile" />
+    <File Path="Docker/Musify.Worker.Dockerfile" />
+  </Folder>
+  <Folder Name="/Solution Items/Docs/">
+    <File Path="Docs/Architecture.md" />
+    <File Path="Docs/Authentication.md" />
+    <File Path="Docs/Development.md" />
+    <File Path="Docs/EnumValidationReview.md" />
+    <File Path="Docs/MediaProcessing.md" />
+    <File Path="Docs/MessageQueueRefactoringReport.md" />
+    <File Path="Docs/MessageQueueReview.md" />
+    <File Path="Docs/PlayBackFingerprints.md" />
+    <File Path="Docs/PlayBackQueue.md" />
+    <File Path="Docs/Projects.md" />
+    <File Path="Docs/README.md" />
+    <File Path="Docs/Storage.md" />
+    <File Path="Docs/Streaming.md" />
+  </Folder>
+  <Folder Name="/Solution Items/Docs/Personal/">
+    <File Path="Docs/Personal/TestingWithWslDocker.md" />
+  </Folder>
+  <Folder Name="/Solution Items/Docs/Plans/">
+    <File Path="Docs/Plans/ContinuousPlayBackPlan.md" />
+    <File Path="Docs/Plans/OrganizationPlan.md" />
+  </Folder>
+  <Folder Name="/Solution Items/Scripts/">
+    <File Path="Scripts/Verify.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/Scripts/Personal/">
+    <File Path="Scripts/Personal/wsl-docker-bridge.py" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/aspnet-core/">
+    <File Path=".agents/skills/aspnet-core/LICENSE.txt" />
+    <File Path=".agents/skills/aspnet-core/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/aspnet-core/agents/">
+    <File Path=".agents/skills/aspnet-core/agents/openai.yaml" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/aspnet-core/assets/">
+    <File Path=".agents/skills/aspnet-core/assets/dotnet-logo.png" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/aspnet-core/references/">
+    <File Path=".agents/skills/aspnet-core/references/_sections.md" />
+    <File Path=".agents/skills/aspnet-core/references/apis-minimal-and-controllers.md" />
+    <File Path=".agents/skills/aspnet-core/references/data-state-and-services.md" />
+    <File Path=".agents/skills/aspnet-core/references/program-and-pipeline.md" />
+    <File Path=".agents/skills/aspnet-core/references/realtime-grpc-and-background-work.md" />
+    <File Path=".agents/skills/aspnet-core/references/security-and-identity.md" />
+    <File Path=".agents/skills/aspnet-core/references/source-map.md" />
+    <File Path=".agents/skills/aspnet-core/references/stack-selection.md" />
+    <File Path=".agents/skills/aspnet-core/references/testing-performance-and-operations.md" />
+    <File Path=".agents/skills/aspnet-core/references/ui-blazor.md" />
+    <File Path=".agents/skills/aspnet-core/references/ui-mvc.md" />
+    <File Path=".agents/skills/aspnet-core/references/ui-razor-pages.md" />
+    <File Path=".agents/skills/aspnet-core/references/versioning-and-upgrades.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/aspnet-minimal-api-openapi/">
+    <File Path=".agents/skills/aspnet-minimal-api-openapi/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/containerize-aspnetcore/">
+    <File Path=".agents/skills/containerize-aspnetcore/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/csharp-async/">
+    <File Path=".agents/skills/csharp-async/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/csharp-docs/">
+    <File Path=".agents/skills/csharp-docs/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/csharp-mstest/">
+    <File Path=".agents/skills/csharp-mstest/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/csharp-nunit/">
+    <File Path=".agents/skills/csharp-nunit/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/csharp-tunit/">
+    <File Path=".agents/skills/csharp-tunit/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/csharp-xunit/">
+    <File Path=".agents/skills/csharp-xunit/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/dotnet-best-practices/">
+    <File Path=".agents/skills/dotnet-best-practices/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/dotnet-design-pattern-review/">
+    <File Path=".agents/skills/dotnet-design-pattern-review/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/dotnet-upgrade/">
+    <File Path=".agents/skills/dotnet-upgrade/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.agents/skills/minimal-api-file-upload/">
+    <File Path=".agents/skills/minimal-api-file-upload/SKILL.md" />
+  </Folder>
 </Solution>

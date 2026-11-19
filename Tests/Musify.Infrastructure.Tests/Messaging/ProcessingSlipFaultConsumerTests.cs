@@ -74,9 +74,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             };
 
             if (kind != null)
-            {
                 variables[RoutingSlipVariableNames.Workflow.ProcessKind] = kind;
-            }
 
             var message = Substitute.For<RoutingSlipFaulted>();
             message.Variables.Returns(variables);

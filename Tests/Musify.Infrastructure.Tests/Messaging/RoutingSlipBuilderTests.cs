@@ -1,5 +1,4 @@
 using System.Text.Json;
-using MassTransit;
 using Musify.Application.Configuration;
 using Musify.Application.Events;
 using Musify.Application.Shared;
@@ -45,8 +44,8 @@ namespace Musify.Infrastructure.Tests.Messaging
             for (var index = 0; index < slips.Length; index++)
             {
                 var slip = slips[index];
-                Assert.Equal(expectedKinds[index], slip.Variables[RoutingSlipVariableNames.Workflow.ProcessKind]);
-                Assert.Equal(id, slip.Variables[RoutingSlipVariableNames.Workflow.SubjectId]);
+                Assert.Equal(expectedKinds[index], slip.Variables[RoutingSlipVariableNames.Workflow.ProcessKind] );
+                Assert.Equal(id, slip.Variables[RoutingSlipVariableNames.Workflow.SubjectId] );
                 Assert.False(slip.Variables.ContainsKey(RoutingSlipVariableNames.Workflow.CorrelationId));
                 Assert.Contains(slip.Subscriptions, subscription =>
                     subscription.Address == new Uri($"queue:{ProcessingSlipFaultConsumer.QueueName}"));
@@ -73,8 +72,8 @@ namespace Musify.Infrastructure.Tests.Messaging
             var kinds = new[] { "TrackPicture", "AlbumPicture", "PlayListPicture", "TrackAudio" };
             for (var index = 0; index < slips.Length; index++)
             {
-                Assert.Equal(kinds[index], slips[index].Variables[RoutingSlipVariableNames.Workflow.ProcessKind]);
-                Assert.Equal(correlationId, slips[index].Variables[RoutingSlipVariableNames.Workflow.CorrelationId]);
+                Assert.Equal(kinds[index], slips[index].Variables[RoutingSlipVariableNames.Workflow.ProcessKind] );
+                Assert.Equal(correlationId, slips[index].Variables[RoutingSlipVariableNames.Workflow.CorrelationId] );
             }
         }
 
@@ -104,11 +103,11 @@ namespace Musify.Infrastructure.Tests.Messaging
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var slip = (await new DeleteTrackRoutingSlipBuilder(database, new TrackConfiguration(),
-                    new ApplicationStorageConfiguration { Bucket = "bucket" })
+                    new ApplicationStorageConfiguration { Bucket = "bucket" } )
                 .BuildAsync(track.Id, user.Id, correlationId: null, TestContext.Current.CancellationToken)).Build();
             var removal = Assert.Single(slip.Itinerary, activity => activity.Name == ActivityNames.RemoveTrackProcessedAudio);
             var arguments = JsonSerializer.Deserialize<RemoveFileFromBucketArguments>(JsonSerializer.Serialize(removal.Arguments),
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true } );
 
             Assert.NotNull(arguments);
             Assert.True(arguments.IsFolder);
@@ -127,7 +126,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var slip = (await new DeletePlayListRoutingSlipBuilder(database, new PlayListConfiguration(),
-                    new ApplicationStorageConfiguration { Bucket = "bucket" })
+                    new ApplicationStorageConfiguration { Bucket = "bucket" } )
                 .BuildAsync(playList.Id, user.Id, correlationId: null, TestContext.Current.CancellationToken)).Build();
 
             Assert.DoesNotContain(slip.Itinerary, activity => activity.Name == ActivityNames.RemovePlayListSmallPicture);

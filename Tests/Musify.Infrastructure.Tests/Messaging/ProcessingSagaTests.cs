@@ -31,13 +31,13 @@ namespace Musify.Infrastructure.Tests.Messaging
                         {
                             Interlocked.Increment(ref starts);
                             return Task.CompletedTask;
-                        });
-                    });
+                        } );
+                    } );
 
                     bus.UseInMemoryOutbox(context);
                     bus.ConfigureEndpoints(context);
-                });
-            });
+                } );
+            } );
 
             await using var provider = services.BuildServiceProvider(validateScopes: true);
             var harness = provider.GetRequiredService<ITestHarness>();

@@ -37,7 +37,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 ["MassTransit:Username"] = "test",
                 ["MassTransit:Password"] = "test",
                 ["Workers:Routes:TemporaryFilesDirectory"] = directory
-            }).Build();
+            } ).Build();
             var services = new ServiceCollection();
             services.AddMassTransitConsumers(configuration);
 
