@@ -27,7 +27,8 @@ namespace Musify.Application.Tests.Albums
                 NoOpLogger<RequestAlbumPictureUploadCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.Album(),
-                uploadIntentConfig ?? TestConfigurations.UploadIntent());
+                uploadIntentConfig ?? TestConfigurations.UploadIntent(),
+                TimeProvider.System);
         }
 
         [Fact]

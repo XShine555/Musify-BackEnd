@@ -21,11 +21,11 @@ namespace Musify.Application.Tests.PlayBack
 
         readonly Guid _deviceId = Guid.NewGuid();
 
-        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack());
+        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TimeProvider.System);
 
         CancellationToken Token => TestContext.Current.CancellationToken;
 
-        RegisterPlayBackDeviceCommandHandler RegisterHandler => new RegisterPlayBackDeviceCommandHandler(Database, DeviceStore, _eventBus);
+        RegisterPlayBackDeviceCommandHandler RegisterHandler => new RegisterPlayBackDeviceCommandHandler(Database, DeviceStore, _eventBus, TimeProvider.System);
 
         async Task<ErrorOr<Success>> RegisterAsync(
             string name = "Chrome - Windows",
@@ -135,7 +135,7 @@ namespace Musify.Application.Tests.PlayBack
             await RegisterAsync();
             await AgeDeviceAsync(seconds: 20);
             _eventBus.ClearReceivedCalls();
-            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus);
+            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus, TimeProvider.System);
 
             var result = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, _deviceId), Token);
 
@@ -151,7 +151,7 @@ namespace Musify.Application.Tests.PlayBack
             await RegisterAsync();
             await AgeDeviceAsync(seconds: 600);
             _eventBus.ClearReceivedCalls();
-            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus);
+            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus, TimeProvider.System);
 
             var revived = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, _deviceId), Token);
             var unknown = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, Guid.NewGuid()), Token);

@@ -28,7 +28,7 @@ namespace Musify.Infrastructure.Tests.Services
                 ForcePathStyle = true,
                 UseHttp = true,
             };
-            _service = new StorageService(_database, fixture.CreateS3Client(), NullLogger<StorageService>.Instance, storageConfiguration);
+            _service = new StorageService(_database, fixture.CreateS3Client(), NullLogger<StorageService>.Instance, storageConfiguration, TimeProvider.System);
             return ValueTask.CompletedTask;
         }
 

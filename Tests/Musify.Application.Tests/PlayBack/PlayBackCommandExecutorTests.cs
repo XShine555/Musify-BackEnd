@@ -35,7 +35,7 @@ namespace Musify.Application.Tests.PlayBack
 
         PlayBackSnapShotReader SnapshotReader => new PlayBackSnapShotReader(Database, StateStore);
 
-        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack());
+        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TimeProvider.System);
 
         PlayBackCommandExecutor CommandExecutor => new PlayBackCommandExecutor(
             Database,
@@ -43,7 +43,8 @@ namespace Musify.Application.Tests.PlayBack
             _queue,
             _eventBus,
             StateStore,
-            DeviceStore);
+            DeviceStore,
+            TimeProvider.System);
 
         CancellationToken Token => TestContext.Current.CancellationToken;
 

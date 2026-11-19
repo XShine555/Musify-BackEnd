@@ -32,7 +32,8 @@ namespace Musify.Infrastructure.Tests.Messaging
             await using var provider = services.BuildServiceProvider();
             var job = new UploadIntentExpirationJob(provider.GetRequiredService<IServiceScopeFactory>(),
                 NullLogger<UploadIntentExpirationJob>.Instance,
-                new UploadIntentConfiguration { ExpiredIntentsRetentionDays = 1 });
+                new UploadIntentConfiguration { ExpiredIntentsRetentionDays = 1 },
+                TimeProvider.System);
 
             await job.RunAsync(TestContext.Current.CancellationToken);
 

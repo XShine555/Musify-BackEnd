@@ -16,7 +16,8 @@ namespace Musify.Application.PlayBack.Services
         PlayBackQueue queue,
         IEventBus eventBus,
         PlayBackStateStore stateStore,
-        PlayBackDeviceStore deviceStore)
+        PlayBackDeviceStore deviceStore,
+        TimeProvider timeProvider)
     {
         public async Task<ErrorOr<Success>> ExecuteAsync(
             long userId,
@@ -206,7 +207,7 @@ namespace Musify.Application.PlayBack.Services
             CancellationToken cancellationToken)
         {
             var result = queue.Apply(
-                state, command, resolvedEntries, DateTime.UtcNow, isActiveDeviceOnline: isActiveDeviceOnline);
+                state, command, resolvedEntries, timeProvider.GetUtcNow().UtcDateTime, isActiveDeviceOnline: isActiveDeviceOnline);
             if (result.IsError)
                 return result.Errors;
 

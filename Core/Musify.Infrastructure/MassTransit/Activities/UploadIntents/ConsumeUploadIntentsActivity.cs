@@ -10,7 +10,8 @@ namespace Musify.Infrastructure.MassTransit.Activities.UploadIntents
 {
     class ConsumeUploadIntentsActivity(
         IDatabase database,
-        ILogger<ConsumeUploadIntentsActivity> logger)
+        ILogger<ConsumeUploadIntentsActivity> logger,
+        TimeProvider timeProvider)
         : IActivity<ConsumeUploadIntentsArguments, ConsumeUploadIntentsLog>
     {
         public const string ExecuteEndpointName = "consume-upload-intents";
@@ -63,7 +64,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.UploadIntents
                 foreach (var intent in intents)
                 {
                     if (intent.Status == UploadIntentStatus.Consumed)
-                        intent.RestoreAfterFailedConsumption(DateTime.UtcNow);
+                        intent.RestoreAfterFailedConsumption(timeProvider.GetUtcNow().UtcDateTime);
                 }
 
                 await database.SaveChangesAsync(compensateContext.CancellationToken);

@@ -29,7 +29,8 @@ namespace Musify.Infrastructure.Tests.Services
                     Address = "http://localhost",
                     AccessKey = "test",
                     SecretAccessKey = "test"
-                });
+                },
+                TimeProvider.System);
             var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(directory);
 

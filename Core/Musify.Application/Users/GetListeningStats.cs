@@ -6,12 +6,12 @@ namespace Musify.Application.Users
 {
     public record GetListeningStatsQuery(long UserId) : IQuery<ListeningStatsResponse>;
 
-    public class GetListeningStatsQueryHandler(IDatabase database)
+    public class GetListeningStatsQueryHandler(IDatabase database, TimeProvider timeProvider)
         : IQueryHandler<GetListeningStatsQuery, ListeningStatsResponse>
     {
         public async ValueTask<ListeningStatsResponse> Handle(GetListeningStatsQuery request, CancellationToken cancellationToken)
         {
-            var weekAgo = DateTime.UtcNow.AddDays(-7);
+            var weekAgo = timeProvider.GetUtcNow().UtcDateTime.AddDays(-7);
 
             var thisWeekHistory = database.ListeningHistories
                 .AsNoTracking()
@@ -36,7 +36,7 @@ namespace Musify.Application.Users
 
             var listenedDateSet = listenedDates.ToHashSet();
             var streakDays = 0;
-            var day = DateTime.UtcNow.Date;
+            var day = timeProvider.GetUtcNow().UtcDateTime.Date;
             while (listenedDateSet.Contains(day))
             {
                 streakDays++;

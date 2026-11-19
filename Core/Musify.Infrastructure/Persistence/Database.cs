@@ -18,16 +18,14 @@ using AppIDatabase = Musify.Application.Contracts.IDatabase;
 
 namespace Musify.Infrastructure.Persistence
 {
-    public class Database(DatabaseConfiguration configuration)
+    public class Database(DatabaseConfiguration configuration, AuditableEntityInterceptor auditInterceptor)
         : DbContext, AppIDatabase
     {
-        static readonly AuditableEntityInterceptor _auditInterceptor = new AuditableEntityInterceptor();
-
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             optionsBuilder
                 .UseNpgsql(configuration.ConnectionString, o => o.MapEnum<Genre>("genre"))
-                .AddInterceptors(_auditInterceptor);
+                .AddInterceptors(auditInterceptor);
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

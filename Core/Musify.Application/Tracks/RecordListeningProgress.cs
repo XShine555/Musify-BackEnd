@@ -11,7 +11,7 @@ namespace Musify.Application.Tracks
         double PlayedSeconds)
         : ICommand<ErrorOr<Success>>;
 
-    public class RecordListeningProgressCommandHandler(IDatabase database)
+    public class RecordListeningProgressCommandHandler(IDatabase database, TimeProvider timeProvider)
         : ICommandHandler<RecordListeningProgressCommand, ErrorOr<Success>>
     {
         public async ValueTask<ErrorOr<Success>> Handle(RecordListeningProgressCommand request, CancellationToken cancellationToken)
@@ -28,7 +28,7 @@ namespace Musify.Application.Tracks
             if (listen == null)
                 return Error.NotFound();
 
-            var now = DateTime.UtcNow;
+            var now = timeProvider.GetUtcNow().UtcDateTime;
             var durationCap = listen.Track.DurationSeconds + ListeningRules.DurationToleranceSeconds;
             var clockCap = (now - listen.ListenedAt).TotalSeconds + ListeningRules.ClockToleranceSeconds;
             var accepted = Math.Min(request.PlayedSeconds, Math.Min(durationCap, clockCap));

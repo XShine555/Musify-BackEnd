@@ -13,14 +13,15 @@ namespace Musify.Application.PlayBack
     public class RefreshPlayBackDevicePresenceCommandHandler(
         IDatabase database,
         PlayBackDeviceStore deviceStore,
-        IEventBus eventBus)
+        IEventBus eventBus,
+        TimeProvider timeProvider)
         : ICommandHandler<RefreshPlayBackDevicePresenceCommand, ErrorOr<Success>>
     {
         public async ValueTask<ErrorOr<Success>> Handle(
             RefreshPlayBackDevicePresenceCommand command,
             CancellationToken cancellationToken)
         {
-            var now = DateTime.UtcNow;
+            var now = timeProvider.GetUtcNow().UtcDateTime;
             var device = await database.PlayBackDevices.SingleOrDefaultAsync(
                 device => device.UserId == command.UserId && device.DeviceId == command.DeviceId,
                 cancellationToken);

@@ -9,12 +9,13 @@ namespace Musify.Application.Tracks
 
     public class DeleteStaleUncountedListensCommandHandler(
         IDatabase database,
-        ILogger<DeleteStaleUncountedListensCommandHandler> logger)
+        ILogger<DeleteStaleUncountedListensCommandHandler> logger,
+        TimeProvider timeProvider)
         : ICommandHandler<DeleteStaleUncountedListensCommand, int>
     {
         public async ValueTask<int> Handle(DeleteStaleUncountedListensCommand request, CancellationToken cancellationToken)
         {
-            var cutoff = DateTime.UtcNow.AddDays(-ListeningRules.UncountedRetentionDays);
+            var cutoff = timeProvider.GetUtcNow().UtcDateTime.AddDays(-ListeningRules.UncountedRetentionDays);
 
             var stale = await database.ListeningHistories
                 .Where(l => !l.IsCounted && l.ListenedAt < cutoff)

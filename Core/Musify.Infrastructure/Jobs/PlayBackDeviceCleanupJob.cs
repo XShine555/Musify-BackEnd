@@ -8,11 +8,12 @@ namespace Musify.Infrastructure.Jobs
     public class PlayBackDeviceCleanupJob(
         Database database,
         WorkerConfiguration configuration,
-        ILogger<PlayBackDeviceCleanupJob> logger)
+        ILogger<PlayBackDeviceCleanupJob> logger,
+        TimeProvider timeProvider)
     {
         public async Task RunAsync(CancellationToken cancellationToken)
         {
-            var cutoff = DateTime.UtcNow.AddDays(-configuration.PlayBackDeviceRetentionDays);
+            var cutoff = timeProvider.GetUtcNow().UtcDateTime.AddDays(-configuration.PlayBackDeviceRetentionDays);
             var deleted = await database.PlayBackDevices
                 .Where(device => device.LastSeenAt < cutoff)
                 .ExecuteDeleteAsync(cancellationToken);

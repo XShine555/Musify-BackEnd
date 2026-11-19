@@ -16,7 +16,7 @@ namespace Musify.Infrastructure.MassTransit.Sagas
 
         public Event<PlayListPictureProcessingFailed> PictureFailed { get; private set; } = null!;
 
-        public PlayListProcessingStateMachine(PlayListPictureSourceRoutingSlipBuilder routingSlipBuilder)
+        public PlayListProcessingStateMachine(PlayListPictureSourceRoutingSlipBuilder routingSlipBuilder, TimeProvider timeProvider)
         {
             InstanceState(state => state.CurrentState);
 
@@ -28,8 +28,8 @@ namespace Musify.Infrastructure.MassTransit.Sagas
                 When(ProcessingStarted)
                     .Then(context =>
                     {
-                        context.Saga.CreatedAt = DateTime.UtcNow;
-                        context.Saga.UpdatedAt = DateTime.UtcNow;
+                        context.Saga.CreatedAt = timeProvider.GetUtcNow().UtcDateTime;
+                        context.Saga.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
                         context.Saga.Bucket = context.Message.Bucket;
                         context.Saga.PictureKey = context.Message.PictureDestinationKey;
                     })
@@ -44,7 +44,7 @@ namespace Musify.Infrastructure.MassTransit.Sagas
                 Ignore(ProcessingStarted),
                 When(PictureProcessed).Finalize(),
                 When(PictureFailed)
-                    .Then(context => context.Saga.UpdatedAt = DateTime.UtcNow)
+                    .Then(context => context.Saga.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime)
                     .TransitionTo(Failed)
                     .Publish(context => new PlayListProcessingFailed(
                         context.Saga.CorrelationId,

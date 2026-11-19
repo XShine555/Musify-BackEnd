@@ -28,7 +28,8 @@ namespace Musify.Application.Tracks
         ILogger<RequestTrackPictureUploadCommandHandler> logger,
         ApplicationStorageConfiguration storageConfiguration,
         TrackConfiguration trackConfiguration,
-        UploadIntentConfiguration uploadIntentConfiguration)
+        UploadIntentConfiguration uploadIntentConfiguration,
+        TimeProvider timeProvider)
         : ICommandHandler<RequestTrackPictureUploadCommand, ErrorOr<TrackPictureUploadResponse>>
     {
         public async ValueTask<ErrorOr<TrackPictureUploadResponse>> Handle(
@@ -83,7 +84,7 @@ namespace Musify.Application.Tracks
                     ContentType = request.ContentType,
                     ExpectedSizeBytes = expectedSizeBytes,
                     Purpose = UploadIntentPurpose.TrackPicture,
-                    ExpiresAt = DateTime.UtcNow.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds)
+                    ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds)
                 };
 
                 await database.UploadIntents.AddAsync(intent, cancellationToken);

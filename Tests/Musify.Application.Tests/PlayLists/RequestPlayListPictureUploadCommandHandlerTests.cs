@@ -27,7 +27,8 @@ namespace Musify.Application.Tests.PlayLists
                 NoOpLogger<RequestPlayListPictureUploadCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.PlayList(),
-                uploadIntentConfig ?? TestConfigurations.UploadIntent());
+                uploadIntentConfig ?? TestConfigurations.UploadIntent(),
+                TimeProvider.System);
         }
 
         [Fact]

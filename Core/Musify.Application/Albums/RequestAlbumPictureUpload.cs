@@ -27,7 +27,8 @@ namespace Musify.Application.Albums
         ILogger<RequestAlbumPictureUploadCommandHandler> logger,
         ApplicationStorageConfiguration storageConfiguration,
         AlbumConfiguration albumConfiguration,
-        UploadIntentConfiguration uploadIntentConfiguration)
+        UploadIntentConfiguration uploadIntentConfiguration,
+        TimeProvider timeProvider)
         : ICommandHandler<RequestAlbumPictureUploadCommand, ErrorOr<AlbumPictureUploadResponse>>
     {
         public async ValueTask<ErrorOr<AlbumPictureUploadResponse>> Handle(RequestAlbumPictureUploadCommand request, CancellationToken cancellationToken)
@@ -79,7 +80,7 @@ namespace Musify.Application.Albums
                     ContentType = request.ContentType,
                     ExpectedSizeBytes = effectiveSizeBytes,
                     Purpose = UploadIntentPurpose.AlbumPicture,
-                    ExpiresAt = DateTime.UtcNow.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds),
+                    ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds),
                 };
 
                 await database.UploadIntents.AddAsync(intent, cancellationToken);

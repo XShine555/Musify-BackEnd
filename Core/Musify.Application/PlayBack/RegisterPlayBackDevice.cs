@@ -19,7 +19,8 @@ namespace Musify.Application.PlayBack
     public class RegisterPlayBackDeviceCommandHandler(
         IDatabase database,
         PlayBackDeviceStore deviceStore,
-        IEventBus eventBus)
+        IEventBus eventBus,
+        TimeProvider timeProvider)
         : ICommandHandler<RegisterPlayBackDeviceCommand, ErrorOr<Success>>
     {
         public async ValueTask<ErrorOr<Success>> Handle(
@@ -30,7 +31,7 @@ namespace Musify.Application.PlayBack
             if (validation.IsError)
                 return validation.Errors;
 
-            var now = DateTime.UtcNow;
+            var now = timeProvider.GetUtcNow().UtcDateTime;
             var device = await database.PlayBackDevices.SingleOrDefaultAsync(
                 device => device.UserId == command.UserId && device.DeviceId == command.DeviceId,
                 cancellationToken);

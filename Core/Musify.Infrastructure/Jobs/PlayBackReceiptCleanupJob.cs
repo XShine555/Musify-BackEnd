@@ -8,11 +8,12 @@ namespace Musify.Infrastructure.Jobs
     public class PlayBackReceiptCleanupJob(
         Database database,
         WorkerConfiguration configuration,
-        ILogger<PlayBackReceiptCleanupJob> logger)
+        ILogger<PlayBackReceiptCleanupJob> logger,
+        TimeProvider timeProvider)
     {
         public async Task RunAsync(CancellationToken cancellationToken)
         {
-            var cutoff = DateTime.UtcNow.AddDays(-configuration.PlayBackReceiptRetentionDays);
+            var cutoff = timeProvider.GetUtcNow().UtcDateTime.AddDays(-configuration.PlayBackReceiptRetentionDays);
             var deleted = await database.PlayBackCommandReceipts
                 .Where(receipt => receipt.CreatedAt < cutoff)
                 .ExecuteDeleteAsync(cancellationToken);

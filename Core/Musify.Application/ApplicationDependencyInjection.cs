@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Musify.Application.Configuration;
 using Musify.Application.PlayBack.Services;
 using Musify.Application.Services;
@@ -11,6 +12,7 @@ namespace Musify.Application
         public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddMediator();
+            services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<UploadIntentValidator>();
             services.AddScoped<TrackStreamIssuer>();
             services.AddScoped<PlayBackCommandExecutor>();

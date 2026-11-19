@@ -11,15 +11,18 @@ namespace Musify.Infrastructure.Services
     {
         readonly StreamTicketConfiguration _configuration;
 
+        readonly TimeProvider _timeProvider;
+
         readonly RSA _rsa;
 
         readonly SigningCredentials _signingCredentials;
 
         readonly JsonWebTokenHandler _tokenHandler = new JsonWebTokenHandler();
 
-        public StreamTicketService(StreamTicketConfiguration configuration)
+        public StreamTicketService(StreamTicketConfiguration configuration, TimeProvider timeProvider)
         {
             _configuration = configuration;
+            _timeProvider = timeProvider;
 
             _rsa = RSA.Create();
             _rsa.ImportFromPem(File.ReadAllText(configuration.PrivateKeyPath));
@@ -30,7 +33,7 @@ namespace Musify.Infrastructure.Services
 
         public StreamTicket IssueTicket(long? userId, string keyPrefix, long? maxBytes)
         {
-            var now = DateTimeOffset.UtcNow;
+            var now = _timeProvider.GetUtcNow();
 
             var claims = new Dictionary<string, object> { ["prefix"] = keyPrefix };
             if (userId != null)

@@ -5,7 +5,7 @@ using Musify.Domain.Entities.PlayBack;
 
 namespace Musify.Application.PlayBack.Services
 {
-    public sealed class PlayBackDeviceStore(IDatabase database, PlayBackConfiguration configuration)
+    public sealed class PlayBackDeviceStore(IDatabase database, PlayBackConfiguration configuration, TimeProvider timeProvider)
     {
         public DateTime GetOnlineThreshold(DateTime now) => now.AddSeconds(-configuration.DevicePresenceSeconds);
 
@@ -13,7 +13,7 @@ namespace Musify.Application.PlayBack.Services
 
         public Task<bool> IsOnlineAsync(long userId, Guid deviceId, CancellationToken cancellationToken)
         {
-            var threshold = GetOnlineThreshold(DateTime.UtcNow);
+            var threshold = GetOnlineThreshold(timeProvider.GetUtcNow().UtcDateTime);
 
             return database.PlayBackDevices
                 .AsNoTracking()
@@ -25,7 +25,7 @@ namespace Musify.Application.PlayBack.Services
 
         public Task<List<PlayBackDevice>> ListOnlineAsync(long userId, CancellationToken cancellationToken)
         {
-            var threshold = GetOnlineThreshold(DateTime.UtcNow);
+            var threshold = GetOnlineThreshold(timeProvider.GetUtcNow().UtcDateTime);
 
             return database.PlayBackDevices
                 .AsNoTracking()

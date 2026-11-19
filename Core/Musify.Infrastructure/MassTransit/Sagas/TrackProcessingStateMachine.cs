@@ -20,7 +20,7 @@ namespace Musify.Infrastructure.MassTransit.Sagas
 
         public Event<TrackAudioProcessingFailed> AudioFailed { get; private set; } = null!;
 
-        public TrackProcessingStateMachine(CreateTrackRoutingSlipBuilder routingSlipBuilder)
+        public TrackProcessingStateMachine(CreateTrackRoutingSlipBuilder routingSlipBuilder, TimeProvider timeProvider)
         {
             InstanceState(state => state.CurrentState);
 
@@ -34,8 +34,8 @@ namespace Musify.Infrastructure.MassTransit.Sagas
                 When(ProcessingStarted)
                     .Then(context =>
                     {
-                        context.Saga.CreatedAt = DateTime.UtcNow;
-                        context.Saga.UpdatedAt = DateTime.UtcNow;
+                        context.Saga.CreatedAt = timeProvider.GetUtcNow().UtcDateTime;
+                        context.Saga.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
                         context.Saga.Bucket = context.Message.Bucket;
                         context.Saga.PictureKey = context.Message.PictureDestinationKey;
                         context.Saga.AudioKey = context.Message.AudioDestinationKey;
@@ -53,18 +53,18 @@ namespace Musify.Infrastructure.MassTransit.Sagas
                     .Then(context =>
                     {
                         context.Saga.PictureProcessed = true;
-                        context.Saga.UpdatedAt = DateTime.UtcNow;
+                        context.Saga.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
                     })
                     .If(context => context.Saga.AudioProcessed, binder => binder.Finalize()),
                 When(AudioProcessed)
                     .Then(context =>
                     {
                         context.Saga.AudioProcessed = true;
-                        context.Saga.UpdatedAt = DateTime.UtcNow;
+                        context.Saga.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
                     })
                     .If(context => context.Saga.PictureProcessed, binder => binder.Finalize()),
                 When(PictureFailed)
-                    .Then(context => context.Saga.UpdatedAt = DateTime.UtcNow)
+                    .Then(context => context.Saga.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime)
                     .TransitionTo(Failed)
                     .Publish(context => new TrackProcessingFailed(
                         context.Saga.CorrelationId,
@@ -72,7 +72,7 @@ namespace Musify.Infrastructure.MassTransit.Sagas
                         context.Saga.PictureKey,
                         context.Saga.AudioKey)),
                 When(AudioFailed)
-                    .Then(context => context.Saga.UpdatedAt = DateTime.UtcNow)
+                    .Then(context => context.Saga.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime)
                     .TransitionTo(Failed)
                     .Publish(context => new TrackProcessingFailed(
                         context.Saga.CorrelationId,

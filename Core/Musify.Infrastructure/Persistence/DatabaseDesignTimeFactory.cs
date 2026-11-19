@@ -24,7 +24,7 @@ namespace Musify.Infrastructure.Persistence
             var optionsBuilder = new DbContextOptionsBuilder<Database>();
             optionsBuilder.UseNpgsql(databaseConfiguration.ConnectionString);
 
-            return new Database(databaseConfiguration);
+            return new Database(databaseConfiguration, new AuditableEntityInterceptor(TimeProvider.System));
         }
     }
 }

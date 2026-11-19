@@ -4,7 +4,7 @@ using Musify.Domain.Abstractions;
 
 namespace Musify.Infrastructure.Persistence
 {
-    public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
+    public sealed class AuditableEntityInterceptor(TimeProvider timeProvider) : SaveChangesInterceptor
     {
         public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
         {
@@ -19,14 +19,14 @@ namespace Musify.Infrastructure.Persistence
             return base.SavingChangesAsync(eventData, result, cancellationToken);
         }
 
-        static void ApplyTimestamps(DbContext? context)
+        void ApplyTimestamps(DbContext? context)
         {
             if (context == null)
                 return;
 
             context.ChangeTracker.DetectChanges();
 
-            var now = DateTime.UtcNow;
+            var now = timeProvider.GetUtcNow().UtcDateTime;
 
             foreach (var entry in context.ChangeTracker.Entries<IAuditable>())
             {

@@ -28,7 +28,8 @@ namespace Musify.Application.Tests.Tracks
                 NoOpLogger<RequestTrackUploadUrlsCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.Track(),
-                uploadIntentConfig ?? TestConfigurations.UploadIntent());
+                uploadIntentConfig ?? TestConfigurations.UploadIntent(),
+                TimeProvider.System);
         }
 
         [Fact]

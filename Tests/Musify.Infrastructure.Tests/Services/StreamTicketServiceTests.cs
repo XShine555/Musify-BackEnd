@@ -27,7 +27,8 @@ namespace Musify.Infrastructure.Tests.Services
             Audience = "media-gateway",
             Issuer = "musify-webapi",
             TicketTtlSeconds = ticketTtlSeconds
-        });
+        },
+        TimeProvider.System);
 
         [Fact]
         public void IssueTicket_ReturnsATokenSignedWithTheConfiguredKeyAndClaims()

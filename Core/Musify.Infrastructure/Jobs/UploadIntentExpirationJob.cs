@@ -11,7 +11,8 @@ namespace Musify.Infrastructure.Jobs
     public class UploadIntentExpirationJob(
         IServiceScopeFactory scopeFactory,
         ILogger<UploadIntentExpirationJob> logger,
-        UploadIntentConfiguration uploadIntentConfiguration)
+        UploadIntentConfiguration uploadIntentConfiguration,
+        TimeProvider timeProvider)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -42,7 +43,7 @@ namespace Musify.Infrastructure.Jobs
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var database = scope.ServiceProvider.GetRequiredService<IDatabase>();
-            var now = DateTime.UtcNow;
+            var now = timeProvider.GetUtcNow().UtcDateTime;
 
             var expiredCount = await database.UploadIntents
                 .Where(intent => intent.Status == UploadIntentStatus.Issued && intent.ExpiresAt < now)

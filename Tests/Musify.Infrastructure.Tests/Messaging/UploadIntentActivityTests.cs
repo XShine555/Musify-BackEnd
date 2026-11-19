@@ -29,7 +29,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             var context = Substitute.For<ExecuteContext<ConsumeUploadIntentsArguments>>();
             context.Arguments.Returns(new ConsumeUploadIntentsArguments([issued.Id, consumed.Id, issued.Id]));
             context.CancellationToken.Returns(TestContext.Current.CancellationToken);
-            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance);
+            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TimeProvider.System);
 
             await activity.Execute(context);
 
@@ -59,7 +59,7 @@ namespace Musify.Infrastructure.Tests.Messaging
 
             var context = Substitute.For<ExecuteContext<ConsumeUploadIntentsArguments>>();
             context.Arguments.Returns(new ConsumeUploadIntentsArguments([intent.Id, Guid.NewGuid()]));
-            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance);
+            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TimeProvider.System);
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => activity.Execute(context));
 
@@ -80,7 +80,7 @@ namespace Musify.Infrastructure.Tests.Messaging
 
             var context = Substitute.For<CompensateContext<ConsumeUploadIntentsLog>>();
             context.Log.Returns(new ConsumeUploadIntentsLog([intent.Id]));
-            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance);
+            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TimeProvider.System);
 
             await activity.Compensate(context);
 

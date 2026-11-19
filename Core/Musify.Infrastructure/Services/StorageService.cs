@@ -12,7 +12,8 @@ using ObjectMetaData = Musify.Application.Contracts.ObjectMetaData;
 namespace Musify.Infrastructure.Services
 {
     public class StorageService(IDatabase database, IAmazonS3 amazonS3, ILogger<StorageService> logger,
-        InfrastructureStorageConfiguration storageClientConfiguration)
+        InfrastructureStorageConfiguration storageClientConfiguration,
+        TimeProvider timeProvider)
         : IStorageService
     {
         public async Task<Stream> GetFileAsync(string bucket, string key, CancellationToken cancellationToken)
@@ -68,7 +69,7 @@ namespace Musify.Infrastructure.Services
             {
                 BucketName = bucket,
                 Key = key,
-                Expires = DateTime.UtcNow + expirationTime,
+                Expires = timeProvider.GetUtcNow().UtcDateTime + expirationTime,
                 Protocol = storageClientConfiguration.UseHttp ? Protocol.HTTP : Protocol.HTTPS
             };
 
@@ -88,7 +89,7 @@ namespace Musify.Infrastructure.Services
             {
                 BucketName = bucket,
                 Key = key,
-                Expires = DateTime.UtcNow + expirationTime,
+                Expires = timeProvider.GetUtcNow().UtcDateTime + expirationTime,
                 Protocol = storageClientConfiguration.UseHttp ? Protocol.HTTP : Protocol.HTTPS,
                 Verb = HttpVerb.PUT,
                 ContentType = contentType
@@ -238,7 +239,7 @@ namespace Musify.Infrastructure.Services
                 listResponse = await amazonS3.ListObjectsV2Async(listRequest, cancellationToken);
                 foreach (var s3Object in listResponse.S3Objects ?? [])
                 {
-                    yield return new StorageObject(s3Object.Key, (s3Object.LastModified ?? DateTime.UtcNow).ToUniversalTime());
+                    yield return new StorageObject(s3Object.Key, (s3Object.LastModified ?? timeProvider.GetUtcNow().UtcDateTime).ToUniversalTime());
                 }
 
                 listRequest.ContinuationToken = listResponse.NextContinuationToken;

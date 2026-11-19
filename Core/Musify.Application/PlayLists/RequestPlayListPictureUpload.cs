@@ -27,7 +27,8 @@ namespace Musify.Application.PlayLists
         ILogger<RequestPlayListPictureUploadCommandHandler> logger,
         ApplicationStorageConfiguration storageConfiguration,
         PlayListConfiguration playListConfiguration,
-        UploadIntentConfiguration uploadIntentConfiguration)
+        UploadIntentConfiguration uploadIntentConfiguration,
+        TimeProvider timeProvider)
         : ICommandHandler<RequestPlayListPictureUploadCommand, ErrorOr<PlayListPictureUploadResponse>>
     {
         public async ValueTask<ErrorOr<PlayListPictureUploadResponse>> Handle(RequestPlayListPictureUploadCommand request, CancellationToken cancellationToken)
@@ -79,7 +80,7 @@ namespace Musify.Application.PlayLists
                     ContentType = request.ContentType,
                     ExpectedSizeBytes = effectiveSizeBytes,
                     Purpose = UploadIntentPurpose.PlayListPicture,
-                    ExpiresAt = DateTime.UtcNow.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds),
+                    ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds),
                 };
 
                 await database.UploadIntents.AddAsync(intent, cancellationToken);

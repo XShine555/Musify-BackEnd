@@ -43,7 +43,7 @@ namespace Musify.Infrastructure.Tests.TestSupport
         {
             await Task.WhenAll(_postgres.StartAsync(), _seaweedFs.StartAsync());
 
-            await using var database = new Database(new DatabaseConfiguration { ConnectionString = ConnectionString });
+            await using var database = new Database(new DatabaseConfiguration { ConnectionString = ConnectionString }, new AuditableEntityInterceptor(TimeProvider.System));
             await database.Database.MigrateAsync();
 
             using var s3 = CreateS3Client();

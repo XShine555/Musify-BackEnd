@@ -10,7 +10,8 @@ namespace Musify.Infrastructure.Jobs
         IServiceScopeFactory scopeFactory,
         ILogger<TemporalUploadsCleanUpJob> logger,
         ApplicationStorageConfiguration storageConfiguration,
-        UploadIntentConfiguration uploadIntentConfiguration)
+        UploadIntentConfiguration uploadIntentConfiguration,
+        TimeProvider timeProvider)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -44,7 +45,7 @@ namespace Musify.Infrastructure.Jobs
             await using var scope = scopeFactory.CreateAsyncScope();
             var storageService = scope.ServiceProvider.GetRequiredService<IStorageService>();
 
-            var cutOff = DateTime.UtcNow.AddDays(-uploadIntentConfiguration.TemporalUploadsRetentionDays);
+            var cutOff = timeProvider.GetUtcNow().UtcDateTime.AddDays(-uploadIntentConfiguration.TemporalUploadsRetentionDays);
             var deleted = 0;
             var errors = 0;
 
