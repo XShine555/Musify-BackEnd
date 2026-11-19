@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Albums;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Tracks;
@@ -23,10 +23,10 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetAlbumByIdQuery(album.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(album.Id, result.Value.Id);
-            Assert.Equal(1, result.Value.TrackCount);
-            Assert.Equal([track.Id], result.Value.CoverTrackIds);
+            result.AssertSuccess();
+            Assert.Equal(album.Id, result.AssertSuccess().Id);
+            Assert.Equal(1, result.AssertSuccess().TrackCount);
+            Assert.Equal([track.Id], result.AssertSuccess().CoverTrackIds);
         }
 
         [Fact]
@@ -34,7 +34,7 @@ namespace Musify.Application.Tests.Albums
         {
             var result = await CreateHandler().Handle(new GetAlbumByIdQuery(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

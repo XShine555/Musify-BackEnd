@@ -1,9 +1,9 @@
 using System.Security.Claims;
-using ErrorOr;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Application.PlayBack;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Api.PlayBack
 {
@@ -59,10 +59,10 @@ namespace Musify.Api.PlayBack
             ThrowIfError(result);
         }
 
-        static void ThrowIfError(ErrorOr<Success> result)
+        static void ThrowIfError(IAppResult result)
         {
-            if (result.IsError)
-                throw new HubException(result.FirstError.Description);
+            if (result.Value is IAppError error)
+                throw new HubException(error.Description);
         }
 
         long GetRequiredUserId()

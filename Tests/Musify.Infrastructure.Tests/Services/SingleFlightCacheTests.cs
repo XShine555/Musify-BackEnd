@@ -1,10 +1,12 @@
-using ErrorOr;
 using Microsoft.Extensions.Caching.Memory;
+using Musify.Application.Shared.Results;
 using Musify.Infrastructure.Services;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Services
 {
+    public union CounterResult(int, Failure) : IAppResult<int>;
+
     public sealed class SingleFlightCacheTests
     {
         static SingleFlightCache CreateCache() => new SingleFlightCache(new MemoryCache(new MemoryCacheOptions()));
@@ -14,17 +16,17 @@ namespace Musify.Infrastructure.Tests.Services
         {
             var cache = CreateCache();
             var calls = 0;
-            Task<ErrorOr<int>> FactoryAsync()
+            Task<CounterResult> FactoryAsync()
             {
                 calls++;
-                return Task.FromResult<ErrorOr<int>>(calls);
+                return Task.FromResult<CounterResult>(calls);
             }
 
             var first = await cache.GetOrCreateAsync("key", TimeSpan.FromMinutes(1), FactoryAsync);
             var second = await cache.GetOrCreateAsync("key", TimeSpan.FromMinutes(1), FactoryAsync);
 
-            Assert.Equal(1, first.Value);
-            Assert.Equal(1, second.Value);
+            Assert.Equal(1, Assert.IsType<int>(first.Value));
+            Assert.Equal(1, Assert.IsType<int>(second.Value));
             Assert.Equal(1, calls);
         }
 
@@ -35,7 +37,7 @@ namespace Musify.Infrastructure.Tests.Services
             var calls = 0;
             var gate = new SemaphoreSlim(0, 1);
 
-            async Task<ErrorOr<int>> FactoryAsync()
+            async Task<CounterResult> FactoryAsync()
             {
                 Interlocked.Increment(ref calls);
                 await gate.WaitAsync(TestContext.Current.CancellationToken);
@@ -49,7 +51,7 @@ namespace Musify.Infrastructure.Tests.Services
             var results = await Task.WhenAll(first, second);
 
             Assert.Equal(1, calls);
-            Assert.All(results, result => Assert.Equal(7, result.Value));
+            Assert.All(results, result => Assert.Equal(7, Assert.IsType<int>(result.Value)));
         }
 
         [Fact]
@@ -57,10 +59,10 @@ namespace Musify.Infrastructure.Tests.Services
         {
             var cache = CreateCache();
             var calls = 0;
-            Task<ErrorOr<int>> FactoryAsync()
+            Task<CounterResult> FactoryAsync()
             {
                 calls++;
-                return Task.FromResult<ErrorOr<int>>(Error.Failure(description: "boom"));
+                return Task.FromResult<CounterResult>(new Failure("boom"));
             }
 
             await cache.GetOrCreateAsync("error-key", TimeSpan.FromMinutes(1), FactoryAsync);
@@ -74,10 +76,10 @@ namespace Musify.Infrastructure.Tests.Services
         {
             var cache = CreateCache();
             var calls = 0;
-            Task<ErrorOr<int>> FactoryAsync()
+            Task<CounterResult> FactoryAsync()
             {
                 calls++;
-                return Task.FromResult<ErrorOr<int>>(calls);
+                return Task.FromResult<CounterResult>(calls);
             }
 
             await cache.GetOrCreateAsync("no-cache-key", TimeSpan.Zero, FactoryAsync);

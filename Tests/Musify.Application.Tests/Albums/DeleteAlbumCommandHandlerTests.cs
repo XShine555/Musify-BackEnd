@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Albums;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
 
@@ -18,7 +18,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new DeleteAlbumCommand(owner.Id, album.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             Assert.Null(await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken));
         }
 
@@ -27,7 +27,7 @@ namespace Musify.Application.Tests.Albums
         {
             var result = await CreateHandler().Handle(new DeleteAlbumCommand(1, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -40,7 +40,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new DeleteAlbumCommand(stranger.Id, album.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
             Assert.NotNull(await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken));
         }
     }

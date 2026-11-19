@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Mixes;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
 
@@ -22,9 +22,9 @@ namespace Musify.Application.Tests.Mixes
 
             var result = await CreateHandler().Handle(new GetMixByIdQuery(owner.Id, mix.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("Discovery", result.Value.Title);
-            Assert.Equal(["First", "Second"], result.Value.Items.Select(item => item.Title));
+            result.AssertSuccess();
+            Assert.Equal("Discovery", result.AssertSuccess().Title);
+            Assert.Equal(["First", "Second"], result.AssertSuccess().Items.Select(item => item.Title));
         }
 
         [Fact]
@@ -32,7 +32,7 @@ namespace Musify.Application.Tests.Mixes
         {
             var result = await CreateHandler().Handle(new GetMixByIdQuery(1, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -44,7 +44,7 @@ namespace Musify.Application.Tests.Mixes
 
             var result = await CreateHandler().Handle(new GetMixByIdQuery(2, mix.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

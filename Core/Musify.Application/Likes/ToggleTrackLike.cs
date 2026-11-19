@@ -1,24 +1,26 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Likes
 {
+    public union ToggleTrackLikeResult(bool, NotFound, Conflict) : IAppResult<bool>;
+
     public record ToggleTrackLikeCommand(long UserId, Guid TrackId)
-        : ICommand<ErrorOr<bool>>;
+        : ICommand<ToggleTrackLikeResult>;
 
     public class ToggleTrackLikeCommandHandler(
         IDatabase database,
         ILogger<ToggleTrackLikeCommandHandler> logger,
         TimeProvider timeProvider)
-        : ICommandHandler<ToggleTrackLikeCommand, ErrorOr<bool>>
+        : ICommandHandler<ToggleTrackLikeCommand, ToggleTrackLikeResult>
     {
-        public async ValueTask<ErrorOr<bool>> Handle(ToggleTrackLikeCommand request, CancellationToken cancellationToken)
+        public async ValueTask<ToggleTrackLikeResult> Handle(ToggleTrackLikeCommand request, CancellationToken cancellationToken)
         {
             var trackExists = await database.Tracks
                 .AsNoTracking()
@@ -26,7 +28,7 @@ namespace Musify.Application.Likes
             if (!trackExists)
             {
                 logger.LogInformation("Track {TrackId} not found", request.TrackId);
-                return Error.NotFound(description: $"Track {request.TrackId} not found");
+                return new NotFound($"Track {request.TrackId} not found");
             }
 
             var existingLike = await database.TrackLikes
@@ -60,7 +62,7 @@ namespace Musify.Application.Likes
             {
                 database.TrackLikes.Entry(changedLike).State = EntityState.Detached;
                 logger.LogWarning("Concurrent like change for track {TrackId} by user {UserId}", request.TrackId, request.UserId);
-                return Error.Conflict(description: "The like was changed by a concurrent request. Try again.");
+                return new Conflict("The like was changed by a concurrent request. Try again.");
             }
 
             logger.LogInformation("User {UserId} {Action} track {TrackId}",

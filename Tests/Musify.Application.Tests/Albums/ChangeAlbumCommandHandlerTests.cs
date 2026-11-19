@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Albums;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
 
@@ -22,10 +22,10 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("New Title", result.Value.Title);
-            Assert.Equal("New description", result.Value.Description);
-            Assert.Equal(2025, result.Value.ReleaseYear);
+            result.AssertSuccess();
+            Assert.Equal("New Title", result.AssertSuccess().Title);
+            Assert.Equal("New description", result.AssertSuccess().Description);
+            Assert.Equal(2025, result.AssertSuccess().ReleaseYear);
 
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
@@ -46,8 +46,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Null(result.Value.Description);
+            result.AssertSuccess();
+            Assert.Null(result.AssertSuccess().Description);
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Null(stored.Description);
@@ -64,8 +64,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Null(result.Value.ReleaseYear);
+            result.AssertSuccess();
+            Assert.Null(result.AssertSuccess().ReleaseYear);
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Null(stored.ReleaseYear);
@@ -83,7 +83,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
@@ -96,7 +96,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -111,7 +111,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
     }
 }

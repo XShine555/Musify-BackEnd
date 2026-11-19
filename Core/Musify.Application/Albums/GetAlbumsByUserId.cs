@@ -1,27 +1,29 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Albums
 {
+    public union GetAlbumsByUserIdResult(PaginatedResponse<AlbumApplicationResponse>, NotFound) : IAppResult<PaginatedResponse<AlbumApplicationResponse>>;
+
     public record GetAlbumsByUserIdQuery(long UserId, int PageNumber, int PageSize)
-        : IQuery<ErrorOr<PaginatedResponse<AlbumApplicationResponse>>>;
+        : IQuery<GetAlbumsByUserIdResult>;
 
     public class GetAlbumsByUserIdQueryHandler(IDatabase database)
-        : IQueryHandler<GetAlbumsByUserIdQuery, ErrorOr<PaginatedResponse<AlbumApplicationResponse>>>
+        : IQueryHandler<GetAlbumsByUserIdQuery, GetAlbumsByUserIdResult>
     {
-        public async ValueTask<ErrorOr<PaginatedResponse<AlbumApplicationResponse>>> Handle(GetAlbumsByUserIdQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetAlbumsByUserIdResult> Handle(GetAlbumsByUserIdQuery request, CancellationToken cancellationToken)
         {
             var userExists = await database.Users
                 .AsNoTracking()
                 .AnyAsync(user => user.Id == request.UserId, cancellationToken);
             if (!userExists)
-                return Error.NotFound(description: $"User {request.UserId} not found");
+                return new NotFound($"User {request.UserId} not found");
 
             var albumsQuery = database.Albums
                 .AsNoTracking()

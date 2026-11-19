@@ -1,8 +1,8 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
@@ -10,29 +10,31 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
+    public union AddTrackToPlayListResult(Success, NotFound, Forbidden, Conflict) : IAppResult<Success>;
+
     public record AddTrackToPlayListCommand(long UserId, Guid PlayListId, Guid TrackId)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<AddTrackToPlayListResult>;
 
     public class AddTrackToPlayListCommandHandler(
         IDatabase database,
         ILogger<AddTrackToPlayListCommandHandler> logger,
         TimeProvider timeProvider)
-        : ICommandHandler<AddTrackToPlayListCommand, ErrorOr<Success>>
+        : ICommandHandler<AddTrackToPlayListCommand, AddTrackToPlayListResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(AddTrackToPlayListCommand request, CancellationToken cancellationToken)
+        public async ValueTask<AddTrackToPlayListResult> Handle(AddTrackToPlayListCommand request, CancellationToken cancellationToken)
         {
             var playList = await database.PlayLists
                 .SingleOrDefaultAsync(pl => pl.Id == request.PlayListId, cancellationToken);
             if (playList == null)
             {
                 logger.LogInformation("Playlist {PlayListId} not found", request.PlayListId);
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
             if (playList.UserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return Error.Forbidden();
+                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
             }
 
             var trackExists = await database.Tracks
@@ -41,7 +43,7 @@ namespace Musify.Application.PlayLists
             if (!trackExists)
             {
                 logger.LogInformation("Track {TrackId} not found", request.TrackId);
-                return Error.NotFound(description: $"Track {request.TrackId} not found");
+                return new NotFound($"Track {request.TrackId} not found");
             }
 
             var alreadyAdded = await database.PlayListHasTracks
@@ -50,7 +52,7 @@ namespace Musify.Application.PlayLists
             if (alreadyAdded)
             {
                 logger.LogInformation("Track {TrackId} already in playlist {PlayListId}", request.TrackId, request.PlayListId);
-                return Error.Conflict(description: "Track is already in the playlist.");
+                return new Conflict("Track is already in the playlist.");
             }
 
             var playListTracksQuery = database.PlayListHasTracks

@@ -1,19 +1,21 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
+using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
+    public union GetPlayListByIdResult(PlayListApplicationResponse, NotFound) : IAppResult<PlayListApplicationResponse>;
+
     public record GetPlayListByIdQuery(Guid Id, long? RequestingUserId = null)
-        : IQuery<ErrorOr<PlayListApplicationResponse>>;
+        : IQuery<GetPlayListByIdResult>;
 
     public class GetPlayListByIdQueryHandler(IDatabase database)
-        : IQueryHandler<GetPlayListByIdQuery, ErrorOr<PlayListApplicationResponse>>
+        : IQueryHandler<GetPlayListByIdQuery, GetPlayListByIdResult>
     {
-        public async ValueTask<ErrorOr<PlayListApplicationResponse>> Handle(GetPlayListByIdQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetPlayListByIdResult> Handle(GetPlayListByIdQuery request, CancellationToken cancellationToken)
         {
             var entry = await database.PlayLists
                 .AsNoTracking()
@@ -30,14 +32,14 @@ namespace Musify.Application.PlayLists
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (entry == null)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.Id} not found");
 
             if (entry.PlayList.LifeCycleStatus != LifeCycleStatus.Active)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.Id} not found");
 
             if (entry.PlayList.Visibility == PlaylistVisibility.Private
                 && entry.PlayList.UserId != request.RequestingUserId)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.Id} is private and not owned by user {request.RequestingUserId}");
 
             return PlayListApplicationResponse.FromEntity(entry.PlayList, entry.CoverTrackIds);
         }

@@ -1,35 +1,37 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayBack.Services;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.PlayBack;
 using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack
 {
+    public union RegisterPlayBackDeviceResult(Success, ValidationFailed) : IAppResult<Success>;
+
     public record RegisterPlayBackDeviceCommand(
         long UserId,
         Guid DeviceId,
         string Name,
         PlayBackDeviceType Type)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<RegisterPlayBackDeviceResult>;
 
     public class RegisterPlayBackDeviceCommandHandler(
         IDatabase database,
         PlayBackDeviceStore deviceStore,
         IEventBus eventBus,
         TimeProvider timeProvider)
-        : ICommandHandler<RegisterPlayBackDeviceCommand, ErrorOr<Success>>
+        : ICommandHandler<RegisterPlayBackDeviceCommand, RegisterPlayBackDeviceResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(
+        public async ValueTask<RegisterPlayBackDeviceResult> Handle(
             RegisterPlayBackDeviceCommand command,
             CancellationToken cancellationToken)
         {
             var validation = Validate(command, out var name);
-            if (validation.IsError)
-                return validation.Errors;
+            if (validation is ValidationFailed validationFailed)
+                return validationFailed;
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
             var device = await database.PlayBackDevices.SingleOrDefaultAsync(
@@ -81,22 +83,21 @@ namespace Musify.Application.PlayBack
             return new Success();
         }
 
-        static ErrorOr<Success> Validate(RegisterPlayBackDeviceCommand command, out string name)
+        static RegisterPlayBackDeviceResult Validate(RegisterPlayBackDeviceCommand command, out string name)
         {
             name = command.Name.Trim();
 
             if (command.DeviceId == Guid.Empty)
-                return Error.Validation(description: "A device ID is required.");
+                return new ValidationFailed("A device ID is required.");
 
             if (name.Length == 0 || name.Length > PlayBackDevice.NameMaxLength)
             {
-                return Error.Validation(
-                    description: $"A device name of 1 to {PlayBackDevice.NameMaxLength} characters is required.");
+                return new ValidationFailed($"A device name of 1 to {PlayBackDevice.NameMaxLength} characters is required.");
             }
 
             if (!Enum.IsDefined(command.Type) || command.Type == PlayBackDeviceType.None)
             {
-                return Error.Validation(description: "A supported device type is required.");
+                return new ValidationFailed("A supported device type is required.");
             }
 
             return new Success();

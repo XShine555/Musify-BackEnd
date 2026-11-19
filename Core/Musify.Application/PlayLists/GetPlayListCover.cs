@@ -1,26 +1,28 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using MimeMapping;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
+    public union GetPlayListCoverResult(PlayListCoverLocation, NotFound, ValidationFailed) : IAppResult<PlayListCoverLocation>;
+
     public record GetPlayListCoverQuery(Guid PlayListId, PictureSize Size, long? RequestingUserId = null)
-        : IQuery<ErrorOr<PlayListCoverLocation>>;
+        : IQuery<GetPlayListCoverResult>;
 
     public class GetPlayListCoverQueryHandler(
         IDatabase database,
         ApplicationStorageConfiguration storageConfiguration,
         PlayListConfiguration playListConfiguration)
-        : IQueryHandler<GetPlayListCoverQuery, ErrorOr<PlayListCoverLocation>>
+        : IQueryHandler<GetPlayListCoverQuery, GetPlayListCoverResult>
     {
-        public async ValueTask<ErrorOr<PlayListCoverLocation>> Handle(GetPlayListCoverQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetPlayListCoverResult> Handle(GetPlayListCoverQuery request, CancellationToken cancellationToken)
         {
             if (!Enum.IsDefined(request.Size))
-                return Error.Validation(description: "Unsupported picture size.");
+                return new ValidationFailed("Unsupported picture size.");
 
             var playList = await database.PlayLists.AsNoTracking()
                 .Where(p => p.Id == request.PlayListId)
@@ -28,17 +30,17 @@ namespace Musify.Application.PlayLists
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (playList == null)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
 
             if (playList.LifeCycleStatus != LifeCycleStatus.Active)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
 
             if (playList.Visibility == PlaylistVisibility.Private && playList.UserId != request.RequestingUserId)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} is private and not owned by user {request.RequestingUserId}");
 
             var pictures = playList.Pictures;
             if (pictures == null)
-                return Error.NotFound();
+                return new NotFound($"Cover picture for playlist {request.PlayListId} not found");
 
             var routes = playListConfiguration.Routes;
             var (name, key) = request.Size switch
@@ -50,7 +52,7 @@ namespace Musify.Application.PlayLists
             };
 
             if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key))
-                return Error.NotFound();
+                return new NotFound($"Cover picture for playlist {request.PlayListId} not found");
 
             var contentType = MimeUtility.GetMimeMapping(name);
             return new PlayListCoverLocation(storageConfiguration.Bucket, key, contentType, playList.Visibility == PlaylistVisibility.Public);

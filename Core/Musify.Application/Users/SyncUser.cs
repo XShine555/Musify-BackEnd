@@ -1,24 +1,26 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Users
 {
+    public union SyncUserResult(Success) : IAppResult<Success>;
+
     public record SyncUserCommand(
         long Id,
         string Name,
         string? FirstName,
         string? SecondName,
         string? ProfilePictureUrl)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<SyncUserResult>;
 
     public class SyncUserCommandHandler(IDatabase database, ILogger<SyncUserCommandHandler> logger)
-        : ICommandHandler<SyncUserCommand, ErrorOr<Success>>
+        : ICommandHandler<SyncUserCommand, SyncUserResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(SyncUserCommand request, CancellationToken cancellationToken)
+        public async ValueTask<SyncUserResult> Handle(SyncUserCommand request, CancellationToken cancellationToken)
         {
             var name = Truncate(request.Name, UserFieldLimits.NameMaxLength);
             var normalizedName = Truncate(name.ToUpperInvariant(), UserFieldLimits.NameMaxLength);

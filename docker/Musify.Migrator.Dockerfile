@@ -5,7 +5,7 @@
 # IDesignTimeDbContextFactory and the EFCore.Design package. The connection
 # string comes from the Database__ConnectionString env var (compose sets it),
 # read via DatabaseDesignTimeFactory's AddEnvironmentVariables().
-FROM mcr.microsoft.com/dotnet/sdk:10.0
+FROM mcr.microsoft.com/dotnet/sdk:11.0
 WORKDIR /src
 
 COPY Directory.Build.props Directory.Packages.props nuget.config ./

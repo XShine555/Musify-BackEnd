@@ -1,27 +1,29 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Users.Responses;
 using X.PagedList.EF;
 
 namespace Musify.Application.Users
 {
+    public union GetUserFollowersResult(PaginatedResponse<UserSummaryResponse>, NotFound, Forbidden) : IAppResult<PaginatedResponse<UserSummaryResponse>>;
+
     public record GetUserFollowersQuery(long? ViewerId, long UserId, int PageNumber, int PageSize)
-        : IQuery<ErrorOr<PaginatedResponse<UserSummaryResponse>>>;
+        : IQuery<GetUserFollowersResult>;
 
     public class GetUserFollowersQueryHandler(IDatabase database)
-        : IQueryHandler<GetUserFollowersQuery, ErrorOr<PaginatedResponse<UserSummaryResponse>>>
+        : IQueryHandler<GetUserFollowersQuery, GetUserFollowersResult>
     {
-        public async ValueTask<ErrorOr<PaginatedResponse<UserSummaryResponse>>> Handle(GetUserFollowersQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetUserFollowersResult> Handle(GetUserFollowersQuery request, CancellationToken cancellationToken)
         {
             if (!await database.Users.AnyAsync(u => u.Id == request.UserId, cancellationToken))
-                return Error.NotFound();
+                return new NotFound($"User {request.UserId} not found");
 
             if (!await FollowVisibility.CanViewFollowersAsync(database, request.ViewerId, request.UserId, cancellationToken))
             {
-                return Error.Forbidden();
+                return new Forbidden($"Followers of user {request.UserId} are not visible to viewer {request.ViewerId}");
             }
 
             var followsQuery = database.UserFollows

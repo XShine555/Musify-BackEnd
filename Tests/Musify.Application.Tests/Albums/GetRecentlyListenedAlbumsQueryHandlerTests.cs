@@ -1,4 +1,5 @@
 using Musify.Application.Albums;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
@@ -30,8 +31,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(["Newer", "Older"], result.Value.Select(album => album.Title));
+            result.AssertSuccess();
+            Assert.Equal(["Newer", "Older"], result.AssertSuccess().Select(album => album.Title));
         }
 
         [Fact]
@@ -42,8 +43,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Empty(result.Value);
+            result.AssertSuccess();
+            Assert.Empty(result.AssertSuccess());
         }
 
         [Fact]
@@ -58,8 +59,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 2), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(2, result.Value.Count);
+            result.AssertSuccess();
+            Assert.Equal(2, result.AssertSuccess().Count);
         }
 
         [Fact]
@@ -79,7 +80,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 10), TestContext.Current.CancellationToken);
 
-            Assert.Equal(["Counted album"], result.Value.Select(album => album.Title));
+            Assert.Equal(["Counted album"], result.AssertSuccess().Select(album => album.Title));
         }
     }
 }

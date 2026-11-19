@@ -1,24 +1,26 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Tracks
 {
+    public union RecordListeningProgressResult(Success, NotFound, ValidationFailed) : IAppResult<Success>;
+
     public record RecordListeningProgressCommand(
         long UserId,
         Guid ListenId,
         double PlayedSeconds)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<RecordListeningProgressResult>;
 
     public class RecordListeningProgressCommandHandler(IDatabase database, TimeProvider timeProvider)
-        : ICommandHandler<RecordListeningProgressCommand, ErrorOr<Success>>
+        : ICommandHandler<RecordListeningProgressCommand, RecordListeningProgressResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(RecordListeningProgressCommand request, CancellationToken cancellationToken)
+        public async ValueTask<RecordListeningProgressResult> Handle(RecordListeningProgressCommand request, CancellationToken cancellationToken)
         {
             if (!double.IsFinite(request.PlayedSeconds) || request.PlayedSeconds < 0)
             {
-                return Error.Validation(description: "playedSeconds must be a non-negative number.");
+                return new ValidationFailed("playedSeconds must be a non-negative number.");
             }
 
             var listen = await database.ListeningHistories
@@ -26,7 +28,7 @@ namespace Musify.Application.Tracks
                 .SingleOrDefaultAsync(l => l.Id == request.ListenId && l.UserId == request.UserId, cancellationToken);
 
             if (listen == null)
-                return Error.NotFound();
+                return new NotFound($"Listening record {request.ListenId} not found for user {request.UserId}");
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
             var durationCap = listen.Track.DurationSeconds + ListeningRules.DurationToleranceSeconds;
@@ -40,7 +42,7 @@ namespace Musify.Application.Tracks
 
             await database.SaveChangesAsync(cancellationToken);
 
-            return Result.Success;
+            return new Success();
         }
     }
 }

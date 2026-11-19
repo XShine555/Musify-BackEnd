@@ -1,8 +1,8 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Tests.Shared;
@@ -39,15 +39,15 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTrackStreamQuery(track.Id, owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("ticket-token", result.Value.Ticket);
-            Assert.Equal(60, result.Value.ExpiresInSeconds);
-            Assert.Contains("audio-folder", result.Value.ManifestUrl);
+            result.AssertSuccess();
+            Assert.Equal("ticket-token", result.AssertSuccess().Ticket);
+            Assert.Equal(60, result.AssertSuccess().ExpiresInSeconds);
+            Assert.Contains("audio-folder", result.AssertSuccess().ManifestUrl);
 
             var history = Assert.Single(await Database.ListeningHistories.ToListAsync(TestContext.Current.CancellationToken));
             Assert.Equal(owner.Id, history.UserId);
             Assert.Equal(track.Id, history.TrackId);
-            Assert.Equal(history.Id, result.Value.ListenId);
+            Assert.Equal(history.Id, result.AssertSuccess().ListenId);
             Assert.False(history.IsCounted);
             Assert.Null(history.PlayedSeconds);
         }
@@ -57,7 +57,7 @@ namespace Musify.Application.Tests.Tracks
         {
             var result = await CreateHandler().Handle(new GetTrackStreamQuery(Guid.NewGuid(), 1), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -69,7 +69,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTrackStreamQuery(track.Id, owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
         }
 
         [Fact]
@@ -83,7 +83,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await handler.Handle(new GetTrackStreamQuery(track.Id, UserId: null), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Unauthorized, result.FirstError.Type);
+            Assert.IsAssignableFrom<Unauthorized>(result.Value);
         }
 
         [Fact]
@@ -97,8 +97,8 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await handler.Handle(new GetTrackStreamQuery(track.Id, UserId: null), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("ticket-token", result.Value.Ticket);
+            result.AssertSuccess();
+            Assert.Equal("ticket-token", result.AssertSuccess().Ticket);
             Assert.Empty(await Database.ListeningHistories.ToListAsync(TestContext.Current.CancellationToken));
         }
     }

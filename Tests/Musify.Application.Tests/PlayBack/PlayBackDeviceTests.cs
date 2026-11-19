@@ -1,10 +1,10 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayBack;
 using Musify.Application.PlayBack.Responses;
 using Musify.Application.PlayBack.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayBack;
 using Musify.Domain.ValueObjects.PlayBack;
@@ -28,7 +28,7 @@ namespace Musify.Application.Tests.PlayBack
 
         RegisterPlayBackDeviceCommandHandler RegisterHandler => new RegisterPlayBackDeviceCommandHandler(Database, DeviceStore, _eventBus, TestClock.Create());
 
-        async Task<ErrorOr<Success>> RegisterAsync(
+        async Task<RegisterPlayBackDeviceResult> RegisterAsync(
             string name = "Chrome - Windows",
             PlayBackDeviceType type = PlayBackDeviceType.Web,
             Guid? id = null,
@@ -58,7 +58,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var result = await RegisterAsync(name: "  Chrome - Windows  ");
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var device = await Database.PlayBackDevices.SingleAsync(Token);
             Assert.Equal("Chrome - Windows", device.Name);
             Assert.Equal(PlayBackDeviceType.Web, device.Type);
@@ -74,7 +74,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var result = await RegisterAsync();
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var device = await Database.PlayBackDevices.SingleAsync(Token);
             Assert.True(device.LastSeenAt > TestClock.Now.AddSeconds(-5));
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
@@ -115,7 +115,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var result = await RegisterAsync(name: name, type: type);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
             Assert.Empty(Database.PlayBackDevices);
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
         }
@@ -126,8 +126,8 @@ namespace Musify.Application.Tests.PlayBack
             var empty = await RegisterAsync(id: Guid.Empty);
             var overlong = await RegisterAsync(name: new string('a', PlayBackDevice.NameMaxLength + 1));
 
-            Assert.Equal(ErrorType.Validation, empty.FirstError.Type);
-            Assert.Equal(ErrorType.Validation, overlong.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(empty.Value);
+            Assert.IsAssignableFrom<ValidationFailed>(overlong.Value);
         }
 
         [Fact]
@@ -140,7 +140,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var result = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, _deviceId), Token);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var device = await Database.PlayBackDevices.SingleAsync(Token);
             Assert.True(device.LastSeenAt > TestClock.Now.AddSeconds(-5));
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
@@ -157,8 +157,8 @@ namespace Musify.Application.Tests.PlayBack
             var revived = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, _deviceId), Token);
             var unknown = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, Guid.NewGuid()), Token);
 
-            Assert.False(revived.IsError);
-            Assert.Equal(ErrorType.NotFound, unknown.FirstError.Type);
+            revived.AssertSuccess();
+            Assert.IsAssignableFrom<NotFound>(unknown.Value);
             await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
@@ -172,8 +172,8 @@ namespace Musify.Application.Tests.PlayBack
             var removed = await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, _deviceId), Token);
             var repeated = await handler.Handle(new UnregisterPlayBackDeviceCommand(UserId, _deviceId), Token);
 
-            Assert.False(removed.IsError);
-            Assert.False(repeated.IsError);
+            removed.AssertSuccess();
+            repeated.AssertSuccess();
             Assert.Empty(Database.PlayBackDevices);
             await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }

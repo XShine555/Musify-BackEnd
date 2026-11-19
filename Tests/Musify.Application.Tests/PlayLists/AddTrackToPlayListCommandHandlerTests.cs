@@ -1,6 +1,6 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.PlayLists;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
@@ -24,7 +24,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(owner.Id, playList.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var link = Assert.Single(await Database.PlayListHasTracks.ToListAsync(TestContext.Current.CancellationToken));
             Assert.Equal(0, link.Position);
         }
@@ -42,7 +42,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(owner.Id, playList.Id, newTrack.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var newLink = await Database.PlayListHasTracks.SingleAsync(link => link.TrackId == newTrack.Id, TestContext.Current.CancellationToken);
             Assert.Equal(1, newLink.Position);
         }
@@ -52,7 +52,7 @@ namespace Musify.Application.Tests.PlayLists
         {
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(1, Guid.NewGuid(), Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -65,7 +65,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(stranger.Id, playList.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
 
         [Fact]
@@ -77,7 +77,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(owner.Id, playList.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -90,7 +90,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(owner.Id, playList.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
         }
     }
 }

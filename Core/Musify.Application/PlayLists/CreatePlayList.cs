@@ -1,4 +1,4 @@
-using ErrorOr;
+using System.Diagnostics;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -8,6 +8,7 @@ using Musify.Application.Events;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.Services;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
@@ -15,13 +16,15 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
+    public union CreatePlayListResult(PlayListApplicationResponse, NotFound, ValidationFailed, Conflict, Failure) : IAppResult<PlayListApplicationResponse>;
+
     public record CreatePlayListCommand(
         long UserId,
         string Name,
         string? Description,
         Guid? PictureIntentId,
         PlaylistVisibility Visibility = PlaylistVisibility.Private)
-        : ICommand<ErrorOr<PlayListApplicationResponse>>;
+        : ICommand<CreatePlayListResult>;
 
     public class CreatePlayListCommandHandler(
         IEventBus eventBus,
@@ -31,11 +34,11 @@ namespace Musify.Application.PlayLists
         ApplicationStorageConfiguration storageConfiguration,
         PlayListConfiguration playListConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration)
-        : ICommandHandler<CreatePlayListCommand, ErrorOr<PlayListApplicationResponse>>
+        : ICommandHandler<CreatePlayListCommand, CreatePlayListResult>
     {
         sealed record ResolvedPlayListPictures(PlayListPictures? Pictures, UploadIntent? Intent);
 
-        public async ValueTask<ErrorOr<PlayListApplicationResponse>> Handle(CreatePlayListCommand request, CancellationToken cancellationToken)
+        public async ValueTask<CreatePlayListResult> Handle(CreatePlayListCommand request, CancellationToken cancellationToken)
         {
             var userExists = await database.Users
                 .AsNoTracking()
@@ -43,14 +46,18 @@ namespace Musify.Application.PlayLists
             if (!userExists)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
-                return Error.NotFound(description: $"User {request.UserId} not found");
+                return new NotFound($"User {request.UserId} not found");
             }
 
             var picturesResult = await ResolvePicturesAsync(request, cancellationToken);
-            if (picturesResult.IsError)
-                return picturesResult.Errors;
-
-            var resolvedPictures = picturesResult.Value;
+            if (picturesResult is not ResolvedPlayListPictures resolvedPictures)
+                return picturesResult switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                    _ => throw new UnreachableException("The success case is handled above."),
+                };
 
             var playList = new PlayList
             {
@@ -67,8 +74,8 @@ namespace Musify.Application.PlayLists
             {
                 var finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(request.UserId, resolvedPictures.Intent.ObjectName);
                 var publishResult = await PublishCreatePlayListEventAsync(playList.Id, resolvedPictures.Intent, finalPictureKey, cancellationToken);
-                if (publishResult.IsError)
-                    return publishResult.Errors;
+                if (publishResult != null)
+                    return publishResult;
             }
 
             try
@@ -79,19 +86,27 @@ namespace Musify.Application.PlayLists
             {
                 database.PlayLists.Entry(playList).State = EntityState.Detached;
                 logger.LogWarning(exception, "Upload intent changed concurrently");
-                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                var concurrencyError = await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                return concurrencyError switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                };
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to save playlist for user {UserId}", request.UserId);
-                return Error.Failure(description: $"Failed to create playlist for user {request.UserId}");
+                return new Failure($"Failed to create playlist for user {request.UserId}");
             }
 
             logger.LogInformation("Created playlist {PlayListId} for user {UserId}", playList.Id, request.UserId);
             return PlayListApplicationResponse.FromEntity(playList);
         }
 
-        async ValueTask<ErrorOr<ResolvedPlayListPictures>> ResolvePicturesAsync(
+        union ResolvePlayListPicturesResult(ResolvedPlayListPictures, NotFound, ValidationFailed, Conflict);
+
+        async ValueTask<ResolvePlayListPicturesResult> ResolvePicturesAsync(
             CreatePlayListCommand request, CancellationToken cancellationToken)
         {
             if (!request.PictureIntentId.HasValue)
@@ -100,21 +115,27 @@ namespace Musify.Application.PlayLists
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration, request.PictureIntentId.Value, request.UserId, UploadIntentPurpose.PlayListPicture, cancellationToken);
 
-            if (validation.IsError)
-                return validation.Errors;
+            if (validation is not UploadIntent pictureIntent)
+                return validation switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                    _ => throw new UnreachableException("The success case is handled above."),
+                };
 
-            validation.Value.Consume();
+            pictureIntent.Consume();
 
             return new ResolvedPlayListPictures(new PlayListPictures
             {
-                OriginalName = validation.Value.ObjectName,
-                SmallName = validation.Value.ObjectName,
-                MediumName = validation.Value.ObjectName,
-                LargeName = validation.Value.ObjectName
-            }, validation.Value);
+                OriginalName = pictureIntent.ObjectName,
+                SmallName = pictureIntent.ObjectName,
+                MediumName = pictureIntent.ObjectName,
+                LargeName = pictureIntent.ObjectName
+            }, pictureIntent);
         }
 
-        async Task<ErrorOr<Success>> PublishCreatePlayListEventAsync(
+        async Task<Failure?> PublishCreatePlayListEventAsync(
             Guid playListId,
             UploadIntent pictureIntent,
             string finalPictureKey,
@@ -142,12 +163,12 @@ namespace Musify.Application.PlayLists
                             playListConfiguration.PicturesSizes.LargePictureWidth,
                             playListConfiguration.PicturesSizes.LargePictureHeight)),
                     cancellationToken);
-                return new Success();
+                return null;
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish create playlist event for playlist {PlayListId}", playListId);
-                return Error.Failure(description: $"Failed to publish create playlist event for playlist {playListId}");
+                return new Failure($"Failed to publish create playlist event for playlist {playListId}");
             }
         }
     }

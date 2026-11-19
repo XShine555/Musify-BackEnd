@@ -1,4 +1,4 @@
-using ErrorOr;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.ValueObjects;
@@ -23,10 +23,10 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTrackCoverQuery(track.Id, size), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("covers-bucket", result.Value.Bucket);
-            Assert.EndsWith(expectedFileName, result.Value.Key);
-            Assert.Equal("image/webp", result.Value.ContentType);
+            result.AssertSuccess();
+            Assert.Equal("covers-bucket", result.AssertSuccess().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess().Key);
+            Assert.Equal("image/webp", result.AssertSuccess().ContentType);
         }
 
         [Fact]
@@ -34,7 +34,7 @@ namespace Musify.Application.Tests.Tracks
         {
             var result = await CreateHandler().Handle(new GetTrackCoverQuery(Guid.NewGuid(), PictureSize.Small), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -46,7 +46,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTrackCoverQuery(track.Id, (PictureSize)99), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -58,7 +58,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTrackCoverQuery(track.Id, PictureSize.Small), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

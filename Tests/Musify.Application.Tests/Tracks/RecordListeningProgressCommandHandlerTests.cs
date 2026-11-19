@@ -1,5 +1,5 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.Entities.Listening;
@@ -38,7 +38,7 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(
                 new RecordListeningProgressCommand(user.Id, listen.Id, 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var stored = await ReloadAsync(listen.Id);
             Assert.Equal(10, stored.PlayedSeconds);
             Assert.False(stored.IsCounted);
@@ -111,8 +111,8 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(
                 new RecordListeningProgressCommand(long.MaxValue, listen.Id, 10), TestContext.Current.CancellationToken);
 
-            Assert.True(result.IsError);
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            result.AssertError<IAppError>();
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Theory]
@@ -126,7 +126,7 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(
                 new RecordListeningProgressCommand(user.Id, listen.Id, seconds), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
     }
 }

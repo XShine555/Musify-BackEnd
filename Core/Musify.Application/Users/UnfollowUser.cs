@@ -1,19 +1,21 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Users
 {
-    public record UnfollowUserCommand(long FollowerId, long FollowedId) : ICommand<ErrorOr<Success>>;
+    public union UnfollowUserResult(Success) : IAppResult<Success>;
+
+    public record UnfollowUserCommand(long FollowerId, long FollowedId) : ICommand<UnfollowUserResult>;
 
     public class UnfollowUserCommandHandler(
         IDatabase database,
         ILogger<UnfollowUserCommandHandler> logger)
-        : ICommandHandler<UnfollowUserCommand, ErrorOr<Success>>
+        : ICommandHandler<UnfollowUserCommand, UnfollowUserResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(UnfollowUserCommand request, CancellationToken cancellationToken)
+        public async ValueTask<UnfollowUserResult> Handle(UnfollowUserCommand request, CancellationToken cancellationToken)
         {
             var follow = await database.UserFollows
                 .SingleOrDefaultAsync(f => f.FollowerId == request.FollowerId && f.FollowedId == request.FollowedId, cancellationToken);

@@ -1,9 +1,9 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Tests.Shared;
 using NSubstitute;
@@ -42,8 +42,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("https://storage.musify.test/presigned-upload", result.Value.UploadUrl);
+            result.AssertSuccess();
+            Assert.Equal("https://storage.musify.test/presigned-upload", result.AssertSuccess().UploadUrl);
             Assert.Single(await Database.UploadIntents.ToListAsync(TestContext.Current.CancellationToken));
         }
 
@@ -54,7 +54,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -70,7 +70,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler(config).Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
             Assert.Empty(await Database.UploadIntents.ToListAsync(TestContext.Current.CancellationToken));
         }
     }

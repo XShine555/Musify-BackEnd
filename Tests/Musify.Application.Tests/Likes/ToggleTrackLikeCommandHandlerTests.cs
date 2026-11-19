@@ -1,6 +1,6 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Likes;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
@@ -24,8 +24,8 @@ namespace Musify.Application.Tests.Likes
             var result = await CreateHandler().Handle(
                 new ToggleTrackLikeCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.True(result.Value);
+            result.AssertSuccess();
+            Assert.True(result.AssertSuccess());
             Assert.Single(await Database.TrackLikes.ToListAsync(TestContext.Current.CancellationToken));
         }
 
@@ -39,8 +39,8 @@ namespace Musify.Application.Tests.Likes
             var result = await CreateHandler().Handle(
                 new ToggleTrackLikeCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.False(result.Value);
+            result.AssertSuccess();
+            Assert.False(result.AssertSuccess());
             Assert.Empty(await Database.TrackLikes.ToListAsync(TestContext.Current.CancellationToken));
         }
 
@@ -53,7 +53,7 @@ namespace Musify.Application.Tests.Likes
             var result = await CreateHandler().Handle(
                 new ToggleTrackLikeCommand(owner.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

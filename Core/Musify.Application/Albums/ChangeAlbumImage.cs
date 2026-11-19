@@ -1,4 +1,4 @@
-using ErrorOr;
+using System.Diagnostics;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -9,17 +9,20 @@ using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
+    public union ChangeAlbumImageResult(AlbumApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict) : IAppResult<AlbumApplicationResponse>;
+
     public record ChangeAlbumImageCommand(
         long UserId,
         Guid AlbumId,
         Guid ImageIntentId)
-        : ICommand<ErrorOr<AlbumApplicationResponse>>;
+        : ICommand<ChangeAlbumImageResult>;
 
     public class ChangeAlbumImageCommandHandler(
         IEventBus eventBus,
@@ -29,22 +32,22 @@ namespace Musify.Application.Albums
         ApplicationStorageConfiguration storageConfiguration,
         AlbumConfiguration albumConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration)
-        : ICommandHandler<ChangeAlbumImageCommand, ErrorOr<AlbumApplicationResponse>>
+        : ICommandHandler<ChangeAlbumImageCommand, ChangeAlbumImageResult>
     {
-        public async ValueTask<ErrorOr<AlbumApplicationResponse>> Handle(ChangeAlbumImageCommand request, CancellationToken cancellationToken)
+        public async ValueTask<ChangeAlbumImageResult> Handle(ChangeAlbumImageCommand request, CancellationToken cancellationToken)
         {
             var album = await database.Albums
                 .SingleOrDefaultAsync(a => a.Id == request.AlbumId, cancellationToken);
             if (album == null)
             {
                 logger.LogInformation("Album {AlbumId} not found", request.AlbumId);
-                return Error.NotFound();
+                return new NotFound($"Album {request.AlbumId} not found");
             }
 
             if (album.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("Album {AlbumId} does not belong to user {UserId}", request.AlbumId, request.UserId);
-                return Error.Forbidden();
+                return new Forbidden($"Album {request.AlbumId} does not belong to user {request.UserId}");
             }
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
@@ -53,10 +56,14 @@ namespace Musify.Application.Albums
                 request.UserId,
                 UploadIntentPurpose.AlbumPicture,
                 cancellationToken);
-            if (validation.IsError)
-                return validation.Errors;
-
-            var pictureIntent = validation.Value;
+            if (validation is not UploadIntent pictureIntent)
+                return validation switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                    _ => throw new UnreachableException("The success case is handled above."),
+                };
             pictureIntent.Consume();
             album.Pictures = new AlbumPictures
             {
@@ -69,8 +76,8 @@ namespace Musify.Application.Albums
 
             var publishResult = await PublishChangeAlbumPictureSourceEventAsync(
                 album.Id, pictureIntent, finalPictureKey, cancellationToken);
-            if (publishResult.IsError)
-                return publishResult.Errors;
+            if (publishResult != null)
+                return publishResult;
 
             try
             {
@@ -79,19 +86,25 @@ namespace Musify.Application.Albums
             catch (DbUpdateConcurrencyException exception)
             {
                 logger.LogWarning(exception, "Upload intent changed concurrently");
-                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                var concurrencyError = await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                return concurrencyError switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                };
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to change picture of album {AlbumId}", request.AlbumId);
-                return Error.Failure(description: $"Failed to change picture of album {request.AlbumId}");
+                return new Failure($"Failed to change picture of album {request.AlbumId}");
             }
 
             logger.LogInformation("Changed picture of album {AlbumId}", album.Id);
             return await AlbumResponseLoader.LoadAsync(database, album, cancellationToken);
         }
 
-        async Task<ErrorOr<Success>> PublishChangeAlbumPictureSourceEventAsync(
+        async Task<Failure?> PublishChangeAlbumPictureSourceEventAsync(
             Guid albumId,
             UploadIntent pictureIntent,
             string finalPictureKey,
@@ -119,12 +132,12 @@ namespace Musify.Application.Albums
                             albumConfiguration.PicturesSizes.LargePictureWidth,
                             albumConfiguration.PicturesSizes.LargePictureHeight)),
                     cancellationToken);
-                return new Success();
+                return null;
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish change album picture source event for album {AlbumId}", albumId);
-                return Error.Failure(description: $"Failed to publish change album picture source event for album {albumId}");
+                return new Failure($"Failed to publish change album picture source event for album {albumId}");
             }
         }
     }

@@ -1,6 +1,6 @@
-using ErrorOr;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
@@ -30,8 +30,8 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(intent.Id, result.Value.Id);
+            result.AssertSuccess();
+            Assert.Equal(intent.Id, result.AssertSuccess().Id);
         }
 
         [Fact]
@@ -42,7 +42,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -50,7 +50,7 @@ namespace Musify.Application.Tests.Services
         {
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), Guid.NewGuid(), _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -62,7 +62,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, stranger.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -73,7 +73,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
         }
 
         [Fact]
@@ -84,7 +84,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -99,7 +99,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -117,7 +117,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().ValidateAndLoadAsync(config, intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -127,7 +127,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().CheckQuotaAsync(TestConfigurations.UploadIntent(), _owner.Id, requiredBytes: 1024, requiredIntentCount: 1, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
         }
 
         [Fact]
@@ -139,7 +139,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().CheckQuotaAsync(config, _owner.Id, requiredBytes: 1, requiredIntentCount: 1, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -154,7 +154,7 @@ namespace Musify.Application.Tests.Services
 
             var result = await CreateValidator().CheckQuotaAsync(config, _owner.Id, requiredBytes: 1, requiredIntentCount: 1, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
         }
     }
 }

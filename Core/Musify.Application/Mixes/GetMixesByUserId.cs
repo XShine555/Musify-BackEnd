@@ -1,18 +1,20 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Mixes.Responses;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Mixes
 {
+    public union GetMixesByUserIdResult(IReadOnlyList<MixApplicationResponse>) : IAppResult<IReadOnlyList<MixApplicationResponse>>;
+
     public record GetMixesByUserIdQuery(long UserId)
-        : IQuery<ErrorOr<IReadOnlyList<MixApplicationResponse>>>;
+        : IQuery<GetMixesByUserIdResult>;
 
     public class GetMixesByUserIdQueryHandler(IDatabase database)
-        : IQueryHandler<GetMixesByUserIdQuery, ErrorOr<IReadOnlyList<MixApplicationResponse>>>
+        : IQueryHandler<GetMixesByUserIdQuery, GetMixesByUserIdResult>
     {
-        public async ValueTask<ErrorOr<IReadOnlyList<MixApplicationResponse>>> Handle(GetMixesByUserIdQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetMixesByUserIdResult> Handle(GetMixesByUserIdQuery request, CancellationToken cancellationToken)
         {
             var mixes = await database.Mixes
                 .AsNoTracking()

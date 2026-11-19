@@ -1,4 +1,3 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -6,6 +5,7 @@ using Musify.Application.Albums.Responses;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
@@ -13,12 +13,14 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
+    public union RequestAlbumPictureUploadResult(AlbumPictureUploadResponse, NotFound, Failure, ValidationFailed) : IAppResult<AlbumPictureUploadResponse>;
+
     public record RequestAlbumPictureUploadCommand(
         long UserId,
         string FileType,
         string ContentType,
         long? ExpectedSizeBytes = null)
-        : ICommand<ErrorOr<AlbumPictureUploadResponse>>;
+        : ICommand<RequestAlbumPictureUploadResult>;
 
     public class RequestAlbumPictureUploadCommandHandler(
         IDatabase database,
@@ -29,9 +31,9 @@ namespace Musify.Application.Albums
         AlbumConfiguration albumConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration,
         TimeProvider timeProvider)
-        : ICommandHandler<RequestAlbumPictureUploadCommand, ErrorOr<AlbumPictureUploadResponse>>
+        : ICommandHandler<RequestAlbumPictureUploadCommand, RequestAlbumPictureUploadResult>
     {
-        public async ValueTask<ErrorOr<AlbumPictureUploadResponse>> Handle(RequestAlbumPictureUploadCommand request, CancellationToken cancellationToken)
+        public async ValueTask<RequestAlbumPictureUploadResult> Handle(RequestAlbumPictureUploadCommand request, CancellationToken cancellationToken)
         {
             var userExists = await database.Users
                 .AsNoTracking()
@@ -39,7 +41,7 @@ namespace Musify.Application.Albums
             if (!userExists)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
-                return Error.NotFound(description: $"User {request.UserId} not found");
+                return new NotFound($"User {request.UserId} not found");
             }
 
             var effectiveSizeBytes = request.ExpectedSizeBytes
@@ -65,10 +67,10 @@ namespace Musify.Application.Albums
                 var quotaCheck = await uploadIntentValidator.CheckQuotaAsync(
                     uploadIntentConfiguration,
                     request.UserId, effectiveSizeBytes, 1, cancellationToken);
-                if (quotaCheck.IsError)
+                if (quotaCheck is ValidationFailed quotaFailure)
                 {
                     logger.LogWarning("User {UserId} failed upload intent quota check", request.UserId);
-                    return quotaCheck.Errors;
+                    return quotaFailure;
                 }
 
                 var intent = new UploadIntent
@@ -102,7 +104,7 @@ namespace Musify.Application.Albums
             catch (Exception exception)
             {
                 logger.LogError(exception, "Failed to generate album picture upload URL for user {UserId}", request.UserId);
-                return Error.Failure(description: "Failed to generate upload URL");
+                return new Failure("Failed to generate upload URL");
             }
         }
     }

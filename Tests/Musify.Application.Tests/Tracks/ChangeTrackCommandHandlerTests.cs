@@ -1,4 +1,4 @@
-using ErrorOr;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.ValueObjects;
@@ -25,7 +25,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackCommand(owner.Id, track.Id, title, [Genre.Rock]),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
             Assert.Equal("Original", track.Title);
         }
 
@@ -40,10 +40,10 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackCommand(owner.Id, track.Id, "  New Title  ", [Genre.Rock, Genre.Indie]),
                 TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError, string.Join("; ", result.Errors.Select(error => error.Description)));
-            Assert.Equal("New Title", result.Value.Title);
-            Assert.Equal([Genre.Rock, Genre.Indie], result.Value.Tags);
-            Assert.True(result.Value.IsExplicit);
+            result.AssertSuccess();
+            Assert.Equal("New Title", result.AssertSuccess().Title);
+            Assert.Equal([Genre.Rock, Genre.Indie], result.AssertSuccess().Tags);
+            Assert.True(result.AssertSuccess().IsExplicit);
 
             var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
@@ -64,8 +64,8 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackCommand(owner.Id, track.Id, "Title", [Genre.Jazz]),
                 TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError, string.Join("; ", result.Errors.Select(error => error.Description)));
-            Assert.Equal([Genre.Jazz], result.Value.Tags);
+            result.AssertSuccess();
+            Assert.Equal([Genre.Jazz], result.AssertSuccess().Tags);
         }
 
         [Fact]
@@ -79,7 +79,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackCommand(owner.Id, track.Id, "Title", []),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -93,7 +93,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackCommand(owner.Id, track.Id, "Updated", [Genre.Classical, Genre.Metal]),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -103,7 +103,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackCommand(1, Guid.NewGuid(), "Updated", [Genre.Jazz]),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -118,7 +118,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackCommand(stranger.Id, track.Id, "Hijacked", [Genre.Jazz]),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
     }
 }

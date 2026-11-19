@@ -1,7 +1,7 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
@@ -52,14 +52,14 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("My Song", result.Value.Title);
+            result.AssertSuccess();
+            Assert.Equal("My Song", result.AssertSuccess().Title);
             var localResponse = Assert.IsType<TrackApplicationResponse>(result.Value);
             Assert.Equal(user.Id, localResponse.OwnerUserId);
             Assert.Equal([Genre.Pop, Genre.Rock], localResponse.Tags);
             await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreateTrackResourcesEvent>(), Arg.Any<CancellationToken>());
 
-            var stored = await Database.Tracks.FindAsync([result.Value.Id], TestContext.Current.CancellationToken);
+            var stored = await Database.Tracks.FindAsync([result.AssertSuccess().Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(ProcessingStatus.Pending, stored.Audio.TranscodeStatus);
         }
@@ -77,9 +77,9 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(isExplicit, result.Value.IsExplicit);
-            var stored = await Database.Tracks.FindAsync([result.Value.Id], TestContext.Current.CancellationToken);
+            result.AssertSuccess();
+            Assert.Equal(isExplicit, result.AssertSuccess().IsExplicit);
+            var stored = await Database.Tracks.FindAsync([result.AssertSuccess().Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(isExplicit, stored.IsExplicit);
         }
@@ -95,7 +95,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -109,7 +109,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -119,7 +119,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -134,7 +134,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.True(result.IsError);
+            result.AssertError<IAppError>();
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.CreateTrackResourcesEvent>(), Arg.Any<CancellationToken>());
         }
 
@@ -150,7 +150,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
         }
 
         [Fact]
@@ -165,7 +165,7 @@ namespace Musify.Application.Tests.Tracks
                 new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop]),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
             Assert.False(await Database.Tracks.AnyAsync(TestContext.Current.CancellationToken));
         }
     }

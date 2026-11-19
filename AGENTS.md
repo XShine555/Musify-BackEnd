@@ -1,6 +1,6 @@
 # Backend
 
-REST API, background worker, and streaming gateway for Musify (.NET 10).
+REST API, background worker, and streaming gateway for Musify (.NET 11).
 
 ## Scope
 
@@ -130,12 +130,12 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 
 - One file per use case, named after the operation. It holds the command or query record and its single handler (the accepted exception to one type per file).
 - Names: `<Operation>Command` / `<Operation>Query`, `<Operation>CommandHandler` / `<Operation>QueryHandler`.
-- Commands implement `ICommand<ErrorOr<T>>`, queries `IQuery<ErrorOr<T>>`, handlers `ICommandHandler` / `IQueryHandler`. `Handle` returns `ValueTask<ErrorOr<T>>`.
+- Each use case declares its own result union next to its command or query: `public union DeleteTrackResult(Success, NotFound, Forbidden, Conflict) : IAppResult<Success>;`. Its first member is the success payload `T`; the rest are the error records from `Application/Shared/Results` that the handler can return. Commands implement `ICommand<DeleteTrackResult>`, queries `IQuery<...Result>`, handlers `ICommandHandler` / `IQueryHandler`, and `Handle` returns `ValueTask<DeleteTrackResult>`. Every union member list is complete; a `switch` over a union must stay exhaustive.
 - Handlers use primary-constructor injection. They depend on Application contracts and validated configuration classes, never on Infrastructure types.
 - In Application commands, queries, and responses, do not give parameters or positional record members a default value. Callers pass every value explicitly. Add a default only when it is necessary or clearly the ideal choice, and document the reason next to it.
-- Return expected failures as errors, never throw.
+- Return expected failures as error records (`NotFound`, `Forbidden`, `Conflict`, `Unauthorized`, `ValidationFailed`, `Failure`), never throw. Every error has a concrete English description that names the entity and its id, for example `"Track {request.TrackId} not found"`. Never pass an empty description.
 - Handler order: load, check existence, check ownership, apply changes, save.
-- Wrap `SaveChangesAsync` and event publishing in `try` / `catch (Exception exception) when (!cancellationToken.IsCancellationRequested)`. Log the exception and return `Error.Failure(...)`.
+- Wrap `SaveChangesAsync` and event publishing in `try` / `catch (Exception exception) when (!cancellationToken.IsCancellationRequested)`. Log the exception and return `new Failure(...)`.
 - Logs: `LogInformation` for expected outcomes, `LogWarning` for authorization failures, `LogError` for exceptions. Name the entity and id.
 - Read-only queries use `AsNoTracking()` and project to `<Name>ApplicationResponse` records (in `Responses`) with `FromEntity`. Collections use `PaginatedResponse<T>`.
 - Behavior shared by a feature's handlers goes in the feature's `Services`. Cross-feature behavior goes in the application-wide `Services`.
@@ -167,7 +167,7 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 - One static `<Feature>Endpoints` class per feature with `Map<Feature>Endpoints(this IEndpointRouteBuilder app)`, registered in `Program.cs`. It uses `app.MapGroup(...)` with `.WithTags(...)`.
 - Every route sets `.WithName`, `.WithSummary` (Title Case sentence ending in a period), and `.Produces...` for each status code, including `ProducesValidationProblem()`, `401`, `404`. Mutating routes call `.RequireAuthorization()`.
 - Route handlers are `private static async Task<IResult>` methods in the same class. They take `IMediator`, `CurrentUser`, route and query values, and the `CancellationToken`; send one command or query; and return the mapped result. No business logic.
-- `ErrorOrHttpExtensions` is the only place that maps `ErrorOr` errors to status codes. `Success` becomes `204 No Content`.
+- `ResultHttpExtensions` is the only place that maps use case results and their error records to status codes. `Success` becomes `204 No Content`.
 - Request bodies are records in `DataTransferObjects/<Feature>`. Each has a `<Request>Validator` (FluentValidation, in `Validators/<Feature>`) attached with `.AddEndpointFilter<ValidationFilter<TRequest>>()`. Validate optional fields unconditionally.
 - A change (`PUT`) carries every editable field, and `null` on an optional field clears it. Replacing only a sub-resource such as a picture uses its own `PATCH` route.
 - Use `currentUser.RequiredId` on authenticated routes and `Id` only when anonymous access is allowed.

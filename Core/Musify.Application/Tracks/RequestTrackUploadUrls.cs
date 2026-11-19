@@ -1,10 +1,10 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Uploads;
@@ -13,6 +13,8 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
+    public union RequestTrackUploadUrlsResult(TrackUploadUrlsResponse, NotFound, Failure, ValidationFailed) : IAppResult<TrackUploadUrlsResponse>;
+
     public record RequestTrackUploadUrlsCommand(
         long UserId,
         string PictureFileType,
@@ -21,7 +23,7 @@ namespace Musify.Application.Tracks
         string AudioContentType,
         long? ExpectedPictureSizeBytes = null,
         long? ExpectedAudioSizeBytes = null)
-        : ICommand<ErrorOr<TrackUploadUrlsResponse>>;
+        : ICommand<RequestTrackUploadUrlsResult>;
 
     public class RequestTrackUploadUrlsCommandHandler(
         IDatabase database,
@@ -32,9 +34,9 @@ namespace Musify.Application.Tracks
         TrackConfiguration trackConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration,
         TimeProvider timeProvider)
-        : ICommandHandler<RequestTrackUploadUrlsCommand, ErrorOr<TrackUploadUrlsResponse>>
+        : ICommandHandler<RequestTrackUploadUrlsCommand, RequestTrackUploadUrlsResult>
     {
-        public async ValueTask<ErrorOr<TrackUploadUrlsResponse>> Handle(RequestTrackUploadUrlsCommand request, CancellationToken cancellationToken)
+        public async ValueTask<RequestTrackUploadUrlsResult> Handle(RequestTrackUploadUrlsCommand request, CancellationToken cancellationToken)
         {
             var userExists = await database.Users
                 .AsNoTracking()
@@ -42,7 +44,7 @@ namespace Musify.Application.Tracks
             if (!userExists)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
-                return Error.NotFound(description: $"User {request.UserId} not found");
+                return new NotFound($"User {request.UserId} not found");
             }
 
             var effectivePictureSize = request.ExpectedPictureSizeBytes
@@ -84,10 +86,10 @@ namespace Musify.Application.Tracks
                 var quotaCheck = await uploadIntentValidator.CheckQuotaAsync(
                     uploadIntentConfiguration,
                     request.UserId, effectivePictureSize + effectiveAudioSize, 2, cancellationToken);
-                if (quotaCheck.IsError)
+                if (quotaCheck is ValidationFailed quotaFailure)
                 {
                     logger.LogWarning("User {UserId} failed upload intent quota check", request.UserId);
-                    return quotaCheck.Errors;
+                    return quotaFailure;
                 }
 
                 var pictureIntent = new UploadIntent
@@ -141,7 +143,7 @@ namespace Musify.Application.Tracks
             catch (Exception exception)
             {
                 logger.LogError(exception, "Failed to generate track upload URLs for user {UserId}", request.UserId);
-                return Error.Failure(description: "Failed to generate upload URLs");
+                return new Failure("Failed to generate upload URLs");
             }
         }
     }

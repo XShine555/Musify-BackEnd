@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Mixes;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Infrastructure.Jobs
 {
@@ -25,10 +26,10 @@ namespace Musify.Infrastructure.Jobs
             foreach (var userId in userIds)
             {
                 var result = await mediator.Send(new GenerateMixesForUserCommand(userId), cancellationToken);
-                if (result.IsError)
+                if (result.Value is IAppError error)
                 {
                     logger.LogWarning("Failed to generate mixes for user {UserId}: {Error}",
-                        userId, result.FirstError.Description);
+                        userId, error.Description);
                 }
             }
 

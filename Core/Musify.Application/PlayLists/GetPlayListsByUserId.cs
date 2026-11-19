@@ -1,27 +1,29 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.PlayLists
 {
+    public union GetPlayListsByUserIdResult(PaginatedResponse<PlayListApplicationResponse>) : IAppResult<PaginatedResponse<PlayListApplicationResponse>>;
+
     public record GetPlayListsByUserIdQuery(
         long UserId,
         string? Name,
         int PageNumber,
         int PageSize,
         bool OnlyPublic = false)
-        : IQuery<ErrorOr<PaginatedResponse<PlayListApplicationResponse>>>;
+        : IQuery<GetPlayListsByUserIdResult>;
 
     public class GetPlayListsByUserIdQueryHandler(IDatabase database)
-        : IQueryHandler<GetPlayListsByUserIdQuery, ErrorOr<PaginatedResponse<PlayListApplicationResponse>>>
+        : IQueryHandler<GetPlayListsByUserIdQuery, GetPlayListsByUserIdResult>
     {
-        public async ValueTask<ErrorOr<PaginatedResponse<PlayListApplicationResponse>>> Handle(GetPlayListsByUserIdQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetPlayListsByUserIdResult> Handle(GetPlayListsByUserIdQuery request, CancellationToken cancellationToken)
         {
             var playListsQuery = database.PlayLists
                 .AsNoTracking()

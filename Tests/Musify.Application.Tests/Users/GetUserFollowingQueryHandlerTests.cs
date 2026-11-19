@@ -1,4 +1,4 @@
-using ErrorOr;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Domain.Entities.Users;
@@ -24,9 +24,9 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(null, user.Id, 1, 20), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(2, result.Value.TotalItemCount);
-            Assert.All(result.Value.Items, item => Assert.False(item.IsFollowedByViewer));
+            result.AssertSuccess();
+            Assert.Equal(2, result.AssertSuccess().TotalItemCount);
+            Assert.All(result.AssertSuccess().Items, item => Assert.False(item.IsFollowedByViewer));
         }
 
         [Fact]
@@ -44,8 +44,8 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(viewer.Id, user.Id, 1, 20), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.All(result.Value.Items, item => Assert.Equal(item.Id == followedA.Id, item.IsFollowedByViewer));
+            result.AssertSuccess();
+            Assert.All(result.AssertSuccess().Items, item => Assert.Equal(item.Id == followedA.Id, item.IsFollowedByViewer));
         }
 
         [Fact]
@@ -59,10 +59,10 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(null, 1, 2, 2), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Single(result.Value.Items);
-            Assert.Equal(3, result.Value.TotalItemCount);
-            Assert.False(result.Value.HasNextPage);
+            result.AssertSuccess();
+            Assert.Single(result.AssertSuccess().Items);
+            Assert.Equal(3, result.AssertSuccess().TotalItemCount);
+            Assert.False(result.AssertSuccess().HasNextPage);
         }
 
         [Fact]
@@ -70,7 +70,7 @@ namespace Musify.Application.Tests.Users
         {
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(null, 404, 1, 20), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

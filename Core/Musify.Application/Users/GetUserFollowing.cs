@@ -1,23 +1,25 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Users.Responses;
 using X.PagedList.EF;
 
 namespace Musify.Application.Users
 {
+    public union GetUserFollowingResult(PaginatedResponse<UserSummaryResponse>, NotFound) : IAppResult<PaginatedResponse<UserSummaryResponse>>;
+
     public record GetUserFollowingQuery(long? ViewerId, long UserId, int PageNumber, int PageSize)
-        : IQuery<ErrorOr<PaginatedResponse<UserSummaryResponse>>>;
+        : IQuery<GetUserFollowingResult>;
 
     public class GetUserFollowingQueryHandler(IDatabase database)
-        : IQueryHandler<GetUserFollowingQuery, ErrorOr<PaginatedResponse<UserSummaryResponse>>>
+        : IQueryHandler<GetUserFollowingQuery, GetUserFollowingResult>
     {
-        public async ValueTask<ErrorOr<PaginatedResponse<UserSummaryResponse>>> Handle(GetUserFollowingQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetUserFollowingResult> Handle(GetUserFollowingQuery request, CancellationToken cancellationToken)
         {
             if (!await database.Users.AnyAsync(u => u.Id == request.UserId, cancellationToken))
-                return Error.NotFound();
+                return new NotFound($"User {request.UserId} not found");
 
             var followsQuery = database.UserFollows
                 .AsNoTracking()

@@ -1,33 +1,35 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayLists
 {
+    public union RemoveTrackFromPlayListResult(Success, NotFound, Forbidden) : IAppResult<Success>;
+
     public record RemoveTrackFromPlayListCommand(long UserId, Guid PlayListId, Guid TrackId)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<RemoveTrackFromPlayListResult>;
 
     public class RemoveTrackFromPlayListCommandHandler(
         IDatabase database,
         ILogger<RemoveTrackFromPlayListCommandHandler> logger)
-        : ICommandHandler<RemoveTrackFromPlayListCommand, ErrorOr<Success>>
+        : ICommandHandler<RemoveTrackFromPlayListCommand, RemoveTrackFromPlayListResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(RemoveTrackFromPlayListCommand request, CancellationToken cancellationToken)
+        public async ValueTask<RemoveTrackFromPlayListResult> Handle(RemoveTrackFromPlayListCommand request, CancellationToken cancellationToken)
         {
             var playList = await database.PlayLists
                 .SingleOrDefaultAsync(pl => pl.Id == request.PlayListId, cancellationToken);
             if (playList == null)
             {
                 logger.LogInformation("Playlist {PlayListId} not found", request.PlayListId);
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
             if (playList.UserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return Error.Forbidden();
+                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
             }
 
             var link = await database.PlayListHasTracks
@@ -35,7 +37,7 @@ namespace Musify.Application.PlayLists
             if (link == null)
             {
                 logger.LogInformation("Track {TrackId} not in playlist {PlayListId}", request.TrackId, request.PlayListId);
-                return Error.NotFound(description: "Track is not in the playlist.");
+                return new NotFound("Track is not in the playlist.");
             }
 
             database.PlayListHasTracks.Remove(link);

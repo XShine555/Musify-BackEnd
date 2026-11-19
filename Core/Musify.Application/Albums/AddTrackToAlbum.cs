@@ -1,8 +1,8 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
@@ -10,16 +10,18 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
+    public union AddTrackToAlbumResult(Success, NotFound, Forbidden, Conflict) : IAppResult<Success>;
+
     public record AddTrackToAlbumCommand(long UserId, Guid AlbumId, Guid TrackId)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<AddTrackToAlbumResult>;
 
     public class AddTrackToAlbumCommandHandler(
         IDatabase database,
         ILogger<AddTrackToAlbumCommandHandler> logger,
         TimeProvider timeProvider)
-        : ICommandHandler<AddTrackToAlbumCommand, ErrorOr<Success>>
+        : ICommandHandler<AddTrackToAlbumCommand, AddTrackToAlbumResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(AddTrackToAlbumCommand request, CancellationToken cancellationToken)
+        public async ValueTask<AddTrackToAlbumResult> Handle(AddTrackToAlbumCommand request, CancellationToken cancellationToken)
         {
             var album = await database.Albums
                 .AsNoTracking()
@@ -27,13 +29,13 @@ namespace Musify.Application.Albums
             if (album == null)
             {
                 logger.LogInformation("Album {AlbumId} not found", request.AlbumId);
-                return Error.NotFound();
+                return new NotFound($"Album {request.AlbumId} not found");
             }
 
             if (album.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of album {AlbumId}", request.UserId, request.AlbumId);
-                return Error.Forbidden();
+                return new Forbidden($"User {request.UserId} is not the owner of album {request.AlbumId}");
             }
 
             var track = await database.Tracks
@@ -42,13 +44,13 @@ namespace Musify.Application.Albums
             if (track == null || track.LifeCycleStatus != LifeCycleStatus.Active)
             {
                 logger.LogInformation("Track {TrackId} not found or not active", request.TrackId);
-                return Error.NotFound(description: $"Track {request.TrackId} not found");
+                return new NotFound($"Track {request.TrackId} not found");
             }
 
             if (track.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} does not own track {TrackId}", request.UserId, request.TrackId);
-                return Error.Forbidden();
+                return new Forbidden($"User {request.UserId} does not own track {request.TrackId}");
             }
 
             var alreadyAdded = await database.AlbumHasTracks
@@ -57,7 +59,7 @@ namespace Musify.Application.Albums
             if (alreadyAdded)
             {
                 logger.LogInformation("Track {TrackId} already in album {AlbumId}", request.TrackId, request.AlbumId);
-                return Error.Conflict(description: "Track is already in the album.");
+                return new Conflict("Track is already in the album.");
             }
 
             var albumTracksQuery = database.AlbumHasTracks

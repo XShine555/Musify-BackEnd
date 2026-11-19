@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Application.Users.Responses;
@@ -13,7 +13,7 @@ namespace Musify.Application.Tests.Users
     {
         GetUserFollowersQueryHandler CreateHandler() => new GetUserFollowersQueryHandler(Database);
 
-        async Task<ErrorOr<PaginatedResponse<UserSummaryResponse>>> SendAsync(long? viewerId, long userId) =>
+        async Task<GetUserFollowersResult> SendAsync(long? viewerId, long userId) =>
             await CreateHandler().Handle(new GetUserFollowersQuery(viewerId, userId, 1, 20), TestContext.Current.CancellationToken);
 
         [Fact]
@@ -25,8 +25,8 @@ namespace Musify.Application.Tests.Users
 
             var result = await SendAsync(user.Id, user.Id);
 
-            Assert.False(result.IsError);
-            var item = Assert.Single(result.Value.Items);
+            result.AssertSuccess();
+            var item = Assert.Single(result.AssertSuccess().Items);
             Assert.Equal(follower.Id, item.Id);
             Assert.False(item.IsFollowedByViewer);
         }
@@ -46,9 +46,9 @@ namespace Musify.Application.Tests.Users
 
             var result = await SendAsync(viewer.Id, user.Id);
 
-            Assert.False(result.IsError);
-            Assert.Equal(2, result.Value.TotalItemCount);
-            Assert.All(result.Value.Items, item => Assert.Equal(item.Id == other.Id, item.IsFollowedByViewer));
+            result.AssertSuccess();
+            Assert.Equal(2, result.AssertSuccess().TotalItemCount);
+            Assert.All(result.AssertSuccess().Items, item => Assert.Equal(item.Id == other.Id, item.IsFollowedByViewer));
         }
 
         [Fact]
@@ -60,7 +60,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await SendAsync(viewer.Id, user.Id);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
 
         [Fact]
@@ -72,7 +72,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await SendAsync(viewer.Id, user.Id);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
 
         [Fact]
@@ -82,7 +82,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await SendAsync(null, 1);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
 
         [Fact]
@@ -90,7 +90,7 @@ namespace Musify.Application.Tests.Users
         {
             var result = await SendAsync(1, 404);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

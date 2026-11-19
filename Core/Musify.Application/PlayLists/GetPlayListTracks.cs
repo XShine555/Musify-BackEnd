@@ -1,8 +1,8 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
@@ -10,17 +10,19 @@ using X.PagedList.EF;
 
 namespace Musify.Application.PlayLists
 {
+    public union GetPlayListTracksResult(PaginatedResponse<TrackApplicationResponse>, NotFound) : IAppResult<PaginatedResponse<TrackApplicationResponse>>;
+
     public record GetPlayListTracksQuery(
         Guid PlayListId,
         int PageNumber,
         int PageSize,
         long? RequestingUserId = null)
-        : IQuery<ErrorOr<PaginatedResponse<TrackApplicationResponse>>>;
+        : IQuery<GetPlayListTracksResult>;
 
     public class GetPlayListTracksQueryHandler(IDatabase database)
-        : IQueryHandler<GetPlayListTracksQuery, ErrorOr<PaginatedResponse<TrackApplicationResponse>>>
+        : IQueryHandler<GetPlayListTracksQuery, GetPlayListTracksResult>
     {
-        public async ValueTask<ErrorOr<PaginatedResponse<TrackApplicationResponse>>> Handle(GetPlayListTracksQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetPlayListTracksResult> Handle(GetPlayListTracksQuery request, CancellationToken cancellationToken)
         {
             var playList = await database.PlayLists
                 .AsNoTracking()
@@ -29,13 +31,13 @@ namespace Musify.Application.PlayLists
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (playList == null)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
 
             if (playList.LifeCycleStatus != LifeCycleStatus.Active)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
 
             if (playList.Visibility == PlaylistVisibility.Private && playList.UserId != request.RequestingUserId)
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} is private and not owned by user {request.RequestingUserId}");
 
             var tracksQuery = database.PlayListHasTracks
                 .AsNoTracking()

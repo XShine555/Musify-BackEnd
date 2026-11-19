@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Albums;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Tracks;
@@ -27,8 +27,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetAlbumTracksQuery(album.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(["First", "Second"], result.Value.Items.Select(track => track.Title));
+            result.AssertSuccess();
+            Assert.Equal(["First", "Second"], result.AssertSuccess().Items.Select(track => track.Title));
         }
 
         [Fact]
@@ -36,7 +36,7 @@ namespace Musify.Application.Tests.Albums
         {
             var result = await CreateHandler().Handle(new GetAlbumTracksQuery(Guid.NewGuid(), PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

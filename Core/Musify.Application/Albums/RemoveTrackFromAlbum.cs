@@ -1,20 +1,22 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
+    public union RemoveTrackFromAlbumResult(Success, NotFound, Forbidden) : IAppResult<Success>;
+
     public record RemoveTrackFromAlbumCommand(long UserId, Guid AlbumId, Guid TrackId)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<RemoveTrackFromAlbumResult>;
 
     public class RemoveTrackFromAlbumCommandHandler(
         IDatabase database,
         ILogger<RemoveTrackFromAlbumCommandHandler> logger)
-        : ICommandHandler<RemoveTrackFromAlbumCommand, ErrorOr<Success>>
+        : ICommandHandler<RemoveTrackFromAlbumCommand, RemoveTrackFromAlbumResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(RemoveTrackFromAlbumCommand request, CancellationToken cancellationToken)
+        public async ValueTask<RemoveTrackFromAlbumResult> Handle(RemoveTrackFromAlbumCommand request, CancellationToken cancellationToken)
         {
             var album = await database.Albums
                 .AsNoTracking()
@@ -22,13 +24,13 @@ namespace Musify.Application.Albums
             if (album == null)
             {
                 logger.LogInformation("Album {AlbumId} not found", request.AlbumId);
-                return Error.NotFound();
+                return new NotFound($"Album {request.AlbumId} not found");
             }
 
             if (album.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of album {AlbumId}", request.UserId, request.AlbumId);
-                return Error.Forbidden();
+                return new Forbidden($"User {request.UserId} is not the owner of album {request.AlbumId}");
             }
 
             var albumTracks = await database.AlbumHasTracks
@@ -40,7 +42,7 @@ namespace Musify.Application.Albums
             if (link == null)
             {
                 logger.LogInformation("Track {TrackId} not in album {AlbumId}", request.TrackId, request.AlbumId);
-                return Error.NotFound(description: "Track is not in the album.");
+                return new NotFound("Track is not in the album.");
             }
 
             database.AlbumHasTracks.Remove(link);

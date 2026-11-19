@@ -1,8 +1,8 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
@@ -10,22 +10,24 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Albums
 {
+    public union GetAlbumTracksResult(PaginatedResponse<TrackApplicationResponse>, NotFound) : IAppResult<PaginatedResponse<TrackApplicationResponse>>;
+
     public record GetAlbumTracksQuery(
         Guid AlbumId,
         int PageNumber,
         int PageSize)
-        : IQuery<ErrorOr<PaginatedResponse<TrackApplicationResponse>>>;
+        : IQuery<GetAlbumTracksResult>;
 
     public class GetAlbumTracksQueryHandler(IDatabase database)
-        : IQueryHandler<GetAlbumTracksQuery, ErrorOr<PaginatedResponse<TrackApplicationResponse>>>
+        : IQueryHandler<GetAlbumTracksQuery, GetAlbumTracksResult>
     {
-        public async ValueTask<ErrorOr<PaginatedResponse<TrackApplicationResponse>>> Handle(GetAlbumTracksQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetAlbumTracksResult> Handle(GetAlbumTracksQuery request, CancellationToken cancellationToken)
         {
             var albumExists = await database.Albums
                 .AsNoTracking()
                 .AnyAsync(album => album.Id == request.AlbumId, cancellationToken);
             if (!albumExists)
-                return Error.NotFound();
+                return new NotFound($"Album {request.AlbumId} not found");
 
             var tracksQuery = database.AlbumHasTracks
                 .AsNoTracking()

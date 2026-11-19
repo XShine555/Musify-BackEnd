@@ -1,7 +1,7 @@
-using ErrorOr;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.ValueObjects;
@@ -44,8 +44,8 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackImageCommand(owner.Id, track.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError, string.Join("; ", result.Errors.Select(error => error.Description)));
-            Assert.Equal("Unchanged Title", result.Value.Title);
+            result.AssertSuccess();
+            Assert.Equal("Unchanged Title", result.AssertSuccess().Title);
             await _eventBus.Received(1).PublishAsync(
                 Arg.Is<ChangeTrackPictureSourceEvent>(message =>
                     message.TrackId == track.Id
@@ -68,7 +68,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackImageCommand(owner.Id, track.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
             await _eventBus.DidNotReceive().PublishAsync(
                 Arg.Any<ChangeTrackPictureSourceEvent>(),
                 Arg.Any<CancellationToken>());
@@ -85,7 +85,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackImageCommand(owner.Id, track.Id, Guid.NewGuid()),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
             await _eventBus.DidNotReceive().PublishAsync(
                 Arg.Any<ChangeTrackPictureSourceEvent>(),
                 Arg.Any<CancellationToken>());
@@ -98,7 +98,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackImageCommand(1, Guid.NewGuid(), Guid.NewGuid()),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -115,7 +115,7 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackImageCommand(stranger.Id, track.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
             await _eventBus.DidNotReceive().PublishAsync(
                 Arg.Any<ChangeTrackPictureSourceEvent>(),
                 Arg.Any<CancellationToken>());
@@ -135,8 +135,8 @@ namespace Musify.Application.Tests.Tracks
                 new ChangeTrackImageCommand(owner.Id, track.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
-            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.FirstError.Description);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
+            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.AssertError<IAppError>().Description);
         }
     }
 }

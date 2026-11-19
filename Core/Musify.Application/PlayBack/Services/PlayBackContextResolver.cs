@@ -1,10 +1,10 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.PlayBack.Extensions;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Contexts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 using Musify.Domain.ValueObjects.PlayBack;
 
@@ -12,27 +12,25 @@ namespace Musify.Application.PlayBack.Services
 {
     public sealed class PlayBackContextResolver(IDatabase database, PlayBackConfiguration configuration)
     {
-        public async Task<ErrorOr<List<QueueEntry>>> ResolveAsync(
+        public async Task<PlayBackEntriesResult> ResolveAsync(
             long userId,
             PlayBackContext context,
             CancellationToken cancellationToken)
         {
             var resolution = await ResolveSourceAsync(userId, context, cancellationToken);
 
-            if (resolution.IsError)
-                return resolution.Errors;
-
-            var entries = resolution.Value;
+            if (resolution is not List<QueueEntry> entries)
+                return resolution;
 
             if (entries.Count > configuration.MaximumItems)
             {
-                return Error.Validation(description: "PlayBack context exceeds the queue limit.");
+                return new ValidationFailed("PlayBack context exceeds the queue limit.");
             }
 
             return await FilterAvailableEntriesAsync(entries, context.Type, cancellationToken);
         }
 
-        async Task<ErrorOr<List<QueueEntry>>> ResolveSourceAsync(
+        async Task<PlayBackEntriesResult> ResolveSourceAsync(
             long userId,
             PlayBackContext context,
             CancellationToken cancellationToken)
@@ -50,7 +48,7 @@ namespace Musify.Application.PlayBack.Services
             };
         }
 
-        async Task<ErrorOr<List<QueueEntry>>> ResolvePlaylistAsync(
+        async Task<PlayBackEntriesResult> ResolvePlaylistAsync(
             long userId,
             Guid playlistId,
             CancellationToken cancellationToken)
@@ -62,7 +60,7 @@ namespace Musify.Application.PlayBack.Services
                 cancellationToken);
 
             if (!isAccessible)
-                return Error.NotFound(description: "PlayList is not accessible.");
+                return new NotFound("PlayList is not accessible.");
 
             return await database.PlayListHasTracks
                 .Where(entry => entry.PlayListId == playlistId)
@@ -73,7 +71,7 @@ namespace Musify.Application.PlayBack.Services
                 .ToListAsync(cancellationToken);
         }
 
-        async Task<ErrorOr<List<QueueEntry>>> ResolveAlbumAsync(
+        async Task<PlayBackEntriesResult> ResolveAlbumAsync(
             Guid albumId,
             CancellationToken cancellationToken)
         {
@@ -82,7 +80,7 @@ namespace Musify.Application.PlayBack.Services
                 cancellationToken);
 
             if (!isAvailable)
-                return Error.NotFound(description: "Album is not available.");
+                return new NotFound("Album is not available.");
 
             return await database.AlbumHasTracks
                 .Where(entry => entry.AlbumId == albumId)
@@ -93,7 +91,7 @@ namespace Musify.Application.PlayBack.Services
                 .ToListAsync(cancellationToken);
         }
 
-        async Task<ErrorOr<List<QueueEntry>>> ResolveMixAsync(
+        async Task<PlayBackEntriesResult> ResolveMixAsync(
             long userId,
             Guid mixId,
             CancellationToken cancellationToken)
@@ -103,7 +101,7 @@ namespace Musify.Application.PlayBack.Services
                 cancellationToken);
 
             if (!isAccessible)
-                return Error.NotFound(description: "Mix is not accessible.");
+                return new NotFound("Mix is not accessible.");
 
             return await database.MixItems
                 .Where(entry => entry.MixId == mixId)
@@ -114,7 +112,7 @@ namespace Musify.Application.PlayBack.Services
                 .ToListAsync(cancellationToken);
         }
 
-        async Task<ErrorOr<List<QueueEntry>>> ResolveFavoritesAsync(
+        async Task<PlayBackEntriesResult> ResolveFavoritesAsync(
             long userId,
             CancellationToken cancellationToken)
         {
@@ -129,7 +127,7 @@ namespace Musify.Application.PlayBack.Services
             return CreateEntries(trackIds, PlayBackEntryOrigin.Favorites);
         }
 
-        async Task<ErrorOr<List<QueueEntry>>> ResolveLibraryAsync(
+        async Task<PlayBackEntriesResult> ResolveLibraryAsync(
             long userId,
             PlayBackLibrarySort sort,
             CancellationToken cancellationToken)
@@ -147,17 +145,17 @@ namespace Musify.Application.PlayBack.Services
             return CreateEntries(trackIds, PlayBackEntryOrigin.Library);
         }
 
-        ErrorOr<List<QueueEntry>> ResolveSelection(IReadOnlyList<Guid> trackIds)
+        PlayBackEntriesResult ResolveSelection(IReadOnlyList<Guid> trackIds)
         {
             if (trackIds.Count > configuration.MaximumItems)
             {
-                return Error.Validation(description: "A bounded track selection is required.");
+                return new ValidationFailed("A bounded track selection is required.");
             }
 
             return CreateEntries(trackIds, PlayBackEntryOrigin.Selection);
         }
 
-        async Task<ErrorOr<List<QueueEntry>>> FilterAvailableEntriesAsync(
+        async Task<PlayBackEntriesResult> FilterAvailableEntriesAsync(
             List<QueueEntry> entries,
             PlayBackContextKind contextType,
             CancellationToken cancellationToken)
@@ -177,7 +175,7 @@ namespace Musify.Application.PlayBack.Services
             if (removedCount > 0
                 && (contextType == PlayBackContextKind.Track || contextType == PlayBackContextKind.Selection))
             {
-                return Error.Validation(description: "Selection contains unavailable tracks.");
+                return new ValidationFailed("Selection contains unavailable tracks.");
             }
 
             return entries;

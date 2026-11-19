@@ -1,26 +1,28 @@
-using ErrorOr;
 using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Api.DataTransferObjects.PlayBack.Contexts;
 using Musify.Api.DataTransferObjects.PlayBack.Operations;
 using Musify.Api.DataTransferObjects.PlayBack.Settings;
 using Musify.Api.DataTransferObjects.PlayBack.Starts;
 using Musify.Application.PlayBack.Models.Enums;
+using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Api.PlayBack
 {
+    public union PlayBackCommandValidationResult(PlayBackCommandRequest, ValidationFailed) : IAppResult<PlayBackCommandRequest>;
+
     static class PlayBackCommandValidator
     {
-        public static ErrorOr<PlayBackCommandRequest> Validate(PlayBackCommandRequest command)
+        public static PlayBackCommandValidationResult Validate(PlayBackCommandRequest command)
         {
             if (command.CommandId == Guid.Empty || command.DeviceId == Guid.Empty || command.ExpectedVersion < 0)
             {
-                return Error.Validation(description: "Command ID, device ID and a nonnegative version are required.");
+                return new ValidationFailed("Command ID, device ID and a nonnegative version are required.");
             }
 
             if (!IsValidOperation(command.Operation))
             {
-                return Error.Validation(description: "Invalid playback operation fields.");
+                return new ValidationFailed("Invalid playback operation fields.");
             }
 
             return command;

@@ -1,5 +1,5 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Domain.Entities.Users;
@@ -21,7 +21,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new FollowUserCommand(follower.Id, followed.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             Assert.Single(await Database.UserFollows.ToListAsync(TestContext.Current.CancellationToken));
         }
 
@@ -34,7 +34,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new FollowUserCommand(follower.Id, followed.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             Assert.Single(await Database.UserFollows.ToListAsync(TestContext.Current.CancellationToken));
         }
 
@@ -46,7 +46,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new FollowUserCommand(user.Id, user.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -57,7 +57,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new FollowUserCommand(follower.Id, 404), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

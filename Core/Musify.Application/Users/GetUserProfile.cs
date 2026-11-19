@@ -1,17 +1,19 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Application.Users.Responses;
 
 namespace Musify.Application.Users
 {
-    public record GetUserProfileQuery(long UserId, long? ViewerId = null) : IQuery<ErrorOr<UserProfileResponse>>;
+    public union GetUserProfileResult(UserProfileResponse, NotFound) : IAppResult<UserProfileResponse>;
+
+    public record GetUserProfileQuery(long UserId, long? ViewerId = null) : IQuery<GetUserProfileResult>;
 
     public class GetUserProfileQueryHandler(IDatabase database)
-        : IQueryHandler<GetUserProfileQuery, ErrorOr<UserProfileResponse>>
+        : IQueryHandler<GetUserProfileQuery, GetUserProfileResult>
     {
-        public async ValueTask<ErrorOr<UserProfileResponse>> Handle(GetUserProfileQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetUserProfileResult> Handle(GetUserProfileQuery request, CancellationToken cancellationToken)
         {
             var user = await database.Users
                 .AsNoTracking()
@@ -28,7 +30,7 @@ namespace Musify.Application.Users
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (user == null)
-                return Error.NotFound();
+                return new NotFound($"User {request.UserId} not found");
 
             var followersCount = await database.UserFollows
                 .AsNoTracking()

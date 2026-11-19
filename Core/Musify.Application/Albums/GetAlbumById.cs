@@ -1,18 +1,20 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
+    public union GetAlbumByIdResult(AlbumApplicationResponse, NotFound) : IAppResult<AlbumApplicationResponse>;
+
     public record GetAlbumByIdQuery(Guid Id)
-        : IQuery<ErrorOr<AlbumApplicationResponse>>;
+        : IQuery<GetAlbumByIdResult>;
 
     public class GetAlbumByIdQueryHandler(IDatabase database)
-        : IQueryHandler<GetAlbumByIdQuery, ErrorOr<AlbumApplicationResponse>>
+        : IQueryHandler<GetAlbumByIdQuery, GetAlbumByIdResult>
     {
-        public async ValueTask<ErrorOr<AlbumApplicationResponse>> Handle(GetAlbumByIdQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetAlbumByIdResult> Handle(GetAlbumByIdQuery request, CancellationToken cancellationToken)
         {
             var album = await database.Albums
                 .AsNoTracking()
@@ -30,7 +32,7 @@ namespace Musify.Application.Albums
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (album == null)
-                return Error.NotFound();
+                return new NotFound($"Album {request.Id} not found");
 
             return AlbumApplicationResponse.FromEntity(album.Album, album.TrackCount, album.CoverTrackIds);
         }

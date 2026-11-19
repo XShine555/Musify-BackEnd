@@ -1,35 +1,37 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
+using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
+    public union DeletePlayListResult(Success, NotFound, Forbidden, Failure) : IAppResult<Success>;
+
     public record DeletePlayListCommand(long UserId, Guid PlayListId)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<DeletePlayListResult>;
 
     public class DeletePlayListCommandHandler(
         IDatabase database,
         IEventBus eventBus,
         ILogger<DeletePlayListCommandHandler> logger)
-        : ICommandHandler<DeletePlayListCommand, ErrorOr<Success>>
+        : ICommandHandler<DeletePlayListCommand, DeletePlayListResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(DeletePlayListCommand request, CancellationToken cancellationToken)
+        public async ValueTask<DeletePlayListResult> Handle(DeletePlayListCommand request, CancellationToken cancellationToken)
         {
             var playList = await database.PlayLists.SingleOrDefaultAsync(p => p.Id == request.PlayListId, cancellationToken);
             if (playList == null)
             {
                 logger.LogDebug("Playlist {PlayListId} not found", request.PlayListId);
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
             if (playList.UserId != request.UserId)
             {
                 logger.LogWarning("Playlist {PlayListId} does not belong to user {UserId}", request.PlayListId, request.UserId);
-                return Error.Forbidden();
+                return new Forbidden($"Playlist {request.PlayListId} does not belong to user {request.UserId}");
             }
 
             playList.LifeCycleStatus = LifeCycleStatus.Removing;
@@ -43,7 +45,7 @@ namespace Musify.Application.PlayLists
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish delete playlist event for playlist {PlayListId}", request.PlayListId);
-                return Error.Failure(description: $"Failed to delete playlist {request.PlayListId}");
+                return new Failure($"Failed to delete playlist {request.PlayListId}");
             }
 
             try
@@ -53,7 +55,7 @@ namespace Musify.Application.PlayLists
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to mark playlist {PlayListId} as removing", request.PlayListId);
-                return Error.Failure(description: $"Failed to delete playlist {request.PlayListId}");
+                return new Failure($"Failed to delete playlist {request.PlayListId}");
             }
 
             return new Success();

@@ -1,25 +1,27 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
+    public union GetTrackCoverResult(TrackCoverLocation, NotFound, ValidationFailed) : IAppResult<TrackCoverLocation>;
+
     public record GetTrackCoverQuery(Guid TrackId, PictureSize Size)
-        : IQuery<ErrorOr<TrackCoverLocation>>;
+        : IQuery<GetTrackCoverResult>;
 
     public class GetTrackCoverQueryHandler(
         IDatabase database,
         ApplicationStorageConfiguration storageConfiguration,
         TrackConfiguration trackConfiguration)
-        : IQueryHandler<GetTrackCoverQuery, ErrorOr<TrackCoverLocation>>
+        : IQueryHandler<GetTrackCoverQuery, GetTrackCoverResult>
     {
-        public async ValueTask<ErrorOr<TrackCoverLocation>> Handle(GetTrackCoverQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetTrackCoverResult> Handle(GetTrackCoverQuery request, CancellationToken cancellationToken)
         {
             if (!Enum.IsDefined(request.Size))
-                return Error.Validation(description: "Unsupported picture size.");
+                return new ValidationFailed("Unsupported picture size.");
 
             var track = await database.Tracks.AsNoTracking()
                 .Where(t => t.Id == request.TrackId)
@@ -27,7 +29,7 @@ namespace Musify.Application.Tracks
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (track == null)
-                return Error.NotFound();
+                return new NotFound($"Track {request.TrackId} not found");
 
             var routes = trackConfiguration.Routes;
             var (name, key) = request.Size switch
@@ -39,7 +41,7 @@ namespace Musify.Application.Tracks
             };
 
             if (string.IsNullOrEmpty(name) || key == null)
-                return Error.NotFound();
+                return new NotFound($"Cover picture for track {request.TrackId} not found");
 
             var contentType = name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
                 ? "image/webp"

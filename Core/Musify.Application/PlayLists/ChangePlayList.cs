@@ -1,40 +1,42 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.PlayLists.Services;
+using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
+    public union ChangePlayListResult(PlayListApplicationResponse, NotFound, Forbidden, Failure) : IAppResult<PlayListApplicationResponse>;
+
     public record ChangePlayListCommand(
         long UserId,
         Guid PlayListId,
         string Name,
         string? Description,
         PlaylistVisibility Visibility)
-        : ICommand<ErrorOr<PlayListApplicationResponse>>;
+        : ICommand<ChangePlayListResult>;
 
     public class ChangePlayListCommandHandler(
         IDatabase database,
         ILogger<ChangePlayListCommandHandler> logger)
-        : ICommandHandler<ChangePlayListCommand, ErrorOr<PlayListApplicationResponse>>
+        : ICommandHandler<ChangePlayListCommand, ChangePlayListResult>
     {
-        public async ValueTask<ErrorOr<PlayListApplicationResponse>> Handle(ChangePlayListCommand request, CancellationToken cancellationToken)
+        public async ValueTask<ChangePlayListResult> Handle(ChangePlayListCommand request, CancellationToken cancellationToken)
         {
             var playListEntity = await database.PlayLists.SingleOrDefaultAsync(pl => pl.Id == request.PlayListId, cancellationToken);
             if (playListEntity == null)
             {
                 logger.LogInformation("Playlist {PlayListId} not found", request.PlayListId);
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
             if (playListEntity.UserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return Error.Forbidden();
+                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
             }
 
             var name = request.Name.Trim();
@@ -51,7 +53,7 @@ namespace Musify.Application.PlayLists
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to change playlist {PlayListId}", playListEntity.Id);
-                return Error.Failure(description: $"Failed to change playlist {playListEntity.Id}");
+                return new Failure($"Failed to change playlist {playListEntity.Id}");
             }
 
             logger.LogInformation("Changed playlist {PlayListId}", playListEntity.Id);

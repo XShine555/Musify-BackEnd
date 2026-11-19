@@ -1,8 +1,8 @@
-using ErrorOr;
 using Musify.Application.Albums;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
 using Musify.Tests.Shared;
@@ -44,8 +44,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("Old Title", result.Value.Title);
+            result.AssertSuccess();
+            Assert.Equal("Old Title", result.AssertSuccess().Title);
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);
@@ -64,7 +64,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
@@ -82,7 +82,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
@@ -98,7 +98,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
@@ -119,8 +119,8 @@ namespace Musify.Application.Tests.Albums
                 new ChangeAlbumImageCommand(owner.Id, album.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
-            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.FirstError.Description);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
+            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.AssertError<IAppError>().Description);
         }
     }
 }

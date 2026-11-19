@@ -1,18 +1,20 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
+    public union GetRecentlyListenedAlbumsResult(IReadOnlyList<AlbumApplicationResponse>) : IAppResult<IReadOnlyList<AlbumApplicationResponse>>;
+
     public record GetRecentlyListenedAlbumsQuery(long UserId, int Limit)
-        : IQuery<ErrorOr<IReadOnlyList<AlbumApplicationResponse>>>;
+        : IQuery<GetRecentlyListenedAlbumsResult>;
 
     public class GetRecentlyListenedAlbumsQueryHandler(IDatabase database)
-        : IQueryHandler<GetRecentlyListenedAlbumsQuery, ErrorOr<IReadOnlyList<AlbumApplicationResponse>>>
+        : IQueryHandler<GetRecentlyListenedAlbumsQuery, GetRecentlyListenedAlbumsResult>
     {
-        public async ValueTask<ErrorOr<IReadOnlyList<AlbumApplicationResponse>>> Handle(GetRecentlyListenedAlbumsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetRecentlyListenedAlbumsResult> Handle(GetRecentlyListenedAlbumsQuery request, CancellationToken cancellationToken)
         {
             var listenedTrackIds = database.ListeningHistories
                 .AsNoTracking()

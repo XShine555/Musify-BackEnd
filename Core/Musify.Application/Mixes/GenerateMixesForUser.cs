@@ -1,26 +1,28 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Mixes;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Mixes
 {
+    public union GenerateMixesForUserResult(Success, Failure) : IAppResult<Success>;
+
     public record GenerateMixesForUserCommand(long UserId)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<GenerateMixesForUserResult>;
 
     public class GenerateMixesForUserCommandHandler(
         IDatabase database,
         MixConfiguration mixConfiguration,
         ILogger<GenerateMixesForUserCommandHandler> logger)
-        : ICommandHandler<GenerateMixesForUserCommand, ErrorOr<Success>>
+        : ICommandHandler<GenerateMixesForUserCommand, GenerateMixesForUserResult>
     {
         sealed record MixDraft(string Title, string? Subtitle, IReadOnlyList<Guid> TrackIds);
 
-        public async ValueTask<ErrorOr<Success>> Handle(GenerateMixesForUserCommand request, CancellationToken cancellationToken)
+        public async ValueTask<GenerateMixesForUserResult> Handle(GenerateMixesForUserCommand request, CancellationToken cancellationToken)
         {
             var userId = request.UserId;
 
@@ -81,7 +83,7 @@ namespace Musify.Application.Mixes
             catch (Exception exception)
             {
                 logger.LogError(exception, "Failed to generate mixes for user {UserId}", userId);
-                return Error.Failure(description: $"Failed to generate mixes for user {userId}");
+                return new Failure($"Failed to generate mixes for user {userId}");
             }
 
             logger.LogInformation("Generated {Count} mixes for user {UserId}", drafts.Count, userId);

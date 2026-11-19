@@ -10,6 +10,7 @@ using Musify.Application.Contracts;
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
 
@@ -181,10 +182,8 @@ namespace Musify.Api.Endpoints
             string size = "medium")
         {
             var result = await mediator.Send(new GetPlayListCoverQuery(id, PictureSizeMapper.ToPictureSize(size), currentUser.Id), cancellationToken);
-            if (result.IsError)
+            if (result.Value is not PlayListCoverLocation location)
                 return Results.NotFound();
-
-            var location = result.Value;
             var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
             if (stream == null)
                 return Results.NotFound();
@@ -267,7 +266,7 @@ namespace Musify.Api.Endpoints
             var addResult = await mediator.Send(
                 new AddTrackToPlayListCommand(currentUser.RequiredId, playlistId, request.TrackId),
                 cancellationToken);
-            if (addResult.IsError)
+            if (addResult.Value is IAppError)
                 return addResult.ToHttpResult();
 
             var trackResult = await mediator.Send(new GetTrackByIdQuery(request.TrackId), cancellationToken);

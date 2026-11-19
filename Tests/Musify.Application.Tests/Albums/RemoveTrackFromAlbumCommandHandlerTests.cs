@@ -1,6 +1,6 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Tracks;
@@ -31,7 +31,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(owner.Id, album.Id, second.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var remaining = await Database.AlbumHasTracks
                 .Where(link => link.AlbumId == album.Id)
                 .OrderBy(link => link.TrackNumber)
@@ -45,7 +45,7 @@ namespace Musify.Application.Tests.Albums
         {
             var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(1, Guid.NewGuid(), Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -58,7 +58,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(stranger.Id, album.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
 
         [Fact]
@@ -70,7 +70,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(owner.Id, album.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.PlayLists;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
 using Xunit;
@@ -23,9 +23,9 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, size, owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("covers-bucket", result.Value.Bucket);
-            Assert.EndsWith(expectedFileName, result.Value.Key);
+            result.AssertSuccess();
+            Assert.Equal("covers-bucket", result.AssertSuccess().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess().Key);
         }
 
         [Fact]
@@ -37,7 +37,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -49,8 +49,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.True(result.Value.IsPublic);
+            result.AssertSuccess();
+            Assert.True(result.AssertSuccess().IsPublic);
         }
 
         [Fact]
@@ -62,7 +62,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small, owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -70,7 +70,7 @@ namespace Musify.Application.Tests.PlayLists
         {
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(Guid.NewGuid(), PictureSize.Small), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -83,7 +83,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small, owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

@@ -1,4 +1,3 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
@@ -9,6 +8,7 @@ using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Responses;
 using Musify.Application.PlayBack.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayBack;
 using Musify.Domain.ValueObjects.PlayBack;
@@ -47,7 +47,7 @@ namespace Musify.Application.Tests.PlayBack
             DeviceStore,
             TestClock.Create());
 
-        async Task<ErrorOr<PlayBackSnapShot>> ExecuteAsync(Guid commandDeviceId, PlayBackOperation operation, long version)
+        async Task<ExecutePlayBackResult> ExecuteAsync(Guid commandDeviceId, PlayBackOperation operation, long version)
         {
             var handler = new ExecutePlayBackCommandHandler(CommandExecutor, SnapshotReader);
             var command = new PlayBackCommand(Guid.NewGuid(), version, commandDeviceId, operation);
@@ -93,9 +93,9 @@ namespace Musify.Application.Tests.PlayBack
                 new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart()),
                 version: 0);
 
-            Assert.False(started.IsError);
+            started.AssertSuccess();
 
-            return started.Value;
+            return started.AssertSuccess();
         }
 
         [Fact]
@@ -107,13 +107,13 @@ namespace Musify.Application.Tests.PlayBack
 
             var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), started.Version);
 
-            Assert.False(transferred.IsError);
-            Assert.Equal(_otherDeviceId, transferred.Value.State.ActiveDeviceId);
-            Assert.True(transferred.Value.State.IsPlaying);
-            Assert.True(transferred.Value.State.PositionRevision > started.State.PositionRevision);
-            Assert.Equal(started.State.CurrentEntryId, transferred.Value.State.CurrentEntryId);
+            transferred.AssertSuccess();
+            Assert.Equal(_otherDeviceId, transferred.AssertSuccess().State.ActiveDeviceId);
+            Assert.True(transferred.AssertSuccess().State.IsPlaying);
+            Assert.True(transferred.AssertSuccess().State.PositionRevision > started.State.PositionRevision);
+            Assert.Equal(started.State.CurrentEntryId, transferred.AssertSuccess().State.CurrentEntryId);
             await _eventBus.Received().PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
-            await _eventBus.Received().PublishAsync(new PlayBackTrackChangedEvent(UserId, transferred.Value.Version), Token);
+            await _eventBus.Received().PublishAsync(new PlayBackTrackChangedEvent(UserId, transferred.AssertSuccess().Version), Token);
         }
 
         [Fact]
@@ -125,11 +125,11 @@ namespace Musify.Application.Tests.PlayBack
             var entryId = started.State.CurrentEntryId ?? throw new InvalidOperationException("Expected an entry.");
             var paused = await ExecuteAsync(_thisDeviceId, new SetPlayingPlayBackOperation(entryId, IsPlaying: false), started.Version);
 
-            var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), paused.Value.Version);
+            var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), paused.AssertSuccess().Version);
 
-            Assert.False(transferred.IsError);
-            Assert.False(transferred.Value.State.IsPlaying);
-            Assert.Equal(_otherDeviceId, transferred.Value.State.ActiveDeviceId);
+            transferred.AssertSuccess();
+            Assert.False(transferred.AssertSuccess().State.IsPlaying);
+            Assert.Equal(_otherDeviceId, transferred.AssertSuccess().State.ActiveDeviceId);
         }
 
         [Fact]
@@ -140,8 +140,8 @@ namespace Musify.Application.Tests.PlayBack
 
             var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_thisDeviceId), started.Version);
 
-            Assert.False(transferred.IsError);
-            Assert.Equal(started.State.PositionRevision, transferred.Value.State.PositionRevision);
+            transferred.AssertSuccess();
+            Assert.Equal(started.State.PositionRevision, transferred.AssertSuccess().State.PositionRevision);
         }
 
         [Fact]
@@ -154,8 +154,8 @@ namespace Musify.Application.Tests.PlayBack
             var offline = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), started.Version);
             var unknown = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(Guid.NewGuid()), started.Version);
 
-            Assert.Equal(ErrorType.Conflict, offline.FirstError.Type);
-            Assert.Equal(ErrorType.Conflict, unknown.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(offline.Value);
+            Assert.IsAssignableFrom<Conflict>(unknown.Value);
             var snapshot = await SnapshotReader.GetAsync(UserId, Token);
             Assert.Equal(started.Version, snapshot.Version);
             Assert.Equal(_thisDeviceId, snapshot.State.ActiveDeviceId);
@@ -168,7 +168,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var transferred = await ExecuteAsync(_thisDeviceId, new TransferPlayBackOperation(_otherDeviceId), version: 0);
 
-            Assert.Equal(ErrorType.Conflict, transferred.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(transferred.Value);
         }
 
         [Fact]
@@ -188,7 +188,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var result = _queue.Apply(state, command, [], TestClock.Now);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             Assert.InRange(state.PositionSeconds, 14.9, 16);
             Assert.True(state.IsPlaying);
         }
@@ -206,9 +206,9 @@ namespace Musify.Application.Tests.PlayBack
                 new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart()),
                 first.Version);
 
-            Assert.False(restarted.IsError);
-            Assert.Equal(_otherDeviceId, restarted.Value.State.ActiveDeviceId);
-            Assert.True(restarted.Value.State.IsPlaying);
+            restarted.AssertSuccess();
+            Assert.Equal(_otherDeviceId, restarted.AssertSuccess().State.ActiveDeviceId);
+            Assert.True(restarted.AssertSuccess().State.IsPlaying);
         }
 
         [Fact]
@@ -224,8 +224,8 @@ namespace Musify.Application.Tests.PlayBack
                 new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart()),
                 first.Version);
 
-            Assert.False(restarted.IsError);
-            Assert.Equal(_thisDeviceId, restarted.Value.State.ActiveDeviceId);
+            restarted.AssertSuccess();
+            Assert.Equal(_thisDeviceId, restarted.AssertSuccess().State.ActiveDeviceId);
             await _eventBus.Received().PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
@@ -237,8 +237,8 @@ namespace Musify.Application.Tests.PlayBack
 
             var takenOver = await ExecuteAsync(_thisDeviceId, new TakeOverPlayBackOperation(), started.Version);
 
-            Assert.False(takenOver.IsError);
-            Assert.Equal(_thisDeviceId, takenOver.Value.State.ActiveDeviceId);
+            takenOver.AssertSuccess();
+            Assert.Equal(_thisDeviceId, takenOver.AssertSuccess().State.ActiveDeviceId);
             await _eventBus.Received(1).PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
         }
 
@@ -250,7 +250,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var cleared = await ExecuteAsync(_thisDeviceId, new ClearPlayBackOperation(), started.Version);
 
-            Assert.False(cleared.IsError);
+            cleared.AssertSuccess();
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
         }
     }

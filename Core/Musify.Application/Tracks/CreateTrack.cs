@@ -1,4 +1,4 @@
-using ErrorOr;
+using System.Diagnostics;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -7,13 +7,17 @@ using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Tracks;
+using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
+    public union CreateTrackResult(TrackApplicationResponse, NotFound, ValidationFailed, Failure, Conflict) : IAppResult<TrackApplicationResponse>;
+
     public record CreateTrackCommand(
         long UserId,
         string Title,
@@ -21,7 +25,7 @@ namespace Musify.Application.Tracks
         Guid AudioIntentId,
         IReadOnlyCollection<Genre> Tags,
         bool IsExplicit = false)
-        : ICommand<ErrorOr<TrackApplicationResponse>>;
+        : ICommand<CreateTrackResult>;
 
     public class CreateTrackCommandHandler(
         IDatabase database,
@@ -31,38 +35,38 @@ namespace Musify.Application.Tracks
         ApplicationStorageConfiguration storageConfiguration,
         TrackConfiguration trackConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration)
-        : ICommandHandler<CreateTrackCommand, ErrorOr<TrackApplicationResponse>>
+        : ICommandHandler<CreateTrackCommand, CreateTrackResult>
     {
         const int TitleMaxLength = 200;
 
-        public async ValueTask<ErrorOr<TrackApplicationResponse>> Handle(CreateTrackCommand request, CancellationToken cancellationToken)
+        public async ValueTask<CreateTrackResult> Handle(CreateTrackCommand request, CancellationToken cancellationToken)
         {
             var user = await database.Users
                 .SingleOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
             if (user == null)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
-                return Error.NotFound(description: $"User {request.UserId} not found");
+                return new NotFound($"User {request.UserId} not found");
             }
 
             var title = request.Title.Trim();
             if (title.Length == 0 || title.Length > TitleMaxLength)
             {
                 logger.LogWarning("Track title for user {UserId} is empty or longer than {MaxLength} characters", request.UserId, TitleMaxLength);
-                return Error.Validation(description: $"Title is required and must be at most {TitleMaxLength} characters.");
+                return new ValidationFailed($"Title is required and must be at most {TitleMaxLength} characters.");
             }
 
             if (request.PictureIntentId == request.AudioIntentId)
             {
                 logger.LogWarning("User {UserId} submitted the same upload intent for picture and audio", request.UserId);
-                return Error.Validation(description: "Picture and audio must use different upload intents.");
+                return new ValidationFailed("Picture and audio must use different upload intents.");
             }
 
             var distinctTags = request.Tags.Distinct().ToList();
             if (distinctTags.Count == 0)
             {
                 logger.LogWarning("Track {Title} was submitted without any tags", title);
-                return Error.Validation(description: "At least one tag is required.");
+                return new ValidationFailed("At least one tag is required.");
             }
 
             var tagConflicts = GenreCompatibility.FindConflicts(distinctTags);
@@ -72,23 +76,33 @@ namespace Musify.Application.Tracks
                 logger.LogWarning(
                     "Track {Title} was submitted with incompatible tags {First} and {Second}",
                     title, conflict.First, conflict.Second);
-                return Error.Validation(description: $"Tags '{conflict.First}' and '{conflict.Second}' are not compatible.");
+                return new ValidationFailed($"Tags '{conflict.First}' and '{conflict.Second}' are not compatible.");
             }
 
             var pictureValidation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.PictureIntentId, request.UserId, UploadIntentPurpose.TrackPicture, cancellationToken);
-            if (pictureValidation.IsError)
-                return pictureValidation.Errors;
+            if (pictureValidation is not UploadIntent pictureIntent)
+                return pictureValidation switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                    _ => throw new UnreachableException("The success case is handled above."),
+                };
 
             var audioValidation = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration,
                 request.AudioIntentId, request.UserId, UploadIntentPurpose.TrackAudio, cancellationToken);
-            if (audioValidation.IsError)
-                return audioValidation.Errors;
+            if (audioValidation is not UploadIntent audioIntent)
+                return audioValidation switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                    _ => throw new UnreachableException("The success case is handled above."),
+                };
 
-            var pictureIntent = pictureValidation.Value;
-            var audioIntent = audioValidation.Value;
             pictureIntent.Consume();
             audioIntent.Consume();
 
@@ -160,7 +174,7 @@ namespace Musify.Application.Tracks
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish create track event for track {TrackId}", trackEntity.Id);
-                return Error.Failure(description: $"Failed to create track for {title}");
+                return new Failure($"Failed to create track for {title}");
             }
 
             try
@@ -171,12 +185,18 @@ namespace Musify.Application.Tracks
             {
                 database.Tracks.Entry(trackEntity).State = EntityState.Detached;
                 logger.LogWarning(exception, "Upload intent changed concurrently");
-                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                var concurrencyError = await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                return concurrencyError switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                };
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to save track {Title}", title);
-                return Error.Failure(description: $"Failed to create track for {title}");
+                return new Failure($"Failed to create track for {title}");
             }
 
             return TrackApplicationResponse.FromEntity(trackEntity, listensCount: 0);

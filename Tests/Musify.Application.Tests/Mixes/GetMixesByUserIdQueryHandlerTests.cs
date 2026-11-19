@@ -1,4 +1,5 @@
 using Musify.Application.Mixes;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
 
@@ -20,8 +21,8 @@ namespace Musify.Application.Tests.Mixes
 
             var result = await CreateHandler().Handle(new GetMixesByUserIdQuery(owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(["First", "Second"], result.Value.Select(mix => mix.Title));
+            result.AssertSuccess();
+            Assert.Equal(["First", "Second"], result.AssertSuccess().Select(mix => mix.Title));
         }
 
         [Fact]
@@ -32,8 +33,8 @@ namespace Musify.Application.Tests.Mixes
 
             var result = await CreateHandler().Handle(new GetMixesByUserIdQuery(owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Empty(result.Value);
+            result.AssertSuccess();
+            Assert.Empty(result.AssertSuccess());
         }
     }
 }

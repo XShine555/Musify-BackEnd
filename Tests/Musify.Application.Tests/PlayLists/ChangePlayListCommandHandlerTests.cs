@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.PlayLists;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
 using Xunit;
@@ -23,10 +23,10 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("New Name", result.Value.Name);
-            Assert.Equal("New description", result.Value.Description);
-            Assert.Equal(PlaylistVisibility.Public, result.Value.Visibility);
+            result.AssertSuccess();
+            Assert.Equal("New Name", result.AssertSuccess().Name);
+            Assert.Equal("New description", result.AssertSuccess().Description);
+            Assert.Equal(PlaylistVisibility.Public, result.AssertSuccess().Visibility);
 
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
@@ -47,8 +47,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Null(result.Value.Description);
+            result.AssertSuccess();
+            Assert.Null(result.AssertSuccess().Description);
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Null(stored.Description);
@@ -65,8 +65,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(PlaylistVisibility.Private, result.Value.Visibility);
+            result.AssertSuccess();
+            Assert.Equal(PlaylistVisibility.Private, result.AssertSuccess().Visibility);
         }
 
         [Fact]
@@ -81,7 +81,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
@@ -94,7 +94,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -109,7 +109,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
     }
 }

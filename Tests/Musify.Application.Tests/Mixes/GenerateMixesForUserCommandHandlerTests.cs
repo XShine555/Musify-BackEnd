@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Mixes;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Mixes;
@@ -22,7 +23,7 @@ namespace Musify.Application.Tests.Mixes
 
             var result = await CreateHandler().Handle(new GenerateMixesForUserCommand(user.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             Assert.Empty(await Database.Mixes.ToListAsync(TestContext.Current.CancellationToken));
         }
 
@@ -38,7 +39,7 @@ namespace Musify.Application.Tests.Mixes
 
             var result = await CreateHandler().Handle(new GenerateMixesForUserCommand(user.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var mixes = await Database.Mixes.ToListAsync(TestContext.Current.CancellationToken);
             Assert.Single(mixes);
             Assert.Equal("Tu mezcla diaria", mixes[0].Title);
@@ -62,7 +63,7 @@ namespace Musify.Application.Tests.Mixes
 
             var result = await CreateHandler().Handle(new GenerateMixesForUserCommand(user.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var mixes = await Database.Mixes.ToListAsync(TestContext.Current.CancellationToken);
             Assert.DoesNotContain(mixes, mix => mix.Title == "Stale Mix");
             Assert.Contains(mixes, mix => mix.Title == "Descubrimiento");

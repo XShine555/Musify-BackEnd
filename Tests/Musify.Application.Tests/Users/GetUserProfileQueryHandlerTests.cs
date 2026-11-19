@@ -1,4 +1,4 @@
-using ErrorOr;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Domain.Entities.Users;
@@ -26,9 +26,9 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(2, result.Value.FollowersCount);
-            Assert.Equal(1, result.Value.FollowingCount);
+            result.AssertSuccess();
+            Assert.Equal(2, result.AssertSuccess().FollowersCount);
+            Assert.Equal(1, result.AssertSuccess().FollowingCount);
         }
 
         [Fact]
@@ -43,8 +43,8 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id, viewer.Id), TestContext.Current.CancellationToken);
 
-            Assert.True(result.Value.IsFollowing);
-            Assert.True(result.Value.CanViewFollowers);
+            Assert.True(result.AssertSuccess().IsFollowing);
+            Assert.True(result.AssertSuccess().CanViewFollowers);
         }
 
         [Fact]
@@ -56,8 +56,8 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id, viewer.Id), TestContext.Current.CancellationToken);
 
-            Assert.True(result.Value.IsFollowing);
-            Assert.False(result.Value.CanViewFollowers);
+            Assert.True(result.AssertSuccess().IsFollowing);
+            Assert.False(result.AssertSuccess().CanViewFollowers);
         }
 
         [Fact]
@@ -67,8 +67,8 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(1, 1), TestContext.Current.CancellationToken);
 
-            Assert.False(result.Value.IsFollowing);
-            Assert.True(result.Value.CanViewFollowers);
+            Assert.False(result.AssertSuccess().IsFollowing);
+            Assert.True(result.AssertSuccess().CanViewFollowers);
         }
 
         [Fact]
@@ -76,7 +76,7 @@ namespace Musify.Application.Tests.Users
         {
             var result = await CreateHandler().Handle(new GetUserProfileQuery(404), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

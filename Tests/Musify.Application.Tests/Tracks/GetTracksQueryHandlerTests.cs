@@ -1,3 +1,4 @@
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.Entities.Tracks;
@@ -24,9 +25,9 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTracksQuery(Name: null, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(2, result.Value.TotalItemCount);
-            Assert.Equal(2, result.Value.Items.Count);
+            result.AssertSuccess();
+            Assert.Equal(2, result.AssertSuccess().TotalItemCount);
+            Assert.Equal(2, result.AssertSuccess().Items.Count);
         }
 
         [Fact]
@@ -42,8 +43,8 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTracksQuery(Name: "rhapsody", PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            var item = Assert.Single(result.Value.Items);
+            result.AssertSuccess();
+            var item = Assert.Single(result.AssertSuccess().Items);
             Assert.Equal("Bohemian Rhapsody", item.Track.Title);
         }
 
@@ -60,8 +61,8 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTracksQuery(null, 1, 10, Genre.Indie), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            var item = Assert.Single(result.Value.Items);
+            result.AssertSuccess();
+            var item = Assert.Single(result.AssertSuccess().Items);
             Assert.Equal("Loud", item.Track.Title);
         }
     }

@@ -3,7 +3,7 @@
 ## Principles
 
 - Layers: Domain and Application never depend on Infrastructure. Infrastructure implements the interfaces in `Application/Contracts`. Hosts compose the layers and hold every web concern.
-- Every use case is a CQRS command or query handled through the mediator and returning `ErrorOr<T>`. The API maps results to HTTP status codes.
+- Every use case is a CQRS command or query handled through the mediator and returning its own result union (`IAppResult<T>`), whose cases are the success payload and the error records in `Application/Shared/Results`. The API maps results to HTTP status codes.
 - The API validates request structure before dispatch. Application and Domain enforce business rules.
 - Large bytes never touch the API. Uploads go client to S3 through presigned URLs, and audio goes through the streaming gateway. The API only moves metadata and issues permissions.
 - Heavy work is asynchronous. A handler publishes an event, and the worker processes it with compensation (MassTransit routing slips and sagas).

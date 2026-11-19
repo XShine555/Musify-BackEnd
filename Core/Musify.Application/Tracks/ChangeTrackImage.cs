@@ -1,4 +1,4 @@
-using ErrorOr;
+using System.Diagnostics;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -7,17 +7,21 @@ using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
+using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
+    public union ChangeTrackImageResult(TrackApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict) : IAppResult<TrackApplicationResponse>;
+
     public record ChangeTrackImageCommand(
         long UserId,
         Guid TrackId,
         Guid ImageIntentId)
-        : ICommand<ErrorOr<TrackApplicationResponse>>;
+        : ICommand<ChangeTrackImageResult>;
 
     public class ChangeTrackImageCommandHandler(
         IDatabase database,
@@ -27,9 +31,9 @@ namespace Musify.Application.Tracks
         ApplicationStorageConfiguration storageConfiguration,
         TrackConfiguration trackConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration)
-        : ICommandHandler<ChangeTrackImageCommand, ErrorOr<TrackApplicationResponse>>
+        : ICommandHandler<ChangeTrackImageCommand, ChangeTrackImageResult>
     {
-        public async ValueTask<ErrorOr<TrackApplicationResponse>> Handle(
+        public async ValueTask<ChangeTrackImageResult> Handle(
             ChangeTrackImageCommand request,
             CancellationToken cancellationToken)
         {
@@ -40,13 +44,13 @@ namespace Musify.Application.Tracks
             if (track == null)
             {
                 logger.LogInformation("Track {TrackId} not found", request.TrackId);
-                return Error.NotFound();
+                return new NotFound($"Track {request.TrackId} not found");
             }
 
             if (track.OwnerUserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} unauthorized to change picture of track {TrackId}", request.UserId, request.TrackId);
-                return Error.Forbidden();
+                return new Forbidden($"User {request.UserId} is not the owner of track {request.TrackId}");
             }
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
@@ -55,10 +59,14 @@ namespace Musify.Application.Tracks
                 request.UserId,
                 UploadIntentPurpose.TrackPicture,
                 cancellationToken);
-            if (validation.IsError)
-                return validation.Errors;
-
-            var pictureIntent = validation.Value;
+            if (validation is not UploadIntent pictureIntent)
+                return validation switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                    _ => throw new UnreachableException("The success case is handled above."),
+                };
             pictureIntent.Consume();
 
             var finalPictureKey = trackConfiguration.Routes.BuildOriginalPicturePath(
@@ -91,7 +99,7 @@ namespace Musify.Application.Tracks
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish track image change for track {TrackId}", track.Id);
-                return Error.Failure(description: $"Failed to change picture of track {track.Id}");
+                return new Failure($"Failed to change picture of track {track.Id}");
             }
 
             try
@@ -101,12 +109,18 @@ namespace Musify.Application.Tracks
             catch (DbUpdateConcurrencyException exception)
             {
                 logger.LogWarning(exception, "Upload intent changed concurrently");
-                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                var concurrencyError = await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                return concurrencyError switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                };
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to change picture of track {TrackId}", track.Id);
-                return Error.Failure(description: $"Failed to change picture of track {track.Id}");
+                return new Failure($"Failed to change picture of track {track.Id}");
             }
 
             return await TrackResponseLoader.LoadAsync(database, track, cancellationToken);

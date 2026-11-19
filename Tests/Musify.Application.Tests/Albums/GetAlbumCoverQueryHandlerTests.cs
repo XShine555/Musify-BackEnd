@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Albums;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
 using Xunit;
@@ -23,9 +23,9 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetAlbumCoverQuery(album.Id, size), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("covers-bucket", result.Value.Bucket);
-            Assert.EndsWith(expectedFileName, result.Value.Key);
+            result.AssertSuccess();
+            Assert.Equal("covers-bucket", result.AssertSuccess().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess().Key);
         }
 
         [Fact]
@@ -33,7 +33,7 @@ namespace Musify.Application.Tests.Albums
         {
             var result = await CreateHandler().Handle(new GetAlbumCoverQuery(Guid.NewGuid(), PictureSize.Small), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

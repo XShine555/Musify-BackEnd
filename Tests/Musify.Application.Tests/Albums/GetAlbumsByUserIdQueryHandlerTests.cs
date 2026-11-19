@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Albums;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
 
@@ -18,8 +18,8 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetAlbumsByUserIdQuery(owner.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            var album = Assert.Single(result.Value.Items);
+            result.AssertSuccess();
+            var album = Assert.Single(result.AssertSuccess().Items);
             Assert.Equal("Mine", album.Title);
         }
 
@@ -28,7 +28,7 @@ namespace Musify.Application.Tests.Albums
         {
             var result = await CreateHandler().Handle(new GetAlbumsByUserIdQuery(404, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

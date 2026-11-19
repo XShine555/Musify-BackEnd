@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.ValueObjects;
@@ -23,7 +23,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(LifeCycleStatus.Removing, stored.LifeCycleStatus);
@@ -35,7 +35,7 @@ namespace Musify.Application.Tests.Tracks
         {
             var result = await CreateHandler().Handle(new DeleteTrackCommand(1, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -48,7 +48,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new DeleteTrackCommand(stranger.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
         }
 
         [Fact]
@@ -61,7 +61,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.DeleteTrackEvent>(), Arg.Any<CancellationToken>());
         }
 
@@ -75,7 +75,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(LifeCycleStatus.Removing, stored.LifeCycleStatus);
@@ -90,7 +90,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
         }
     }
 }

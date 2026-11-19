@@ -172,10 +172,8 @@ namespace Musify.Api.Endpoints
             string size = "medium")
         {
             var result = await mediator.Send(new GetTrackCoverQuery(id, PictureSizeMapper.ToPictureSize(size)), cancellationToken);
-            if (result.IsError)
+            if (result.Value is not TrackCoverLocation location)
                 return Results.NotFound();
-
-            var location = result.Value;
             var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
             if (stream == null)
                 return Results.NotFound();

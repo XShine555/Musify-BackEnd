@@ -1,23 +1,25 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayBack.Services;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack
 {
+    public union RefreshPlayBackDevicePresenceResult(Success, NotFound) : IAppResult<Success>;
+
     public record RefreshPlayBackDevicePresenceCommand(long UserId, Guid DeviceId)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<RefreshPlayBackDevicePresenceResult>;
 
     public class RefreshPlayBackDevicePresenceCommandHandler(
         IDatabase database,
         PlayBackDeviceStore deviceStore,
         IEventBus eventBus,
         TimeProvider timeProvider)
-        : ICommandHandler<RefreshPlayBackDevicePresenceCommand, ErrorOr<Success>>
+        : ICommandHandler<RefreshPlayBackDevicePresenceCommand, RefreshPlayBackDevicePresenceResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(
+        public async ValueTask<RefreshPlayBackDevicePresenceResult> Handle(
             RefreshPlayBackDevicePresenceCommand command,
             CancellationToken cancellationToken)
         {
@@ -27,7 +29,7 @@ namespace Musify.Application.PlayBack
                 cancellationToken);
 
             if (device == null)
-                return Error.NotFound(description: "The device is not registered.");
+                return new NotFound("The device is not registered.");
 
             if (!deviceStore.IsOnline(device, now))
             {

@@ -1,3 +1,4 @@
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Domain.Entities.Users;
@@ -16,7 +17,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var stored = await Database.Users.FindAsync([1L], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("Jane Doe", stored.Name);
@@ -32,7 +33,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var stored = await Database.Users.FindAsync([1L], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(UserFieldLimits.NameMaxLength, stored.Name.Length);
@@ -52,7 +53,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             var stored = await Database.Users.FindAsync([1L], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("New Name", stored.Name);

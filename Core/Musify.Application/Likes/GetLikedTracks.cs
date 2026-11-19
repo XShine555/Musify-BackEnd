@@ -1,8 +1,8 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
@@ -10,16 +10,18 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Likes
 {
+    public union GetLikedTracksResult(PaginatedResponse<TrackApplicationResponse>) : IAppResult<PaginatedResponse<TrackApplicationResponse>>;
+
     public record GetLikedTracksQuery(
         long UserId,
         int PageNumber,
         int PageSize)
-        : IQuery<ErrorOr<PaginatedResponse<TrackApplicationResponse>>>;
+        : IQuery<GetLikedTracksResult>;
 
     public class GetLikedTracksQueryHandler(IDatabase database)
-        : IQueryHandler<GetLikedTracksQuery, ErrorOr<PaginatedResponse<TrackApplicationResponse>>>
+        : IQueryHandler<GetLikedTracksQuery, GetLikedTracksResult>
     {
-        public async ValueTask<ErrorOr<PaginatedResponse<TrackApplicationResponse>>> Handle(GetLikedTracksQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetLikedTracksResult> Handle(GetLikedTracksQuery request, CancellationToken cancellationToken)
         {
             var likesQuery = database.TrackLikes
                 .AsNoTracking()

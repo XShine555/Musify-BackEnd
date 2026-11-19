@@ -4,13 +4,14 @@ using Microsoft.AspNetCore.Http;
 using Musify.Api.PlayBack;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Operations;
+using Musify.Application.Shared.Results;
 using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
 {
     public sealed class PlayBackCommandReaderTests
     {
-        static async Task<ErrorOr.ErrorOr<PlayBackCommand>> ReadAsync(JsonObject body)
+        static async Task<PlayBackCommandReadResult> ReadAsync(JsonObject body)
         {
             var context = new DefaultHttpContext();
             await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(body.ToJsonString()));
@@ -39,7 +40,7 @@ namespace Musify.Api.Tests.Endpoints
             var body = Envelope(new JsonObject { ["type"] = "Clear" });
             body[field] = JsonNode.Parse(value);
 
-            Assert.True((await ReadAsync(body)).IsError);
+            Assert.True((await ReadAsync(body)).Value is IAppError);
         }
 
         [Theory]
@@ -54,7 +55,7 @@ namespace Musify.Api.Tests.Endpoints
         {
             var body = Envelope(Assert.IsType<JsonObject>(JsonNode.Parse(operation)));
 
-            Assert.True((await ReadAsync(body)).IsError);
+            Assert.True((await ReadAsync(body)).Value is IAppError);
         }
 
         [Fact]
@@ -67,8 +68,8 @@ namespace Musify.Api.Tests.Endpoints
                 ["expectedEntryId"] = entryId
             }));
 
-            Assert.False(result.IsError);
-            Assert.Equal(entryId, ((NextPlayBackOperation)result.Value.Operation).ExpectedEntryId);
+            Assert.False(result.Value is IAppError);
+            Assert.Equal(entryId, ((NextPlayBackOperation)((PlayBackCommand)(result.Value!)).Operation).ExpectedEntryId);
         }
 
         [Fact]
@@ -87,17 +88,17 @@ namespace Musify.Api.Tests.Endpoints
             }));
             var missing = await ReadAsync(Envelope(new JsonObject { ["type"] = "Transfer" }));
 
-            Assert.False(valid.IsError);
-            Assert.Equal(targetDeviceId, ((TransferPlayBackOperation)valid.Value.Operation).TargetDeviceId);
-            Assert.True(empty.IsError);
-            Assert.True(missing.IsError);
+            Assert.False(valid.Value is IAppError);
+            Assert.Equal(targetDeviceId, ((TransferPlayBackOperation)((PlayBackCommand)(valid.Value!)).Operation).TargetDeviceId);
+            Assert.True(empty.Value is IAppError);
+            Assert.True(missing.Value is IAppError);
         }
 
         [Fact]
         public async Task MissingOrNullRequiredField_IsRejected()
         {
             var missingEntry = await ReadAsync(Envelope(new JsonObject { ["type"] = "Next" }));
-            Assert.True(missingEntry.IsError);
+            Assert.True(missingEntry.Value is IAppError);
 
             var nullContext = await ReadAsync(Envelope(new JsonObject
             {
@@ -105,17 +106,17 @@ namespace Musify.Api.Tests.Endpoints
                 ["context"] = null,
                 ["start"] = new JsonObject { ["type"] = "Beginning" }
             }));
-            Assert.True(nullContext.IsError);
+            Assert.True(nullContext.Value is IAppError);
         }
 
         [Fact]
         public async Task UnrelatedFields_AndUnknownOperations_AreRejected()
         {
             var extraField = await ReadAsync(Envelope(new JsonObject { ["type"] = "Clear", ["repeat"] = "Track" }));
-            Assert.True(extraField.IsError);
+            Assert.True(extraField.Value is IAppError);
 
             var unknown = await ReadAsync(Envelope(new JsonObject { ["type"] = "Unknown" }));
-            Assert.True(unknown.IsError);
+            Assert.True(unknown.Value is IAppError);
         }
 
         [Theory]
@@ -129,7 +130,7 @@ namespace Musify.Api.Tests.Endpoints
             body.Remove("operation");
             body["type"] = type;
 
-            Assert.True((await ReadAsync(body)).IsError);
+            Assert.True((await ReadAsync(body)).Value is IAppError);
         }
 
         [Fact]
@@ -138,7 +139,7 @@ namespace Musify.Api.Tests.Endpoints
             var body = Envelope(new JsonObject { ["type"] = "Clear" });
             body["type"] = "Clear";
 
-            Assert.True((await ReadAsync(body)).IsError);
+            Assert.True((await ReadAsync(body)).Value is IAppError);
         }
     }
 }

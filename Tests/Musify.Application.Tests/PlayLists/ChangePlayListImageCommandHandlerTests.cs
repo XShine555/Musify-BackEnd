@@ -1,8 +1,8 @@
-using ErrorOr;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayLists;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
 using Musify.Tests.Shared;
@@ -45,8 +45,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("new-cover.webp", result.Value.SmallImageKeyName);
+            result.AssertSuccess();
+            Assert.Equal("new-cover.webp", result.AssertSuccess().SmallImageKeyName);
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);
@@ -72,8 +72,8 @@ namespace Musify.Application.Tests.PlayLists
                 new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
-            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.FirstError.Description);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
+            Assert.Equal(UploadIntentValidator.AlreadyConsumedMessage, result.AssertError<IAppError>().Description);
         }
 
         [Fact]
@@ -83,7 +83,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangePlayListPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
@@ -101,7 +101,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+            Assert.IsAssignableFrom<Forbidden>(result.Value);
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangePlayListPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 
@@ -117,7 +117,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
@@ -138,7 +138,7 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -155,8 +155,8 @@ namespace Musify.Application.Tests.PlayLists
                 new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
-            Assert.Equal(UploadIntentValidator.ExpiredMessage, result.FirstError.Description);
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
+            Assert.Equal(UploadIntentValidator.ExpiredMessage, result.AssertError<IAppError>().Description);
         }
 
         [Fact]
@@ -173,8 +173,8 @@ namespace Musify.Application.Tests.PlayLists
                 new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
-            Assert.Equal(UploadIntentValidator.NotFoundMessage, result.FirstError.Description);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
+            Assert.Equal(UploadIntentValidator.NotFoundMessage, result.AssertError<IAppError>().Description);
         }
 
         [Fact]
@@ -191,8 +191,8 @@ namespace Musify.Application.Tests.PlayLists
                 new ChangePlayListImageCommand(owner.Id, playList.Id, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
-            Assert.Equal(UploadIntentValidator.ChangedConcurrentlyMessage, result.FirstError.Description);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
+            Assert.Equal(UploadIntentValidator.ChangedConcurrentlyMessage, result.AssertError<IAppError>().Description);
         }
     }
 }

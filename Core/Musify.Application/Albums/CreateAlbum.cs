@@ -1,4 +1,4 @@
-using ErrorOr;
+using System.Diagnostics;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -8,6 +8,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
@@ -15,13 +16,15 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
+    public union CreateAlbumResult(AlbumApplicationResponse, NotFound, Failure, ValidationFailed, Conflict) : IAppResult<AlbumApplicationResponse>;
+
     public record CreateAlbumCommand(
         long UserId,
         string Title,
         string? Description,
         int? ReleaseYear,
         Guid PictureIntentId)
-        : ICommand<ErrorOr<AlbumApplicationResponse>>;
+        : ICommand<CreateAlbumResult>;
 
     public class CreateAlbumCommandHandler(
         IEventBus eventBus,
@@ -31,9 +34,9 @@ namespace Musify.Application.Albums
         ApplicationStorageConfiguration storageConfiguration,
         AlbumConfiguration albumConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration)
-        : ICommandHandler<CreateAlbumCommand, ErrorOr<AlbumApplicationResponse>>
+        : ICommandHandler<CreateAlbumCommand, CreateAlbumResult>
     {
-        public async ValueTask<ErrorOr<AlbumApplicationResponse>> Handle(CreateAlbumCommand request, CancellationToken cancellationToken)
+        public async ValueTask<CreateAlbumResult> Handle(CreateAlbumCommand request, CancellationToken cancellationToken)
         {
             var userExists = await database.Users
                 .AsNoTracking()
@@ -41,15 +44,19 @@ namespace Musify.Application.Albums
             if (!userExists)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
-                return Error.NotFound(description: $"User {request.UserId} not found");
+                return new NotFound($"User {request.UserId} not found");
             }
 
             var pictureIntent = await uploadIntentValidator.ValidateAndLoadAsync(
                 uploadIntentConfiguration, request.PictureIntentId, request.UserId, UploadIntentPurpose.AlbumPicture, cancellationToken);
-            if (pictureIntent.IsError)
-                return pictureIntent.Errors;
-
-            var intent = pictureIntent.Value;
+            if (pictureIntent is not UploadIntent intent)
+                return pictureIntent switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                    _ => throw new UnreachableException("The success case is handled above."),
+                };
             intent.Consume();
             var title = request.Title.Trim();
 
@@ -73,8 +80,8 @@ namespace Musify.Application.Albums
 
             var finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, intent.ObjectName);
             var publishResult = await PublishCreateAlbumEventAsync(album.Id, intent, finalPictureKey, cancellationToken);
-            if (publishResult.IsError)
-                return publishResult.Errors;
+            if (publishResult != null)
+                return publishResult;
 
             try
             {
@@ -84,12 +91,18 @@ namespace Musify.Application.Albums
             {
                 database.Albums.Entry(album).State = EntityState.Detached;
                 logger.LogWarning(exception, "Upload intent changed concurrently");
-                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                var concurrencyError = await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                return concurrencyError switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                };
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to save album for user {UserId}", request.UserId);
-                return Error.Failure(description: $"Failed to create album for user {request.UserId}");
+                return new Failure($"Failed to create album for user {request.UserId}");
             }
 
             logger.LogInformation("Created album {AlbumId} for user {UserId}", album.Id, request.UserId);
@@ -97,7 +110,7 @@ namespace Musify.Application.Albums
             return AlbumApplicationResponse.FromEntity(album, trackCount: 0);
         }
 
-        async Task<ErrorOr<Success>> PublishCreateAlbumEventAsync(
+        async Task<Failure?> PublishCreateAlbumEventAsync(
             Guid albumId,
             UploadIntent pictureIntent,
             string finalPictureKey,
@@ -125,12 +138,12 @@ namespace Musify.Application.Albums
                             albumConfiguration.PicturesSizes.LargePictureWidth,
                             albumConfiguration.PicturesSizes.LargePictureHeight)),
                     cancellationToken);
-                return new Success();
+                return null;
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish create album event for album {AlbumId}", albumId);
-                return Error.Failure(description: $"Failed to publish create album event for album {albumId}");
+                return new Failure($"Failed to publish create album event for album {albumId}");
             }
         }
     }

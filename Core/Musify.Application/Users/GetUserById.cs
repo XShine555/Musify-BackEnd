@@ -1,18 +1,20 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Application.Users.Responses;
 
 namespace Musify.Application.Users
 {
+    public union GetUserByIdResult(UserApplicationResponse, NotFound) : IAppResult<UserApplicationResponse>;
+
     public record GetUserByIdQuery(long Id)
-        : IQuery<ErrorOr<UserApplicationResponse>>;
+        : IQuery<GetUserByIdResult>;
 
     public class GetUserByIdQueryHandler(IDatabase database)
-        : IQueryHandler<GetUserByIdQuery, ErrorOr<UserApplicationResponse>>
+        : IQueryHandler<GetUserByIdQuery, GetUserByIdResult>
     {
-        public async ValueTask<ErrorOr<UserApplicationResponse>> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetUserByIdResult> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
         {
             var user = await database.Users
                 .AsNoTracking()
@@ -21,7 +23,7 @@ namespace Musify.Application.Users
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (user == null)
-                return Error.NotFound();
+                return new NotFound($"User {request.Id} not found");
 
             return user;
         }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Domain.Entities.Users;
@@ -20,7 +21,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new UnfollowUserCommand(follower.Id, followed.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             Assert.Empty(await Database.UserFollows.ToListAsync(TestContext.Current.CancellationToken));
         }
 
@@ -33,7 +34,7 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new UnfollowUserCommand(follower.Id, followed.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
         }
     }
 }

@@ -1,4 +1,4 @@
-using ErrorOr;
+using System.Diagnostics;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -9,17 +9,20 @@ using Musify.Application.PlayLists.Responses;
 using Musify.Application.PlayLists.Services;
 using Musify.Application.Services;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
+    public union ChangePlayListImageResult(PlayListApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict) : IAppResult<PlayListApplicationResponse>;
+
     public record ChangePlayListImageCommand(
         long UserId,
         Guid PlayListId,
         Guid ImageIntentId)
-        : ICommand<ErrorOr<PlayListApplicationResponse>>;
+        : ICommand<ChangePlayListImageResult>;
 
     public class ChangePlayListImageCommandHandler(
         IEventBus eventBus,
@@ -29,21 +32,21 @@ namespace Musify.Application.PlayLists
         ApplicationStorageConfiguration storageConfiguration,
         PlayListConfiguration playListConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration)
-        : ICommandHandler<ChangePlayListImageCommand, ErrorOr<PlayListApplicationResponse>>
+        : ICommandHandler<ChangePlayListImageCommand, ChangePlayListImageResult>
     {
-        public async ValueTask<ErrorOr<PlayListApplicationResponse>> Handle(ChangePlayListImageCommand request, CancellationToken cancellationToken)
+        public async ValueTask<ChangePlayListImageResult> Handle(ChangePlayListImageCommand request, CancellationToken cancellationToken)
         {
             var playListEntity = await database.PlayLists.SingleOrDefaultAsync(pl => pl.Id == request.PlayListId, cancellationToken);
             if (playListEntity == null)
             {
                 logger.LogInformation("Playlist {PlayListId} not found", request.PlayListId);
-                return Error.NotFound();
+                return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
             if (playListEntity.UserId != request.UserId)
             {
                 logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return Error.Forbidden();
+                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
             }
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
@@ -52,10 +55,14 @@ namespace Musify.Application.PlayLists
                 request.UserId,
                 UploadIntentPurpose.PlayListPicture,
                 cancellationToken);
-            if (validation.IsError)
-                return validation.Errors;
-
-            var pictureIntent = validation.Value;
+            if (validation is not UploadIntent pictureIntent)
+                return validation switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                    _ => throw new UnreachableException("The success case is handled above."),
+                };
             pictureIntent.Consume();
             playListEntity.Pictures = new PlayListPictures
             {
@@ -68,8 +75,8 @@ namespace Musify.Application.PlayLists
 
             var publishResult = await PublishChangePlayListPictureSourceEventAsync(
                 playListEntity.Id, pictureIntent, finalPictureKey, cancellationToken);
-            if (publishResult.IsError)
-                return publishResult.Errors;
+            if (publishResult != null)
+                return publishResult;
 
             try
             {
@@ -78,19 +85,25 @@ namespace Musify.Application.PlayLists
             catch (DbUpdateConcurrencyException exception)
             {
                 logger.LogWarning(exception, "Upload intent changed concurrently");
-                return await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                var concurrencyError = await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
+                return concurrencyError switch
+                {
+                    NotFound error => error,
+                    ValidationFailed error => error,
+                    Conflict error => error,
+                };
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to change picture of playlist {PlayListId}", playListEntity.Id);
-                return Error.Failure(description: $"Failed to change picture of playlist {playListEntity.Id}");
+                return new Failure($"Failed to change picture of playlist {playListEntity.Id}");
             }
 
             logger.LogInformation("Changed picture of playlist {PlayListId}", playListEntity.Id);
             return await PlayListResponseLoader.LoadAsync(database, playListEntity, cancellationToken);
         }
 
-        async Task<ErrorOr<Success>> PublishChangePlayListPictureSourceEventAsync(
+        async Task<Failure?> PublishChangePlayListPictureSourceEventAsync(
             Guid playListId,
             UploadIntent pictureIntent,
             string finalPictureKey,
@@ -118,12 +131,12 @@ namespace Musify.Application.PlayLists
                             playListConfiguration.PicturesSizes.LargePictureWidth,
                             playListConfiguration.PicturesSizes.LargePictureHeight)),
                     cancellationToken);
-                return new Success();
+                return null;
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to publish change playlist picture source event for playlist {PlayListId}", playListId);
-                return Error.Failure(description: $"Failed to publish change playlist picture source event for playlist {playListId}");
+                return new Failure($"Failed to publish change playlist picture source event for playlist {playListId}");
             }
         }
     }

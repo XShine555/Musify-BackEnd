@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using ErrorOr;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.VisualStudio.Threading;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Infrastructure.Services
 {
@@ -9,27 +9,29 @@ namespace Musify.Infrastructure.Services
     {
         readonly ConcurrentDictionary<string, object> _inFlight = new ConcurrentDictionary<string, object>();
 
-        public async Task<ErrorOr<TValue>> GetOrCreateAsync<TValue>(
+        // TResult is a use case union. Only successful results are cached; errors are returned to every waiter and never stored.
+        public async Task<TResult> GetOrCreateAsync<TResult>(
             string key,
             TimeSpan duration,
-            Func<Task<ErrorOr<TValue>>> factory)
+            Func<Task<TResult>> factory)
+            where TResult : IAppResult
         {
             if (duration <= TimeSpan.Zero)
                 return await factory();
 
-            if (cache.TryGetValue(key, out TValue? cached) && cached != null)
+            if (cache.TryGetValue(key, out TResult? cached) && cached != null)
                 return cached;
 
-            var pending = (AsyncLazy<ErrorOr<TValue>>)_inFlight.GetOrAdd(
+            var pending = (AsyncLazy<TResult>)_inFlight.GetOrAdd(
                 key,
-                _ => new AsyncLazy<ErrorOr<TValue>>(() => factory(), joinableTaskFactory: null));
+                _ => new AsyncLazy<TResult>(() => factory(), joinableTaskFactory: null));
 
             try
             {
                 var result = await pending.GetValueAsync();
 
-                if (!result.IsError)
-                    cache.Set(key, result.Value, duration);
+                if (result.Value is not IAppError)
+                    cache.Set(key, result, duration);
 
                 return result;
             }

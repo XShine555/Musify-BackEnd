@@ -1,8 +1,8 @@
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Tests.Shared;
 using NSubstitute;
@@ -40,14 +40,14 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal("My Album", result.Value.Title);
-            Assert.Equal("A description", result.Value.Description);
-            Assert.Equal(2024, result.Value.ReleaseYear);
-            Assert.Equal(owner.Id, result.Value.OwnerUserId);
-            Assert.Equal(0, result.Value.TrackCount);
+            result.AssertSuccess();
+            Assert.Equal("My Album", result.AssertSuccess().Title);
+            Assert.Equal("A description", result.AssertSuccess().Description);
+            Assert.Equal(2024, result.AssertSuccess().ReleaseYear);
+            Assert.Equal(owner.Id, result.AssertSuccess().OwnerUserId);
+            Assert.Equal(0, result.AssertSuccess().TrackCount);
 
-            var stored = await Database.Albums.FindAsync([result.Value.Id], TestContext.Current.CancellationToken);
+            var stored = await Database.Albums.FindAsync([result.AssertSuccess().Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("MY ALBUM", stored.NormalizedTitle);
             Assert.Equal("cover.webp", stored.Pictures?.OriginalName);
@@ -61,7 +61,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
 
         [Fact]
@@ -74,7 +74,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            Assert.True(result.IsError);
+            result.AssertError<IAppError>();
         }
 
         [Fact]
@@ -92,7 +92,7 @@ namespace Musify.Application.Tests.Albums
                 new CreateAlbumCommand(owner.Id, "My Album", null, null, intent.Id),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.Conflict, result.FirstError.Type);
+            Assert.IsAssignableFrom<Conflict>(result.Value);
             Assert.False(await Database.Albums.AnyAsync(TestContext.Current.CancellationToken));
         }
     }

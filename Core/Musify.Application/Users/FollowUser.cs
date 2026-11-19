@@ -1,25 +1,27 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Users
 {
-    public record FollowUserCommand(long FollowerId, long FollowedId) : ICommand<ErrorOr<Success>>;
+    public union FollowUserResult(Success, NotFound, ValidationFailed) : IAppResult<Success>;
+
+    public record FollowUserCommand(long FollowerId, long FollowedId) : ICommand<FollowUserResult>;
 
     public class FollowUserCommandHandler(
         IDatabase database,
         ILogger<FollowUserCommandHandler> logger,
         TimeProvider timeProvider)
-        : ICommandHandler<FollowUserCommand, ErrorOr<Success>>
+        : ICommandHandler<FollowUserCommand, FollowUserResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(FollowUserCommand request, CancellationToken cancellationToken)
+        public async ValueTask<FollowUserResult> Handle(FollowUserCommand request, CancellationToken cancellationToken)
         {
             if (request.FollowerId == request.FollowedId)
             {
-                return Error.Validation(description: "A user cannot follow themselves.");
+                return new ValidationFailed("A user cannot follow themselves.");
             }
 
             var followedExists = await database.Users
@@ -28,7 +30,7 @@ namespace Musify.Application.Users
             if (!followedExists)
             {
                 logger.LogInformation("User {FollowedId} not found", request.FollowedId);
-                return Error.NotFound(description: $"User {request.FollowedId} not found");
+                return new NotFound($"User {request.FollowedId} not found");
             }
 
             var alreadyFollowing = await database.UserFollows

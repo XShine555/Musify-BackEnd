@@ -1,12 +1,16 @@
-using ErrorOr;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Musify.Api.Extensions;
+using Musify.Application.Shared.Results;
 using Xunit;
 
 namespace Musify.Api.Tests.Extensions
 {
-    public sealed class ErrorOrHttpExtensionsTests
+    public union StringResult(string, NotFound, Unauthorized, Forbidden, Conflict, Failure, ValidationFailed) : IAppResult<string>;
+
+    public union SuccessResult(Success, NotFound, Failure) : IAppResult<Success>;
+
+    public sealed class ResultHttpExtensionsTests
     {
         static readonly IServiceProvider _services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
 
@@ -28,7 +32,7 @@ namespace Musify.Api.Tests.Extensions
         [Fact]
         public async Task ToHttpResult_Success_ReturnsNoContent()
         {
-            ErrorOr<Success> result = new Success();
+            SuccessResult result = new Success();
 
             var (statusCode, _) = await ExecuteAsync(result.ToHttpResult());
 
@@ -38,7 +42,7 @@ namespace Musify.Api.Tests.Extensions
         [Fact]
         public async Task ToHttpResult_Value_ReturnsOkWithTheValue()
         {
-            ErrorOr<string> result = "hello";
+            StringResult result = "hello";
 
             var (statusCode, body) = await ExecuteAsync(result.ToHttpResult());
 
@@ -47,19 +51,20 @@ namespace Musify.Api.Tests.Extensions
         }
 
         [Fact]
-        public async Task ToHttpResult_NotFoundError_ReturnsNotFound()
+        public async Task ToHttpResult_NotFound_ReturnsNotFoundWithTheDescription()
         {
-            ErrorOr<string> result = Error.NotFound(description: "not here");
+            StringResult result = new NotFound("not here");
 
-            var (statusCode, _) = await ExecuteAsync(result.ToHttpResult());
+            var (statusCode, body) = await ExecuteAsync(result.ToHttpResult());
 
             Assert.Equal(StatusCodes.Status404NotFound, statusCode);
+            Assert.Contains("not here", body);
         }
 
         [Fact]
-        public async Task ToHttpResult_UnauthorizedError_ReturnsUnauthorized()
+        public async Task ToHttpResult_Unauthorized_ReturnsUnauthorized()
         {
-            ErrorOr<string> result = Error.Unauthorized();
+            StringResult result = new Unauthorized("no token");
 
             var (statusCode, _) = await ExecuteAsync(result.ToHttpResult());
 
@@ -67,9 +72,9 @@ namespace Musify.Api.Tests.Extensions
         }
 
         [Fact]
-        public async Task ToHttpResult_ForbiddenError_ReturnsForbidden()
+        public async Task ToHttpResult_Forbidden_ReturnsForbidden()
         {
-            ErrorOr<string> result = Error.Forbidden();
+            StringResult result = new Forbidden("not the owner");
 
             var (statusCode, _) = await ExecuteAsync(result.ToHttpResult());
 
@@ -77,9 +82,9 @@ namespace Musify.Api.Tests.Extensions
         }
 
         [Fact]
-        public async Task ToHttpResult_ConflictError_ReturnsConflict()
+        public async Task ToHttpResult_Conflict_ReturnsConflict()
         {
-            ErrorOr<string> result = Error.Conflict();
+            StringResult result = new Conflict("already removing");
 
             var (statusCode, _) = await ExecuteAsync(result.ToHttpResult());
 
@@ -87,9 +92,9 @@ namespace Musify.Api.Tests.Extensions
         }
 
         [Fact]
-        public async Task ToHttpResult_FailureError_ReturnsProblem500()
+        public async Task ToHttpResult_Failure_ReturnsProblem500()
         {
-            ErrorOr<string> result = Error.Failure();
+            StringResult result = new Failure("boom");
 
             var (statusCode, _) = await ExecuteAsync(result.ToHttpResult());
 
@@ -97,14 +102,14 @@ namespace Musify.Api.Tests.Extensions
         }
 
         [Fact]
-        public async Task ToHttpResult_ValidationErrors_ReturnsValidationProblem()
+        public async Task ToHttpResult_ValidationIssues_ReturnsValidationProblemGroupedByKey()
         {
-            ErrorOr<string> result = new List<Error>
-            {
-                Error.Validation("Name", "Name is required"),
-                Error.Validation("Name", "Name is too long"),
-                Error.Validation("Age", "Age must be positive"),
-            };
+            StringResult result = new ValidationFailed(
+            [
+                new ValidationIssue("Name", "Name is required"),
+                new ValidationIssue("Name", "Name is too long"),
+                new ValidationIssue("Age", "Age must be positive"),
+            ]);
 
             var (statusCode, body) = await ExecuteAsync(result.ToHttpResult());
 
@@ -116,7 +121,7 @@ namespace Musify.Api.Tests.Extensions
         [Fact]
         public async Task ToCreatedResult_Success_ReturnsCreatedAtTheGivenLocation()
         {
-            ErrorOr<string> result = "the-id";
+            StringResult result = "the-id";
 
             var context = new DefaultHttpContext { RequestServices = _services, Response = { Body = new MemoryStream() } };
             await result.ToCreatedResult(value => $"/things/{value}").ExecuteAsync(context);
@@ -128,7 +133,7 @@ namespace Musify.Api.Tests.Extensions
         [Fact]
         public async Task ToCreatedResult_Error_ReturnsTheMappedErrorStatus()
         {
-            ErrorOr<string> result = Error.Conflict();
+            StringResult result = new Conflict("already exists");
 
             var (statusCode, _) = await ExecuteAsync(result.ToCreatedResult(value => $"/things/{value}"));
 

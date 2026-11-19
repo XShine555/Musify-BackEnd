@@ -1,4 +1,3 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -6,6 +5,7 @@ using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
@@ -13,12 +13,14 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
+    public union RequestPlayListPictureUploadResult(PlayListPictureUploadResponse, NotFound, Failure, ValidationFailed) : IAppResult<PlayListPictureUploadResponse>;
+
     public record RequestPlayListPictureUploadCommand(
         long UserId,
         string FileType,
         string ContentType,
         long? ExpectedSizeBytes = null)
-        : ICommand<ErrorOr<PlayListPictureUploadResponse>>;
+        : ICommand<RequestPlayListPictureUploadResult>;
 
     public class RequestPlayListPictureUploadCommandHandler(
         IDatabase database,
@@ -29,9 +31,9 @@ namespace Musify.Application.PlayLists
         PlayListConfiguration playListConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration,
         TimeProvider timeProvider)
-        : ICommandHandler<RequestPlayListPictureUploadCommand, ErrorOr<PlayListPictureUploadResponse>>
+        : ICommandHandler<RequestPlayListPictureUploadCommand, RequestPlayListPictureUploadResult>
     {
-        public async ValueTask<ErrorOr<PlayListPictureUploadResponse>> Handle(RequestPlayListPictureUploadCommand request, CancellationToken cancellationToken)
+        public async ValueTask<RequestPlayListPictureUploadResult> Handle(RequestPlayListPictureUploadCommand request, CancellationToken cancellationToken)
         {
             var userExists = await database.Users
                 .AsNoTracking()
@@ -39,7 +41,7 @@ namespace Musify.Application.PlayLists
             if (!userExists)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
-                return Error.NotFound(description: $"User {request.UserId} not found");
+                return new NotFound($"User {request.UserId} not found");
             }
 
             var effectiveSizeBytes = request.ExpectedSizeBytes
@@ -65,10 +67,10 @@ namespace Musify.Application.PlayLists
                 var quotaCheck = await uploadIntentValidator.CheckQuotaAsync(
                     uploadIntentConfiguration,
                     request.UserId, effectiveSizeBytes, 1, cancellationToken);
-                if (quotaCheck.IsError)
+                if (quotaCheck is ValidationFailed quotaFailure)
                 {
                     logger.LogWarning("User {UserId} failed upload intent quota check", request.UserId);
-                    return quotaCheck.Errors;
+                    return quotaFailure;
                 }
 
                 var intent = new UploadIntent
@@ -102,7 +104,7 @@ namespace Musify.Application.PlayLists
             catch (Exception exception)
             {
                 logger.LogError(exception, "Failed to generate playlist picture upload URL for user {UserId}", request.UserId);
-                return Error.Failure(description: "Failed to generate upload URL");
+                return new Failure("Failed to generate upload URL");
             }
         }
     }

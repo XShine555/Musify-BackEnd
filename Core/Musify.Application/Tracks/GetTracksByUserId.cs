@@ -1,8 +1,8 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
@@ -10,18 +10,20 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Tracks
 {
+    public union GetTracksByUserIdResult(PaginatedResponse<TrackApplicationResponse>) : IAppResult<PaginatedResponse<TrackApplicationResponse>>;
+
     public record GetTracksByUserIdQuery(
         long UserId,
         string? Name,
         int PageNumber,
         int PageSize,
         long? RequestingUserId = null)
-        : IQuery<ErrorOr<PaginatedResponse<TrackApplicationResponse>>>;
+        : IQuery<GetTracksByUserIdResult>;
 
     public class GetTracksByUserIdQueryHandler(IDatabase database)
-        : IQueryHandler<GetTracksByUserIdQuery, ErrorOr<PaginatedResponse<TrackApplicationResponse>>>
+        : IQueryHandler<GetTracksByUserIdQuery, GetTracksByUserIdResult>
     {
-        public async ValueTask<ErrorOr<PaginatedResponse<TrackApplicationResponse>>> Handle(GetTracksByUserIdQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetTracksByUserIdResult> Handle(GetTracksByUserIdQuery request, CancellationToken cancellationToken)
         {
             var pageNumber = request.PageNumber < 1 ? 1 : request.PageNumber;
             var pageSize = request.PageSize < 1 ? 10 : request.PageSize;

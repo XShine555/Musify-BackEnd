@@ -1,3 +1,4 @@
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.Entities.Tracks;
@@ -25,8 +26,8 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTracksByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            var track = Assert.Single(result.Value.Items);
+            result.AssertSuccess();
+            var track = Assert.Single(result.AssertSuccess().Items);
             Assert.Equal("Mine", track.Title);
         }
 
@@ -48,8 +49,8 @@ namespace Musify.Application.Tests.Tracks
             var asOwner = await CreateHandler().Handle(new GetTracksByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id), TestContext.Current.CancellationToken);
             var asOther = await CreateHandler().Handle(new GetTracksByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10, RequestingUserId: 99), TestContext.Current.CancellationToken);
 
-            Assert.Equal(["Active", "Failed"], asOwner.Value.Items.Select(track => track.Title).Order());
-            Assert.Equal(["Active"], asOther.Value.Items.Select(track => track.Title));
+            Assert.Equal(["Active", "Failed"], asOwner.AssertSuccess().Items.Select(track => track.Title).Order());
+            Assert.Equal(["Active"], asOther.AssertSuccess().Items.Select(track => track.Title));
         }
 
         [Theory]
@@ -63,8 +64,8 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTracksByUserIdQuery(owner.Id, Name: null, PageNumber: requestedPageNumber, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(expectedPageNumber, result.Value.PageNumber);
+            result.AssertSuccess();
+            Assert.Equal(expectedPageNumber, result.AssertSuccess().PageNumber);
         }
     }
 }

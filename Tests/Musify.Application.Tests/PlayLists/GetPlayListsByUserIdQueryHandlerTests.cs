@@ -1,4 +1,5 @@
 using Musify.Application.PlayLists;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
 using Xunit;
@@ -22,8 +23,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListsByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            var playList = Assert.Single(result.Value.Items);
+            result.AssertSuccess();
+            var playList = Assert.Single(result.AssertSuccess().Items);
             Assert.Equal("Mine", playList.Name);
         }
 
@@ -38,8 +39,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListsByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10, OnlyPublic: true), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            var playList = Assert.Single(result.Value.Items);
+            result.AssertSuccess();
+            var playList = Assert.Single(result.AssertSuccess().Items);
             Assert.Equal("Public one", playList.Name);
         }
 
@@ -51,8 +52,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListsByUserIdQuery(owner.Id, Name: "road", PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            var playList = Assert.Single(result.Value.Items);
+            result.AssertSuccess();
+            var playList = Assert.Single(result.AssertSuccess().Items);
             Assert.Equal("Road Trip", playList.Name);
         }
     }

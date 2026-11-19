@@ -1,30 +1,32 @@
 using System.Globalization;
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 
 namespace Musify.Application.Tracks
 {
+    public union GetTrackStreamResult(TrackStreamResponse, NotFound, Conflict, Unauthorized) : IAppResult<TrackStreamResponse>;
+
     public record GetTrackStreamQuery(Guid TrackId, long? UserId)
-        : IQuery<ErrorOr<TrackStreamResponse>>;
+        : IQuery<GetTrackStreamResult>;
 
     public class GetTrackStreamQueryHandler(
         IDatabase database,
         TrackStreamIssuer streamIssuer,
         PlayBackConfiguration playbackConfiguration,
         ILogger<GetTrackStreamQueryHandler> logger)
-        : IQueryHandler<GetTrackStreamQuery, ErrorOr<TrackStreamResponse>>
+        : IQueryHandler<GetTrackStreamQuery, GetTrackStreamResult>
     {
-        public async ValueTask<ErrorOr<TrackStreamResponse>> Handle(GetTrackStreamQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetTrackStreamResult> Handle(GetTrackStreamQuery request, CancellationToken cancellationToken)
         {
             if (request.UserId == null && !playbackConfiguration.AllowAnonymousListening)
             {
-                return Error.Unauthorized(description: "Sign in to stream music, or ask an administrator to enable anonymous listening.");
+                return new Unauthorized("Sign in to stream music, or ask an administrator to enable anonymous listening.");
             }
 
             var track = await database.Tracks.AsNoTracking()
@@ -33,12 +35,12 @@ namespace Musify.Application.Tracks
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (track == null)
-                return Error.NotFound();
+                return new NotFound($"Track {request.TrackId} not found");
 
             if (!track.Audio.IsProcessed)
             {
                 logger.LogInformation("Stream requested for track {TrackId} but audio is not ready", request.TrackId);
-                return Error.Conflict(description: "Track audio is not available for streaming yet.");
+                return new Conflict("Track audio is not available for streaming yet.");
             }
 
             var response = await streamIssuer.IssueAsync(track.Id, track.Audio.FolderName, request.UserId, cancellationToken);

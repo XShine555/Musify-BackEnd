@@ -1,5 +1,5 @@
-using ErrorOr;
 using Musify.Application.PlayLists;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
@@ -28,8 +28,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(["First", "Second"], result.Value.Items.Select(track => track.Title));
+            result.AssertSuccess();
+            Assert.Equal(["First", "Second"], result.AssertSuccess().Items.Select(track => track.Title));
         }
 
         [Fact]
@@ -42,8 +42,8 @@ namespace Musify.Application.Tests.PlayLists
             var anonymous = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
             var stranger = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id + 1), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, anonymous.FirstError.Type);
-            Assert.Equal(ErrorType.NotFound, stranger.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(anonymous.Value);
+            Assert.IsAssignableFrom<NotFound>(stranger.Value);
         }
 
         [Fact]
@@ -61,8 +61,8 @@ namespace Musify.Application.Tests.PlayLists
 
             var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.False(result.IsError);
-            Assert.Equal(["Active"], result.Value.Items.Select(track => track.Title));
+            result.AssertSuccess();
+            Assert.Equal(["Active"], result.AssertSuccess().Items.Select(track => track.Title));
         }
 
         [Fact]
@@ -70,7 +70,7 @@ namespace Musify.Application.Tests.PlayLists
         {
             var result = await CreateHandler().Handle(new GetPlayListTracksQuery(Guid.NewGuid(), PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
-            Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
+            Assert.IsAssignableFrom<NotFound>(result.Value);
         }
     }
 }

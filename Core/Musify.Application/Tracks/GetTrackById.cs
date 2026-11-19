@@ -1,19 +1,21 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
+    public union GetTrackByIdResult(TrackApplicationResponse, NotFound) : IAppResult<TrackApplicationResponse>;
+
     public record GetTrackByIdQuery(Guid TrackId)
-        : IQuery<ErrorOr<TrackApplicationResponse>>;
+        : IQuery<GetTrackByIdResult>;
 
     public class GetTrackByIdQueryHandler(IDatabase database)
-        : IQueryHandler<GetTrackByIdQuery, ErrorOr<TrackApplicationResponse>>
+        : IQueryHandler<GetTrackByIdQuery, GetTrackByIdResult>
     {
-        public async ValueTask<ErrorOr<TrackApplicationResponse>> Handle(GetTrackByIdQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetTrackByIdResult> Handle(GetTrackByIdQuery request, CancellationToken cancellationToken)
         {
             var entity = await database.Tracks.AsNoTracking()
                 .Include(t => t.Owner)
@@ -23,7 +25,7 @@ namespace Musify.Application.Tracks
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (entity == null)
-                return Error.NotFound();
+                return new NotFound($"Track {request.TrackId} not found");
 
             return TrackApplicationResponse.FromEntity(entity.Track, entity.ListensCount);
         }

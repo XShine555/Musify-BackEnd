@@ -1,18 +1,20 @@
-using ErrorOr;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack
 {
+    public union UnregisterPlayBackDeviceResult(Success) : IAppResult<Success>;
+
     public record UnregisterPlayBackDeviceCommand(long UserId, Guid DeviceId)
-        : ICommand<ErrorOr<Success>>;
+        : ICommand<UnregisterPlayBackDeviceResult>;
 
     public class UnregisterPlayBackDeviceCommandHandler(IDatabase database, IEventBus eventBus)
-        : ICommandHandler<UnregisterPlayBackDeviceCommand, ErrorOr<Success>>
+        : ICommandHandler<UnregisterPlayBackDeviceCommand, UnregisterPlayBackDeviceResult>
     {
-        public async ValueTask<ErrorOr<Success>> Handle(
+        public async ValueTask<UnregisterPlayBackDeviceResult> Handle(
             UnregisterPlayBackDeviceCommand command,
             CancellationToken cancellationToken)
         {

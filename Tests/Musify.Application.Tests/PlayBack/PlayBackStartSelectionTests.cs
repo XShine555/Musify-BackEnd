@@ -1,9 +1,9 @@
-using ErrorOr;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Contexts;
 using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Services;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects.PlayBack;
 using Musify.Tests.Shared;
@@ -31,8 +31,8 @@ namespace Musify.Application.Tests.PlayBack
 
             var result = _queue.Apply(state, command, [entry], TestClock.Now);
 
-            Assert.True(result.IsError);
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            result.AssertError<IAppError>();
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
             Assert.Empty(state.Items);
             Assert.Null(state.CurrentEntryId);
         }
@@ -45,8 +45,8 @@ namespace Musify.Application.Tests.PlayBack
 
             var result = _queue.Apply(new PlayBackState(), command, [entry], TestClock.Now);
 
-            Assert.True(result.IsError);
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            result.AssertError<IAppError>();
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
 
         [Fact]
@@ -61,7 +61,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var result = _queue.Apply(state, command, [first, second], TestClock.Now);
 
-            Assert.False(result.IsError);
+            result.AssertSuccess();
             Assert.Equal(second.Id, state.CurrentEntryId);
         }
 
@@ -72,8 +72,8 @@ namespace Musify.Application.Tests.PlayBack
 
             var result = _queue.Apply(new PlayBackState(), command, [], TestClock.Now);
 
-            Assert.True(result.IsError);
-            Assert.Equal(ErrorType.Validation, result.FirstError.Type);
+            result.AssertError<IAppError>();
+            Assert.IsAssignableFrom<ValidationFailed>(result.Value);
         }
     }
 }
