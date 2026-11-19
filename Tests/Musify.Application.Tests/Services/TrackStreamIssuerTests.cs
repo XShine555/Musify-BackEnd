@@ -17,7 +17,8 @@ namespace Musify.Application.Tests.Services
             _ticketService,
             TestConfigurations.Track(),
             TestConfigurations.StreamGateway("https://stream.musify.test/"),
-            playback ?? TestConfigurations.PlayBack());
+            playback ?? TestConfigurations.PlayBack(),
+            TimeProvider.System);
 
         [Fact]
         public async Task IssueAsync_BuildsManifestUrlAndRecordsListeningHistory()

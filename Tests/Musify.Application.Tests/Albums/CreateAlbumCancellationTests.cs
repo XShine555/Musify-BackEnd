@@ -25,6 +25,7 @@ namespace Musify.Application.Tests.Albums
             database.Users.Add(user);
             var intent = new UploadIntent
             {
+                CreatedAt = DateTime.UtcNow,
                 UserId = user.Id,
                 Bucket = "bucket",
                 Key = "source.png",
@@ -48,7 +49,7 @@ namespace Musify.Application.Tests.Albums
                     cancellation.Token.ThrowIfCancellationRequested();
                 });
             var handler = new CreateAlbumCommandHandler(eventBus, database,
-                new UploadIntentValidator(database, storage), NullLogger<CreateAlbumCommandHandler>.Instance,
+                new UploadIntentValidator(database, storage, TimeProvider.System), NullLogger<CreateAlbumCommandHandler>.Instance,
                 new ApplicationStorageConfiguration { Bucket = "bucket" }, new AlbumConfiguration(),
                 new UploadIntentConfiguration());
 

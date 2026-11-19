@@ -147,6 +147,7 @@ namespace Musify.Application.Tests.TestSupport
             DateTime? expiresAt = null) =>
             new()
             {
+                CreatedAt = DateTime.UtcNow,
                 UserId = userId,
                 Bucket = bucket,
                 Key = key,

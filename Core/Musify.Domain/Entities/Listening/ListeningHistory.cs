@@ -20,7 +20,7 @@ namespace Musify.Domain.Entities.Listening
         public required Guid TrackId { get; set; }
 
         [Required]
-        public DateTime ListenedAt { get; set; } = DateTime.UtcNow;
+        public required DateTime ListenedAt { get; set; }
 
         public double? PlayedSeconds { get; set; }
 

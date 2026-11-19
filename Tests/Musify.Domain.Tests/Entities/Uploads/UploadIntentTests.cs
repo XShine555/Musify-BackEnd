@@ -8,6 +8,7 @@ namespace Musify.Domain.Tests.Entities.Uploads
     {
         static UploadIntent CreateIntent(DateTime? expiresAt = null) => new UploadIntent()
         {
+            CreatedAt = DateTime.UtcNow,
             UserId = 1,
             Bucket = "bucket",
             Key = "key",

@@ -15,7 +15,8 @@ namespace Musify.Application.PlayLists
 
     public class AddTrackToPlayListCommandHandler(
         IDatabase database,
-        ILogger<AddTrackToPlayListCommandHandler> logger)
+        ILogger<AddTrackToPlayListCommandHandler> logger,
+        TimeProvider timeProvider)
         : ICommandHandler<AddTrackToPlayListCommand, ErrorOr<Success>>
     {
         public async ValueTask<ErrorOr<Success>> Handle(AddTrackToPlayListCommand request, CancellationToken cancellationToken)
@@ -62,6 +63,7 @@ namespace Musify.Application.PlayLists
 
             await database.PlayListHasTracks.AddAsync(new PlayListHasTrack
             {
+                AddedAt = timeProvider.GetUtcNow().UtcDateTime,
                 PlayListId = request.PlayListId,
                 TrackId = request.TrackId,
                 Position = nextPosition

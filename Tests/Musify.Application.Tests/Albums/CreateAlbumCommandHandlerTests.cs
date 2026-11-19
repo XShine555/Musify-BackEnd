@@ -18,7 +18,7 @@ namespace Musify.Application.Tests.Albums
         CreateAlbumCommandHandler CreateHandler() => new CreateAlbumCommandHandler(
             _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService),
+            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
             NoOpLogger<CreateAlbumCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Album(),

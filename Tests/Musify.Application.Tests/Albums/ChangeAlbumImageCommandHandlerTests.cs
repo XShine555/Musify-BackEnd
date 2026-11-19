@@ -19,7 +19,7 @@ namespace Musify.Application.Tests.Albums
         ChangeAlbumImageCommandHandler CreateHandler() => new ChangeAlbumImageCommandHandler(
             _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService),
+            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
             NoOpLogger<ChangeAlbumImageCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Album(),

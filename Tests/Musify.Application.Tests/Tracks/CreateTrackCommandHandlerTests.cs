@@ -27,7 +27,7 @@ namespace Musify.Application.Tests.Tracks
             return new CreateTrackCommandHandler(
                 Database,
                 _eventBus,
-                new UploadIntentValidator(Database, _storageService),
+                new UploadIntentValidator(Database, _storageService, TimeProvider.System),
                 NoOpLogger<CreateTrackCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.Track(),

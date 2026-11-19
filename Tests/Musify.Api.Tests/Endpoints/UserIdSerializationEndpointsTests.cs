@@ -71,12 +71,12 @@ namespace Musify.Api.Tests.Endpoints
             database.AddRange(track, album, playlist);
             database.AddRange(
                 new UserHasTrack { UserId = userId, TrackId = track.Id },
-                new AlbumHasTrack { AlbumId = album.Id, TrackId = track.Id },
-                new PlayListHasTrack { PlayListId = playlist.Id, TrackId = track.Id, Position = 0 },
-                new TrackLike { UserId = userId, TrackId = track.Id },
-                new ListeningHistory { UserId = userId, TrackId = track.Id, IsCounted = true },
-                new UserFollow { FollowerId = userId, FollowedId = otherId },
-                new UserFollow { FollowerId = otherId, FollowedId = userId });
+                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = track.Id },
+                new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playlist.Id, TrackId = track.Id, Position = 0 },
+                new TrackLike { CreatedAt = DateTime.UtcNow, UserId = userId, TrackId = track.Id },
+                new ListeningHistory { ListenedAt = DateTime.UtcNow, UserId = userId, TrackId = track.Id, IsCounted = true },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = userId, FollowedId = otherId },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = otherId, FollowedId = userId });
             await database.SaveChangesAsync(Token);
             using var client = fixture.CreateAuthenticatedClient(userId);
             using var other = fixture.CreateAuthenticatedClient(otherId);

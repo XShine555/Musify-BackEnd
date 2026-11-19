@@ -5,7 +5,7 @@ namespace Musify.Api.Validators.Albums
 {
     public sealed class CreateAlbumRequestValidator : AbstractValidator<CreateAlbumRequest>
     {
-        public CreateAlbumRequestValidator()
+        public CreateAlbumRequestValidator(TimeProvider timeProvider)
         {
             RuleFor(x => x.Title)
                 .NotEmpty()
@@ -15,7 +15,7 @@ namespace Musify.Api.Validators.Albums
                 .MaximumLength(256);
 
             RuleFor(x => x.ReleaseYear)
-                .InclusiveBetween(AlbumReleaseYear.Earliest, AlbumReleaseYear.Latest)
+                .InclusiveBetween(AlbumReleaseYear.Earliest, AlbumReleaseYear.GetLatest(timeProvider))
                 .When(x => x.ReleaseYear.HasValue);
 
             RuleFor(x => x.PictureIntentId)

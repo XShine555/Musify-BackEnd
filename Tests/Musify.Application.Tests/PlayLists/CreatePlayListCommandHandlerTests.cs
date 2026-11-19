@@ -18,7 +18,7 @@ namespace Musify.Application.Tests.PlayLists
         CreatePlayListCommandHandler CreateHandler() => new CreatePlayListCommandHandler(
             _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService),
+            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
             NoOpLogger<CreatePlayListCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.PlayList(),

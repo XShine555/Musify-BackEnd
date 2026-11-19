@@ -9,7 +9,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class FollowUserCommandHandlerTests : HandlerTestBase
     {
-        FollowUserCommandHandler CreateHandler() => new FollowUserCommandHandler(Database, NoOpLogger<FollowUserCommandHandler>());
+        FollowUserCommandHandler CreateHandler() => new FollowUserCommandHandler(Database, NoOpLogger<FollowUserCommandHandler>(), TimeProvider.System);
 
         [Fact]
         public async Task Handle_ValidTarget_CreatesFollow()
@@ -29,7 +29,7 @@ namespace Musify.Application.Tests.Users
         {
             var follower = TestEntities.User(1, "follower");
             var followed = TestEntities.User(2, "followed");
-            await SeedAsync(follower, followed, new UserFollow { FollowerId = follower.Id, FollowedId = followed.Id });
+            await SeedAsync(follower, followed, new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = follower.Id, FollowedId = followed.Id });
 
             var result = await CreateHandler().Handle(new FollowUserCommand(follower.Id, followed.Id), TestContext.Current.CancellationToken);
 

@@ -38,10 +38,10 @@ namespace Musify.Domain.Entities.Albums
         public LifeCycleStatus LifeCycleStatus { get; set; } = LifeCycleStatus.Active;
 
         [Required]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; }
 
         [Required]
-        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime UpdatedAt { get; set; }
 
         public ICollection<AlbumHasTrack> AlbumTracks { get; set; } = new List<AlbumHasTrack>();
     }

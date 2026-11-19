@@ -22,7 +22,7 @@ namespace Musify.Domain.Entities.Albums
         public int TrackNumber { get; set; } = 1;
 
         [Required]
-        public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+        public required DateTime AddedAt { get; set; }
 
         [ForeignKey(nameof(AlbumId))]
         public Album Album { get; set; }

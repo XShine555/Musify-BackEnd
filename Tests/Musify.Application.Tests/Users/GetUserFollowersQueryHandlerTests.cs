@@ -20,7 +20,7 @@ namespace Musify.Application.Tests.Users
         {
             var user = TestEntities.User(1, "user");
             var follower = TestEntities.User(2, "follower");
-            await SeedAsync(user, follower, new UserFollow { FollowerId = follower.Id, FollowedId = user.Id });
+            await SeedAsync(user, follower, new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = follower.Id, FollowedId = user.Id });
 
             var result = await SendAsync(user.Id, user.Id);
 
@@ -38,10 +38,10 @@ namespace Musify.Application.Tests.Users
             var other = TestEntities.User(3, "other");
             await SeedAsync(
                 viewer, user, other,
-                new UserFollow { FollowerId = viewer.Id, FollowedId = user.Id },
-                new UserFollow { FollowerId = user.Id, FollowedId = viewer.Id },
-                new UserFollow { FollowerId = other.Id, FollowedId = user.Id },
-                new UserFollow { FollowerId = viewer.Id, FollowedId = other.Id });
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = viewer.Id, FollowedId = user.Id },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = user.Id, FollowedId = viewer.Id },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = other.Id, FollowedId = user.Id },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = viewer.Id, FollowedId = other.Id });
 
             var result = await SendAsync(viewer.Id, user.Id);
 
@@ -55,7 +55,7 @@ namespace Musify.Application.Tests.Users
         {
             var viewer = TestEntities.User(1, "viewer");
             var user = TestEntities.User(2, "user");
-            await SeedAsync(viewer, user, new UserFollow { FollowerId = viewer.Id, FollowedId = user.Id });
+            await SeedAsync(viewer, user, new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = viewer.Id, FollowedId = user.Id });
 
             var result = await SendAsync(viewer.Id, user.Id);
 
@@ -67,7 +67,7 @@ namespace Musify.Application.Tests.Users
         {
             var viewer = TestEntities.User(1, "viewer");
             var user = TestEntities.User(2, "user");
-            await SeedAsync(viewer, user, new UserFollow { FollowerId = user.Id, FollowedId = viewer.Id });
+            await SeedAsync(viewer, user, new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = user.Id, FollowedId = viewer.Id });
 
             var result = await SendAsync(viewer.Id, user.Id);
 

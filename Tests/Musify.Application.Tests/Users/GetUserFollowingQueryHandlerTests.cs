@@ -18,8 +18,8 @@ namespace Musify.Application.Tests.Users
             var followedB = TestEntities.User(3, "followedB");
             await SeedAsync(
                 user, followedA, followedB,
-                new UserFollow { FollowerId = user.Id, FollowedId = followedA.Id },
-                new UserFollow { FollowerId = user.Id, FollowedId = followedB.Id });
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = user.Id, FollowedId = followedA.Id },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = user.Id, FollowedId = followedB.Id });
 
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(null, user.Id, 1, 20), TestContext.Current.CancellationToken);
 
@@ -37,9 +37,9 @@ namespace Musify.Application.Tests.Users
             var followedB = TestEntities.User(4, "followedB");
             await SeedAsync(
                 viewer, user, followedA, followedB,
-                new UserFollow { FollowerId = user.Id, FollowedId = followedA.Id },
-                new UserFollow { FollowerId = user.Id, FollowedId = followedB.Id },
-                new UserFollow { FollowerId = viewer.Id, FollowedId = followedA.Id });
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = user.Id, FollowedId = followedA.Id },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = user.Id, FollowedId = followedB.Id },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = viewer.Id, FollowedId = followedA.Id });
 
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(viewer.Id, user.Id, 1, 20), TestContext.Current.CancellationToken);
 
@@ -52,9 +52,9 @@ namespace Musify.Application.Tests.Users
         {
             await SeedAsync(
                 TestEntities.User(1, "user"), TestEntities.User(2, "a"), TestEntities.User(3, "b"), TestEntities.User(4, "c"),
-                new UserFollow { FollowerId = 1, FollowedId = 2 },
-                new UserFollow { FollowerId = 1, FollowedId = 3 },
-                new UserFollow { FollowerId = 1, FollowedId = 4 });
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = 1, FollowedId = 2 },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = 1, FollowedId = 3 },
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = 1, FollowedId = 4 });
 
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(null, 1, 2, 2), TestContext.Current.CancellationToken);
 

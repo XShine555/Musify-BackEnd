@@ -115,6 +115,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             var sourceKey = $"{prefix}/source.png";
             var intent = new UploadIntent
             {
+                CreatedAt = DateTime.UtcNow,
                 UserId = user.Id,
                 Bucket = InfrastructureTestFixture.S3Bucket,
                 Key = sourceKey,

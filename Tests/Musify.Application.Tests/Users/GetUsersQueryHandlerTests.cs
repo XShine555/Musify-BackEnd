@@ -37,7 +37,7 @@ namespace Musify.Application.Tests.Users
         {
             await SeedAsync(
                 TestEntities.User(1, "viewer"), TestEntities.User(2, "alice"), TestEntities.User(3, "bob"),
-                new UserFollow { FollowerId = 1, FollowedId = 2 });
+                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = 1, FollowedId = 2 });
 
             var result = await CreateHandler().Handle(new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: null, ViewerId: 1), TestContext.Current.CancellationToken);
 

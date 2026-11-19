@@ -14,7 +14,8 @@ namespace Musify.Application.Likes
 
     public class ToggleTrackLikeCommandHandler(
         IDatabase database,
-        ILogger<ToggleTrackLikeCommandHandler> logger)
+        ILogger<ToggleTrackLikeCommandHandler> logger,
+        TimeProvider timeProvider)
         : ICommandHandler<ToggleTrackLikeCommand, ErrorOr<bool>>
     {
         public async ValueTask<ErrorOr<bool>> Handle(ToggleTrackLikeCommand request, CancellationToken cancellationToken)
@@ -43,6 +44,7 @@ namespace Musify.Application.Likes
             {
                 changedLike = new TrackLike
                 {
+                    CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
                     UserId = request.UserId,
                     TrackId = request.TrackId
                 };

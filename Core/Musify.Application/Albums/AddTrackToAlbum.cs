@@ -15,7 +15,8 @@ namespace Musify.Application.Albums
 
     public class AddTrackToAlbumCommandHandler(
         IDatabase database,
-        ILogger<AddTrackToAlbumCommandHandler> logger)
+        ILogger<AddTrackToAlbumCommandHandler> logger,
+        TimeProvider timeProvider)
         : ICommandHandler<AddTrackToAlbumCommand, ErrorOr<Success>>
     {
         public async ValueTask<ErrorOr<Success>> Handle(AddTrackToAlbumCommand request, CancellationToken cancellationToken)
@@ -69,6 +70,7 @@ namespace Musify.Application.Albums
 
             await database.AlbumHasTracks.AddAsync(new AlbumHasTrack
             {
+                AddedAt = timeProvider.GetUtcNow().UtcDateTime,
                 AlbumId = request.AlbumId,
                 TrackId = request.TrackId,
                 TrackNumber = nextTrackNumber

@@ -15,7 +15,7 @@ namespace Musify.Application.Tests.Services
 
         readonly User _owner = TestEntities.User();
 
-        UploadIntentValidator CreateValidator() => new UploadIntentValidator(Database, _storageService);
+        UploadIntentValidator CreateValidator() => new UploadIntentValidator(Database, _storageService, TimeProvider.System);
 
         [Fact]
         public async Task ValidateAndLoadAsync_UploadedObjectWithinLimits_ReturnsTheIntent()

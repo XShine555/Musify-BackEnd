@@ -281,10 +281,10 @@ namespace Musify.Application.Tests.PlayBack
             var (first, second) = await SeedTracksAsync();
             var playlist = TestEntities.PlayList(1);
             playlist.User = await Database.Users.SingleAsync(Token);
-            var firstEntry = new PlayListHasTrack { PlayListId = playlist.Id, TrackId = first.Id, Position = 0 };
-            var duplicate = new PlayListHasTrack { PlayListId = playlist.Id, TrackId = first.Id, Position = 1 };
+            var firstEntry = new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playlist.Id, TrackId = first.Id, Position = 0 };
+            var duplicate = new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playlist.Id, TrackId = first.Id, Position = 1 };
             await SeedAsync(playlist, firstEntry, duplicate,
-                new PlayListHasTrack { PlayListId = playlist.Id, TrackId = second.Id, Position = 2 });
+                new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playlist.Id, TrackId = second.Id, Position = 2 });
 
             var started = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new SourceItemPlayBackStart(duplicate.Id))), Token);
             Assert.False(started.IsError);

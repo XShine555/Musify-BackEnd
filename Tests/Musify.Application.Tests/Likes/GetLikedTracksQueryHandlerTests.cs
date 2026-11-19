@@ -45,7 +45,7 @@ namespace Musify.Application.Tests.Likes
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
             var track = TestEntities.Track(owner);
-            await SeedAsync(owner, stranger, track, new TrackLike { UserId = stranger.Id, TrackId = track.Id });
+            await SeedAsync(owner, stranger, track, new TrackLike { CreatedAt = DateTime.UtcNow, UserId = stranger.Id, TrackId = track.Id });
 
             var result = await CreateHandler().Handle(new GetLikedTracksQuery(owner.Id, 1, 10), TestContext.Current.CancellationToken);
 

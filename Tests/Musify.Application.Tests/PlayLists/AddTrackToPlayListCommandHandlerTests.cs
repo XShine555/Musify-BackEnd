@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class AddTrackToPlayListCommandHandlerTests : HandlerTestBase
     {
-        AddTrackToPlayListCommandHandler CreateHandler() => new AddTrackToPlayListCommandHandler(Database, NoOpLogger<AddTrackToPlayListCommandHandler>());
+        AddTrackToPlayListCommandHandler CreateHandler() => new AddTrackToPlayListCommandHandler(Database, NoOpLogger<AddTrackToPlayListCommandHandler>(), TimeProvider.System);
 
         [Fact]
         public async Task Handle_FirstTrack_AddsItAtPositionZero()
@@ -37,7 +37,7 @@ namespace Musify.Application.Tests.PlayLists
             var newTrack = TestEntities.Track(owner, "New");
             await SeedAsync(
                 owner, playList, existingTrack, newTrack,
-                new PlayListHasTrack { PlayListId = playList.Id, TrackId = existingTrack.Id, Position = 0 });
+                new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playList.Id, TrackId = existingTrack.Id, Position = 0 });
 
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(owner.Id, playList.Id, newTrack.Id), TestContext.Current.CancellationToken);
 
@@ -85,7 +85,7 @@ namespace Musify.Application.Tests.PlayLists
             var owner = TestEntities.User();
             var playList = TestEntities.PlayList(owner.Id);
             var track = TestEntities.Track(owner);
-            await SeedAsync(owner, playList, track, new PlayListHasTrack { PlayListId = playList.Id, TrackId = track.Id, Position = 0 });
+            await SeedAsync(owner, playList, track, new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playList.Id, TrackId = track.Id, Position = 0 });
 
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(owner.Id, playList.Id, track.Id), TestContext.Current.CancellationToken);
 

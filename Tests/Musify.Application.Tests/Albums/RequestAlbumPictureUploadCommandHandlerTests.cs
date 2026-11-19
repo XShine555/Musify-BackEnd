@@ -22,7 +22,7 @@ namespace Musify.Application.Tests.Albums
 
             return new RequestAlbumPictureUploadCommandHandler(
                 Database,
-                new UploadIntentValidator(Database, _storageService),
+                new UploadIntentValidator(Database, _storageService, TimeProvider.System),
                 _storageService,
                 NoOpLogger<RequestAlbumPictureUploadCommandHandler>(),
                 TestConfigurations.Storage(),

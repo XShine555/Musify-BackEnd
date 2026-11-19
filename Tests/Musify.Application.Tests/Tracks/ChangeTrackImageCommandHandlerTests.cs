@@ -19,7 +19,7 @@ namespace Musify.Application.Tests.Tracks
         ChangeTrackImageCommandHandler CreateHandler() => new ChangeTrackImageCommandHandler(
             Database,
             _eventBus,
-            new UploadIntentValidator(Database, _storageService),
+            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
             NoOpLogger<ChangeTrackImageCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Track(),

@@ -23,7 +23,8 @@ namespace Musify.Application.Tests.Tracks
                 _ticketService,
                 TestConfigurations.Track(),
                 TestConfigurations.StreamGateway("https://stream.musify.test"),
-                playback ?? TestConfigurations.PlayBack());
+                playback ?? TestConfigurations.PlayBack(),
+                TimeProvider.System);
 
             return new GetTrackStreamQueryHandler(Database, issuer, playback ?? TestConfigurations.PlayBack(), NoOpLogger<GetTrackStreamQueryHandler>());
         }

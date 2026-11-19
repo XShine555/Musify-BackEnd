@@ -45,13 +45,12 @@ namespace Musify.Domain.Entities.Uploads
         public DateTime ExpiresAt { get; set; }
 
         [Required]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public required DateTime CreatedAt { get; set; }
 
         [NotMapped]
         public bool IsConsumed => Status == UploadIntentStatus.Consumed;
 
-        [NotMapped]
-        public bool IsExpired => Status == UploadIntentStatus.Expired || ExpiresAt < DateTime.UtcNow;
+        public bool IsExpiredAt(DateTime now) => Status == UploadIntentStatus.Expired || ExpiresAt < now;
 
         public void Consume()
         {

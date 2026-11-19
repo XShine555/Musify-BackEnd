@@ -11,7 +11,8 @@ namespace Musify.Application.Services
 {
     public sealed class UploadIntentValidator(
         IDatabase database,
-        IStorageService storageService)
+        IStorageService storageService,
+        TimeProvider timeProvider)
     {
         public const string NotFoundMessage = "Upload intent not found or not accessible.";
 
@@ -118,7 +119,7 @@ namespace Musify.Application.Services
             if (intent.IsConsumed)
                 return Error.Conflict(description: AlreadyConsumedMessage);
 
-            if (intent.IsExpired)
+            if (intent.IsExpiredAt(timeProvider.GetUtcNow().UtcDateTime))
                 return Error.Validation(description: ExpiredMessage);
 
             var metadata = await storageService.HeadObjectAsync(intent.Bucket, intent.Key, cancellationToken);

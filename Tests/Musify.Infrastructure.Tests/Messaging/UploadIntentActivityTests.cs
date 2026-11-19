@@ -91,6 +91,7 @@ namespace Musify.Infrastructure.Tests.Messaging
         {
             return new UploadIntent
             {
+                CreatedAt = DateTime.UtcNow,
                 UserId = userId,
                 Bucket = "bucket",
                 Key = Guid.NewGuid().ToString(),

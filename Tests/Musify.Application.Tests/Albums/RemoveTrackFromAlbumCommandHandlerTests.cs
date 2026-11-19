@@ -24,9 +24,9 @@ namespace Musify.Application.Tests.Albums
             var third = TestEntities.Track(owner, "Third");
             await SeedAsync(
                 owner, album, first, second, third,
-                new AlbumHasTrack { AlbumId = album.Id, TrackId = first.Id, TrackNumber = 1 },
-                new AlbumHasTrack { AlbumId = album.Id, TrackId = second.Id, TrackNumber = 2 },
-                new AlbumHasTrack { AlbumId = album.Id, TrackId = third.Id, TrackNumber = 3 });
+                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = first.Id, TrackNumber = 1 },
+                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = second.Id, TrackNumber = 2 },
+                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = third.Id, TrackNumber = 3 });
 
             var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(owner.Id, album.Id, second.Id), TestContext.Current.CancellationToken);
 

@@ -11,7 +11,8 @@ namespace Musify.Application.Users
 
     public class FollowUserCommandHandler(
         IDatabase database,
-        ILogger<FollowUserCommandHandler> logger)
+        ILogger<FollowUserCommandHandler> logger,
+        TimeProvider timeProvider)
         : ICommandHandler<FollowUserCommand, ErrorOr<Success>>
     {
         public async ValueTask<ErrorOr<Success>> Handle(FollowUserCommand request, CancellationToken cancellationToken)
@@ -38,6 +39,7 @@ namespace Musify.Application.Users
 
             var follow = new UserFollow
             {
+                CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
                 FollowerId = request.FollowerId,
                 FollowedId = request.FollowedId
             };

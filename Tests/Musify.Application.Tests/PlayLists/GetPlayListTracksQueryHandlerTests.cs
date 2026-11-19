@@ -22,8 +22,8 @@ namespace Musify.Application.Tests.PlayLists
             var first = TestEntities.Track(owner, "First");
             await SeedAsync(
                 owner, playList, second, first,
-                new PlayListHasTrack { PlayListId = playList.Id, TrackId = second.Id, Position = 1 },
-                new PlayListHasTrack { PlayListId = playList.Id, TrackId = first.Id, Position = 0 });
+                new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playList.Id, TrackId = second.Id, Position = 1 },
+                new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playList.Id, TrackId = first.Id, Position = 0 });
 
             var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id), TestContext.Current.CancellationToken);
 
@@ -55,8 +55,8 @@ namespace Musify.Application.Tests.PlayLists
             removing.LifeCycleStatus = LifeCycleStatus.Removing;
             await SeedAsync(
                 owner, playList, active, removing,
-                new PlayListHasTrack { PlayListId = playList.Id, TrackId = active.Id, Position = 0 },
-                new PlayListHasTrack { PlayListId = playList.Id, TrackId = removing.Id, Position = 1 });
+                new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playList.Id, TrackId = active.Id, Position = 0 },
+                new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playList.Id, TrackId = removing.Id, Position = 1 });
 
             var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 

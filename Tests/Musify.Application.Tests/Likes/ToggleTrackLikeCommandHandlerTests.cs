@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.Likes
     public sealed class ToggleTrackLikeCommandHandlerTests : HandlerTestBase
     {
         ToggleTrackLikeCommandHandler CreateHandler() =>
-            new(Database, NoOpLogger<ToggleTrackLikeCommandHandler>());
+            new(Database, NoOpLogger<ToggleTrackLikeCommandHandler>(), TimeProvider.System);
 
         [Fact]
         public async Task Handle_TrackNotLiked_LikesIt()
@@ -33,7 +33,7 @@ namespace Musify.Application.Tests.Likes
         {
             var owner = TestEntities.User();
             var track = TestEntities.Track(owner);
-            await SeedAsync(owner, track, new TrackLike { UserId = owner.Id, TrackId = track.Id });
+            await SeedAsync(owner, track, new TrackLike { CreatedAt = DateTime.UtcNow, UserId = owner.Id, TrackId = track.Id });
 
             var result = await CreateHandler().Handle(
                 new ToggleTrackLikeCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);

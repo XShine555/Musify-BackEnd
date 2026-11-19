@@ -23,7 +23,7 @@ namespace Musify.Application.Tests.Tracks
 
             return new RequestTrackUploadUrlsCommandHandler(
                 Database,
-                new UploadIntentValidator(Database, _storageService),
+                new UploadIntentValidator(Database, _storageService, TimeProvider.System),
                 _storageService,
                 NoOpLogger<RequestTrackUploadUrlsCommandHandler>(),
                 TestConfigurations.Storage(),

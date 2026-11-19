@@ -21,7 +21,7 @@ namespace Musify.Domain.Entities.Uploads
         public required string ContentType { get; set; }
 
         [Required]
-        public DateTime CreatedTime { get; set; } = DateTime.UtcNow;
+        public required DateTime CreatedTime { get; set; }
 
         [Required]
         public UploadState State { get; set; } = UploadState.Pending;

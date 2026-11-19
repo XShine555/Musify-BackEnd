@@ -22,7 +22,7 @@ namespace Musify.Application.Tests.PlayLists
 
             return new RequestPlayListPictureUploadCommandHandler(
                 Database,
-                new UploadIntentValidator(Database, _storageService),
+                new UploadIntentValidator(Database, _storageService, TimeProvider.System),
                 _storageService,
                 NoOpLogger<RequestPlayListPictureUploadCommandHandler>(),
                 TestConfigurations.Storage(),

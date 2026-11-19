@@ -17,7 +17,7 @@ namespace Musify.Domain.Entities.Users
         public required long FollowedId { get; set; }
 
         [Required]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public required DateTime CreatedAt { get; set; }
 
         [ForeignKey(nameof(FollowerId))]
         public User Follower { get; set; }

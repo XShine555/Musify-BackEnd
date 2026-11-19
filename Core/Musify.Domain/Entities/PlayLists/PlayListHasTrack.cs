@@ -22,7 +22,7 @@ namespace Musify.Domain.Entities.PlayLists
         public int Position { get; set; } = 0;
 
         [Required]
-        public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+        public required DateTime AddedAt { get; set; }
 
         [ForeignKey(nameof(PlayListId))]
         public PlayList PlayList { get; set; }

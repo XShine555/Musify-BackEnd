@@ -19,7 +19,7 @@ namespace Musify.Domain.Entities.Tracks
         public required Guid TrackId { get; set; }
 
         [Required]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public required DateTime CreatedAt { get; set; }
 
         [ForeignKey(nameof(UserId))]
         public User User { get; set; }

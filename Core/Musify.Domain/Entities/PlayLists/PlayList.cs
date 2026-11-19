@@ -36,10 +36,10 @@ namespace Musify.Domain.Entities.PlayLists
         public PlaylistVisibility Visibility { get; set; } = PlaylistVisibility.Private;
 
         [Required]
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; }
 
         [Required]
-        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime UpdatedAt { get; set; }
 
         [ForeignKey(nameof(UserId))]
         public User User { get; set; }

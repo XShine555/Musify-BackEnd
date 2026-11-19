@@ -194,6 +194,7 @@ namespace Musify.Infrastructure.Services
 
             var upload = new Upload
             {
+                CreatedTime = timeProvider.GetUtcNow().UtcDateTime,
                 Id = Guid.NewGuid(),
                 Bucket = bucket,
                 Key = key,

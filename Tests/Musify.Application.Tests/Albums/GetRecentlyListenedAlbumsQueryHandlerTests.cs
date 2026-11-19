@@ -22,8 +22,8 @@ namespace Musify.Application.Tests.Albums
             var newerTrack = TestEntities.Track(owner, "In newer album");
             await SeedAsync(
                 owner, olderAlbum, newerAlbum, olderTrack, newerTrack,
-                new AlbumHasTrack { AlbumId = olderAlbum.Id, TrackId = olderTrack.Id, TrackNumber = 1 },
-                new AlbumHasTrack { AlbumId = newerAlbum.Id, TrackId = newerTrack.Id, TrackNumber = 1 },
+                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = olderAlbum.Id, TrackId = olderTrack.Id, TrackNumber = 1 },
+                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = newerAlbum.Id, TrackId = newerTrack.Id, TrackNumber = 1 },
                 TestEntities.ListeningHistory(owner.Id, olderTrack.Id, DateTime.UtcNow.AddDays(-2)),
                 TestEntities.ListeningHistory(owner.Id, newerTrack.Id, DateTime.UtcNow.AddDays(-1)));
 
@@ -51,7 +51,7 @@ namespace Musify.Application.Tests.Albums
             var owner = TestEntities.User();
             var albums = Enumerable.Range(1, 3).Select(i => TestEntities.Album(owner.Id, $"Album {i}")).ToList();
             var tracks = albums.Select((_, i) => TestEntities.Track(owner, $"Track {i}")).ToList();
-            var links = albums.Zip(tracks, (album, track) => new AlbumHasTrack { AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 }).ToList();
+            var links = albums.Zip(tracks, (album, track) => new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 }).ToList();
             var histories = tracks.Select((track, i) => TestEntities.ListeningHistory(owner.Id, track.Id, DateTime.UtcNow.AddMinutes(-i))).ToList();
             await SeedAsync([owner, .. albums, .. tracks, .. links, .. histories]);
 
@@ -71,8 +71,8 @@ namespace Musify.Application.Tests.Albums
             var skippedTrack = TestEntities.Track(owner, "In skipped");
             await SeedAsync(
                 owner, countedAlbum, skippedAlbum, countedTrack, skippedTrack,
-                new AlbumHasTrack { AlbumId = countedAlbum.Id, TrackId = countedTrack.Id, TrackNumber = 1 },
-                new AlbumHasTrack { AlbumId = skippedAlbum.Id, TrackId = skippedTrack.Id, TrackNumber = 1 },
+                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = countedAlbum.Id, TrackId = countedTrack.Id, TrackNumber = 1 },
+                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = skippedAlbum.Id, TrackId = skippedTrack.Id, TrackNumber = 1 },
                 TestEntities.ListeningHistory(owner.Id, countedTrack.Id, DateTime.UtcNow.AddDays(-1), playedSeconds: 120),
                 TestEntities.ListeningHistory(owner.Id, skippedTrack.Id, DateTime.UtcNow, playedSeconds: 1, isCounted: false));
 

@@ -78,7 +78,7 @@ namespace Musify.Infrastructure.Tests.Persistence
             var albumTitle = "Cascade Album";
             var album = new Album { Title = albumTitle, NormalizedTitle = albumTitle.ToUpperInvariant(), OwnerUserId = user.Id };
             var track = BuildTrack(user, $"cascade-{Guid.NewGuid():N}");
-            var link = new AlbumHasTrack { AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 };
+            var link = new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 };
 
             await database.AddRangeAsync(user, album, track, link);
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);

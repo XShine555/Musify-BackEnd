@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class AddTrackToAlbumCommandHandlerTests : HandlerTestBase
     {
-        AddTrackToAlbumCommandHandler CreateHandler() => new AddTrackToAlbumCommandHandler(Database, NoOpLogger<AddTrackToAlbumCommandHandler>());
+        AddTrackToAlbumCommandHandler CreateHandler() => new AddTrackToAlbumCommandHandler(Database, NoOpLogger<AddTrackToAlbumCommandHandler>(), TimeProvider.System);
 
         [Fact]
         public async Task Handle_FirstTrack_AddsItAtNumberOne()
@@ -86,7 +86,7 @@ namespace Musify.Application.Tests.Albums
             var owner = TestEntities.User();
             var album = TestEntities.Album(owner.Id);
             var track = TestEntities.Track(owner);
-            var link = new AlbumHasTrack { AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 };
+            var link = new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 };
             await SeedAsync(owner, album, track, link);
 
             var result = await CreateHandler().Handle(new AddTrackToAlbumCommand(owner.Id, album.Id, track.Id), TestContext.Current.CancellationToken);
@@ -101,7 +101,7 @@ namespace Musify.Application.Tests.Albums
             var album = TestEntities.Album(owner.Id);
             var firstTrack = TestEntities.Track(owner, "First");
             var secondTrack = TestEntities.Track(owner, "Second");
-            var existingLink = new AlbumHasTrack { AlbumId = album.Id, TrackId = firstTrack.Id, TrackNumber = 3 };
+            var existingLink = new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = firstTrack.Id, TrackNumber = 3 };
             await SeedAsync(owner, album, firstTrack, secondTrack, existingLink);
 
             var result = await CreateHandler().Handle(new AddTrackToAlbumCommand(owner.Id, album.Id, secondTrack.Id), TestContext.Current.CancellationToken);

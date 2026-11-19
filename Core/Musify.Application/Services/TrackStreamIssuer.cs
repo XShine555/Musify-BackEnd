@@ -10,7 +10,8 @@ namespace Musify.Application.Services
         IStreamTicketService ticketService,
         TrackConfiguration trackConfiguration,
         StreamGatewayConfiguration streamGatewayConfiguration,
-        PlayBackConfiguration playbackConfiguration)
+        PlayBackConfiguration playbackConfiguration,
+        TimeProvider timeProvider)
     {
         public async Task<TrackStreamResponse> IssueAsync(
             Guid trackId,
@@ -35,6 +36,7 @@ namespace Musify.Application.Services
             {
                 var newListeningHistory = new ListeningHistory
                 {
+                    ListenedAt = timeProvider.GetUtcNow().UtcDateTime,
                     UserId = userId.Value,
                     TrackId = trackId,
                 };

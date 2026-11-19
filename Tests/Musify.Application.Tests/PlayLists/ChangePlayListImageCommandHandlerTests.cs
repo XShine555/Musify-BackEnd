@@ -19,7 +19,7 @@ namespace Musify.Application.Tests.PlayLists
         ChangePlayListImageCommandHandler CreateHandler() => new ChangePlayListImageCommandHandler(
             _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService),
+            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
             NoOpLogger<ChangePlayListImageCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.PlayList(),

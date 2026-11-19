@@ -77,6 +77,7 @@ namespace Musify.Application.Tracks
 
                 var intent = new UploadIntent
                 {
+                    CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
                     UserId = request.UserId,
                     Bucket = storageConfiguration.Bucket,
                     Key = tempKey,

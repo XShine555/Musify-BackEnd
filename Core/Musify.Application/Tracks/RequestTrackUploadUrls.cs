@@ -92,6 +92,7 @@ namespace Musify.Application.Tracks
 
                 var pictureIntent = new UploadIntent
                 {
+                    CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
                     UserId = request.UserId,
                     Bucket = storageConfiguration.Bucket,
                     Key = tempPictureKey,
@@ -104,6 +105,7 @@ namespace Musify.Application.Tracks
 
                 var audioIntent = new UploadIntent
                 {
+                    CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
                     UserId = request.UserId,
                     Bucket = storageConfiguration.Bucket,
                     Key = tempAudioKey,
