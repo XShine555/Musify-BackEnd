@@ -1,80 +1,40 @@
-# Development environment
+# Development
 
-How to run the Backend locally and test it. Compose and environment setup are
-owned by the independent Deploy repository; see its README for the current
-stack instructions.
+Compose and environment setup belong to the Deploy repository; see its README.
 
 ## Startup
 
-Bring up the separate `VPS Services` repository first (Postgres, Zitadel,
-SeaweedFS, RabbitMQ, Jaeger, see its own README for the exact command), then:
+1. Start VPS Services (Postgres, Zitadel, SeaweedFS, RabbitMQ, Jaeger).
+2. From Deploy, run its bootstrap jobs (stream-ticket keys, migrations, bucket, Zitadel apps):
 
 ```sh
 docker compose -f ../Deploy/compose.yml -f ../Deploy/compose/overlays/development.yml up -d
 ```
 
-That runs Musify's one-shot bootstrap jobs: it generates RS256 stream-ticket
-keys in `../Deploy/keys/`, applies EF Core migrations, creates Musify's
-storage bucket, and provisions Zitadel (project + OIDC apps), writing the
-client ids into `../Deploy/.env`. Full details, including how to run the apps
-in Docker with `--profile apps`, are in the Deploy repository README.
-
-## Applications
+3. Run the applications:
 
 ```powershell
-dotnet run --project Hosts/Musify.Api               # :5111
-dotnet run --project Hosts/Musify.StreamingGateway  # :8081
+dotnet run --project Hosts/Musify.Api               # :5111, /scalar/v1, /openapi/v1.json
+dotnet run --project Hosts/Musify.StreamingGateway  # :8081, /health, /media/...
 dotnet run --project Hosts/Musify.Worker            # background
 npm --prefix ../WebApp run dev                      # :5174
 ```
 
-## Port map
-
-| Service | Port |
-|---|---|
-| Musify.Api | 5111 (`/scalar/v1`, `/openapi/v1.json`) |
-| Musify.StreamingGateway | 8081 (`/health`, `/media/...`) |
-| WebApp | 5174 (`npm run dev`) or 3000 (container) |
-
-Postgres, Zitadel, SeaweedFS, RabbitMQ and Jaeger are not run by this repo.
-Their ports are documented in the separate `VPS Services` repository's own
-README.
-
-DB: `musify_db`, user `postgres`/`postgres` on VPS Services' shared
-Postgres. S3 bucket: `webapi-storage` (credentials
-`admin_access_key`/`admin_secret_key`, also VPS Services'). All of these
-come from `../Deploy/.env`.
+To run the API from the IDE, put the `Authentication` values that `zitadel-init` wrote to `../Deploy/.env` into user-secrets. Database, bucket and credentials come from `../Deploy/.env`.
 
 ## Migrations
 
-The `migrate` service in `../Deploy/compose.yml` applies them on every `docker
-compose up -d` (a no-op if the schema is already current). To run them by
-hand after a schema change, against the local database:
+The `migrate` job applies them on every `up`. By hand:
 
 ```powershell
 dotnet ef database update --project Core/Musify.Infrastructure --startup-project Core/Musify.Infrastructure --context Database
 ```
 
-`Musify.Infrastructure` is both the migrations project and the startup
-project: it has the `IDesignTimeDbContextFactory` and the `EFCore.Design`
-package. The connection string is read from its user-secrets, or from the
-`Database__ConnectionString` environment variable if there are no
-user-secrets (which is how the `migrate` container uses it, see
-`docker/Musify.Migrator.Dockerfile` in the Backend repository).
+The connection string comes from user-secrets or `Database__ConnectionString`.
 
-## Stream tickets (RS256 keys)
+## Stream tickets
 
-The API signs stream tickets with the private key, and the gateway validates
-them with the public one. The `keys-init` service in `../Deploy/compose.yml`
-generates them in `../Deploy/keys/` if they don't exist yet; to do it by hand:
-
-```powershell
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out ../Deploy/keys/stream-private.pem
-openssl rsa -in ../Deploy/keys/stream-private.pem -pubout -out ../Deploy/keys/stream-public.pem
-```
-
-- API: `StreamTicket:PrivateKeyPath`.
-- Gateway: `StreamTicket:PublicKeyPath`.
+The API signs with the private key and the gateway verifies with the public one. `keys-init` generates both in `../Deploy/keys/`. Configure `StreamTicket:PrivateKeyPath` (API) and `StreamTicket:PublicKeyPath` (gateway).
 
 ## Tests
 
@@ -82,74 +42,14 @@ openssl rsa -in ../Deploy/keys/stream-private.pem -pubout -out ../Deploy/keys/st
 dotnet test BackEnd.slnx
 ```
 
-`Tests/` (the `/Tests/` folder in the `.slnx`) has five xUnit projects:
+- `Application.Tests` use in-memory SQLite instead of mocks, because handlers build real LINQ on `IDatabase`. Plain interfaces (`IStorageService`, `IEventBus`) are mocked.
+- `Infrastructure.Tests` and `Api.Tests` use Testcontainers (real Postgres, and SeaweedFS for storage) and need Docker running. `Api.Tests` replaces network services with fakes and the JWT scheme with a header-based test handler.
+- `Musify.Worker` has no test project: the logic it runs lives in Infrastructure and is tested there.
 
-| Project | Covers | Docker |
-|---|---|---|
-| `Musify.Domain.Tests` | Value object logic (`TrackAudio`/`TrackPictures`: `IsProcessed`, `IsFailed`, `IsInProgress`). Entities are mostly anemic, with no behavior of their own beyond that. | No |
-| `Musify.Application.Tests` | The ~45 handlers and services in `Musify.Application` (Albums, Tracks, PlayLists, Users, Mixes). | No |
-| `Musify.Infrastructure.Tests` | `Database`/migrations, `StorageService`, `StreamTicketService`, `AuditableEntityInterceptor`, `PictureService`, `SingleFlightCache`, `PlayListPresetSeeder`. | **Yes** |
-| `Musify.Api.Tests` | Real HTTP endpoints (routing, auth, `ValidationFilter`, `ErrorOr`→HTTP mapping) via `WebApplicationFactory`, plus `ErrorOrHttpExtensions`/`CurrentUser`/FluentValidation validators in isolation. | **Yes** |
-| `Musify.StreamingGateway.Tests` | `TicketValidator` (RS256) and `TicketValidationMiddleware` (traversal, prefix limits, ticket extraction). | No |
+## Configuration
 
-`Musify.Worker` has no test project: its `Program.cs` is pure DI/host wiring
-(Hangfire, MassTransit, jobs). The actual logic it runs lives in
-`Musify.Infrastructure`, already covered there.
+`appsettings.json` is the template, `appsettings.Development.json` holds development values, and in Docker everything is overridden with `Section__Key` environment variables.
 
-### Application.Tests: why in-memory SQLite instead of mocks
+## Requirements
 
-`IDatabase` exposes `DbSet<T>` directly, so handlers build real LINQ
-(`Where`, `Include`, `Select`...) against it. That can't be mocked with
-NSubstitute, since there's no `IQueryable` behind a mock. Instead,
-`TestSupport/TestDatabase.cs` is a real `DbContext` on top of in-memory
-SQLite (a fresh `:memory:` connection per test, with real foreign keys,
-unlike EF Core's InMemory provider, SQLite also supports transactions,
-which two handlers rely on). `TestSupport/TestEntities.cs` and
-`TestConfigurations.cs` build entities and configuration with sensible
-defaults. `IStorageService`, `IEventBus`, etc. are mocked with NSubstitute,
-since those are plain interfaces.
-
-### Infrastructure.Tests and Api.Tests: Testcontainers
-
-These two need Docker running. They spin up a real Postgres
-(`Testcontainers.PostgreSql`) and, in `Infrastructure.Tests`, a real
-SeaweedFS too (the same `chrislusf/seaweedfs:latest` image/command as
-`../Deploy/compose.yml`, not MinIO), so `StorageService` is tested against the
-same S3-compatible backend production uses, not against AWS S3. Containers
-are started once per run (`ICollectionFixture`), with real EF Core
-migrations applied against the ephemeral Postgres.
-
-`Api.Tests` uses `WebApplicationFactory<Program>` against that same
-Postgres, with real routing, auth, and validation, but replaces the services
-that talk over the network with fakes (`IStorageService`, `IEventBus`,
-`IStreamTicketService`), and swaps the real JWT auth scheme for a test
-handler (see `TestSupport/FakeAuthenticationHandler.cs`) that authenticates
-based on a header, with no real Zitadel needed.
-
-Writing these tests against the real backend found and fixed two actual
-bugs (not staged ones): `StorageService.RemoveFolderAsync` threw a
-`NullReferenceException` against SeaweedFS (its `DeleteObjects` response
-omits the `<Error>` list when there are no errors, unlike AWS S3), and
-`AuditableEntityInterceptor` never updated `UpdatedAt` on a normal update
-(load → modify → save) because it ran before EF had detected the pending
-changes.
-
-## Config (appsettings)
-
-Convention: `appsettings.json` is the template, with empty or neutral
-values; `appsettings.Development.json` has the real dev values; in Docker
-everything is overridden with environment variables (`Section__Key`) from
-`../Deploy/compose.yml`. To run `Musify.Api` from the IDE, the `Authentication`
-values go into user-secrets (not the repo). Copy them from `../Deploy/.env`
-once `zitadel-init` has generated them (see
-the Deploy repository README).
-
-Key sections: `Authentication` (Zitadel), `Database`, `MassTransit`,
-`InfrastructureStorage` (S3), `ApplicationStorage` (bucket), `Track`, `PlayList`,
-`UploadIntent`, `AudioTranscoder`, `Workers`, `StreamGateway` / `StreamTicket`.
-
-## Host requirements
-
-- .NET 10 SDK and Node 22.
-- **ffmpeg** on the PATH (for the Worker's audio transcoding).
-- Docker Desktop.
+.NET 10 SDK, Node 22, Docker, and ffmpeg on the PATH (for the Worker).

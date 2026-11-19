@@ -1,70 +1,19 @@
 # Backend documentation
 
-Musify is a music streaming backend: upload tracks, process them (transcode
-the audio to `.m4a`, generate thumbnails), organize them into playlists, and
-stream them without the bytes ever passing through the API.
+Musify's backend: upload tracks, process them (transcode audio to `.m4a`, generate thumbnails), organize them into playlists, and stream them without the bytes passing through the API.
 
-This folder documents the Backend repository: its architecture, API, storage,
-streaming, media processing, and development workflow.
-
-Repository development rules live in [AGENTS.md](../AGENTS.md).
+Repository rules are in [AGENTS.md](../AGENTS.md). Deployment belongs to the Deploy repository.
 
 ## Index
 
-- [architecture.md](architecture.md): overview, components, how they fit together, and the main flows.
-- [playback-fingerprints.md](playback-fingerprints.md): canonical command fingerprint format, retry identity, and fixed hash fixtures.
-- [projects.md](projects.md): what each project/solution is and what it's for.
-- [authentication.md](authentication.md): Zitadel (OIDC), JWT validation, user provisioning/sync.
-- [storage.md](storage.md): SeaweedFS (S3), key layout, presigned URLs, what's public vs. private.
-- [streaming.md](streaming.md): audio streaming (`.m4a` over HTTP range) with stream tickets (RS256) and the reverse proxy (StreamingGateway).
-- [media-processing.md](media-processing.md): the worker and its MassTransit workflows (audio transcoding, thumbnails).
-- [message-queue-review.md](message-queue-review.md): investigated queue architecture, complete findings, file inventory and completed refactoring plan.
-- [message-queue-refactoring-report.md](message-queue-refactoring-report.md): implemented changes, verification evidence, rollout requirements and remaining limitations.
-- [enum-validation-review.md](enum-validation-review.md): decisions and verification for removing redundant enum validation while retaining input-boundary checks.
-- [development.md](development.md): running everything locally, containers, ports, commands.
-- Deployment is owned by the independent Deploy repository. Use its README for Compose, release, and production operations.
+- [architecture.md](architecture.md): principles, components and the main flows.
+- [projects.md](projects.md): what each project is for.
+- [development.md](development.md): running and testing locally.
+- [authentication.md](authentication.md): Zitadel, JWT validation and user sync.
+- [storage.md](storage.md): SeaweedFS, key layout, presigned URLs.
+- [streaming.md](streaming.md): stream tickets and the gateway.
+- [media-processing.md](media-processing.md): the worker and its MassTransit workflows.
+- [playback-queue.md](playback-queue.md): the server playback queue, devices and commands.
+- [playback-fingerprints.md](playback-fingerprints.md): the command fingerprint format.
 
-Planning documents are kept locally in `Plans/` and excluded from version control. This index lists the current project documentation.
-
-## Component map (high level)
-
-```
-                 ┌─────────────────────────────────────────────┐
-   Client   ───► │ Musify.Api (:5111)  REST API + issues tickets│
-                 └─────────────────────────────────────────────┘
-                        │ EF Core          │ presigned (uploads)   │ MassTransit (events)
-                        ▼                  ▼                       ▼
-                 PostgreSQL          SeaweedFS S3 (:8333)     RabbitMQ ──► Worker (processes)
-                 (metadata)          (objects)                            audio→.m4a, images
-                                          ▲
-   Client   ───► StreamingGateway (:8081) ┘   serves .m4a audio (validates ticket, proxies to the filer)
-
-   Login: Client ◄──► Zitadel (:8080, OIDC)   →  Musify.Api validates the JWT
-```
-
-PostgreSQL, Zitadel, SeaweedFS and RabbitMQ are not run by this repository.
-They're shared infrastructure, provided by the separate `VPS Services`
-repository, that this stack connects to the same way any other project
-does.
-
-## Stack
-
-- **.NET 10**, C#. Minimal APIs (`Musify.Api`), Worker Service (`Musify.Worker`), ASP.NET + YARP (`Musify.StreamingGateway`).
-- **CQRS** with [Mediator] (source generator) and results via **ErrorOr**.
-- **EF Core 10** + **PostgreSQL** (metadata).
-- **MassTransit 8** + **RabbitMQ** (async processing with routing slips/sagas).
-- **SeaweedFS** (S3-compatible object storage, via AWSSDK.S3).
-- **ffmpeg** (audio transcoding to AAC/`.m4a`), **SkiaSharp** (thumbnails).
-- **Zitadel** (OIDC/OAuth2) for identity.
-
-## Backend layout
-
-The solution is rooted at this repository's `BackEnd.slnx`. `Core/` contains
-Domain, Application, and Infrastructure; `Hosts/` contains the API, worker,
-and streaming gateway; `Tests/` contains the corresponding test projects.
-Docker build contexts use the Backend repository root so shared NuGet and
-MSBuild configuration remain available.
-
-The WebApp and Deploy are independent repositories. PostgreSQL, Zitadel,
-SeaweedFS, RabbitMQ, and Jaeger are owned by the separate VPS Services
-repository and are not part of Backend.
+Shared infrastructure (PostgreSQL, Zitadel, SeaweedFS, RabbitMQ, Jaeger) is not run by this repository: it comes from VPS Services.

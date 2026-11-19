@@ -1,61 +1,31 @@
 # Audio streaming
 
-## Goal
+Audio plays without its bytes passing through the API. The API issues a short-lived permission (a stream ticket) and the gateway serves the bytes from SeaweedFS.
 
-Play audio **without the bytes passing through the API**, while still controlling access. The API only issues a short-lived permission; the reverse proxy serves the bytes from SeaweedFS.
+## Format
 
-## Format: a single AAC file (.m4a), served via HTTP range
-
-Audio is transcoded into **one `audio.m4a`** (AAC, MP4 container with `+faststart` so the `moov` atom sits at the start and range-based seeking works), stored under `Tracks/ProcessedAudios/{AudioFolderName}/`. There's no manifest or segments: the player downloads the file via **HTTP range requests** (the same model Spotify uses for on-demand music).
-
-Multi-bitrate isn't implemented yet; the path to add it is transcoding several qualities (`audio_96.m4a`, …) and letting the client pick one at playback start (no seamless mid-track ABR, same as Spotify).
-
-## Access control: a prefix-scoped stream ticket
-
-Access is authorized for **the track's folder prefix** via a short-lived *stream ticket*, validated by the proxy on every request. Even though there's only one object today, the ticket is still scoped to the prefix `Tracks/ProcessedAudios/<folder>/` (covering the current file and any future quality variants).
+Each track is transcoded to one `audio.m4a` (AAC, `+faststart` so range seeking works) under `Tracks/ProcessedAudios/{AudioFolderName}/`. The player downloads it with HTTP range requests. There is one quality; multi-bitrate would mean several files and a client choice at playback start.
 
 ## Flow
 
-1. `GET /tracks/{id}/stream` (authenticated, or anonymous when enabled) → the API authorizes the request and returns:
-   ```json
-   { "manifestUrl": "http://<gateway>/media/Tracks/ProcessedAudios/<folder>/audio.m4a",
-     "ticket": "<JWT RS256>", "expiresInSeconds": 3600 }
-   ```
-   The ticket carries the claim `prefix = "Tracks/ProcessedAudios/<folder>/"`.
-2. The player opens the audio URL with `?t=<ticket>` appended (or the `X-Stream-Ticket` header).
-3. The **StreamingGateway** (YARP) validates the ticket and forwards the request to the filer; the bytes flow SeaweedFS → client (with range/seek support).
+1. `GET /tracks/{id}/stream` (authenticated, or anonymous when enabled) returns the audio URL, a ticket and its expiry.
+2. The player requests the URL with `?t=<ticket>` or an `X-Stream-Ticket` header.
+3. The gateway validates the ticket and proxies the filer, rewriting `/media/{key}` to `/buckets/{bucket}/{key}`. Range and seek work (`206`).
 
-## The ticket (RS256)
+## The ticket
 
-- Signed by the API with a **private** key (`StreamTicketService`); validated by the gateway with the **public** one (`TicketValidator`). That way the gateway **can't issue** tickets, only verify them.
-- Claims: `sub`, `prefix`, `aud = media-gateway`, `iss = musify-webapi`, `exp` (~1h TTL).
+An RS256 JWT. The API signs it with the private key and the gateway only has the public key, so a compromised gateway cannot mint permissions. Claims: `sub`, `prefix` (the track's folder), audience, issuer, and an expiry of about one hour. It is scoped to one track, so playing another track needs a new ticket.
 
-**Why RS256 (asymmetric)**: it separates responsibilities. The issuer (API) and the verifier (gateway) don't share a secret, so even if the gateway is compromised, it can't mint permissions.
+The gateway checks the signature, audience, issuer and expiry, and that the requested key starts with the ticket's `prefix`. No ticket gives 401 and a key outside the prefix gives 403. It strips `?t=` before proxying, so the ticket never reaches the filer's logs.
 
-## The gateway (validation + proxy)
+## Known gaps
 
-`TicketValidationMiddleware`, on every request to `/media/**`:
-1. Reads `?t=`, validates its signature/aud/iss/exp.
-2. Checks that the requested key **starts with** the ticket's `prefix`. If not → 403.
-3. Strips the `?t=` and passes the request on to YARP, which rewrites `/media/{key}` → `/buckets/webapi-storage/{key}` for the filer.
-
-- No ticket → **401**; outside the prefix → **403**; ok → **200** (and **206** for range requests, so seeking works).
-- Passes through `Range`/`Accept-Ranges` and exposes those headers via CORS.
-
-## One ticket per track?
-
-Yes. Each ticket is scoped to **one** folder (one track). Playing a different one means requesting a new ticket. It's cheap (the API just signs a JWT) and it's the safest option: every permission only unlocks what you're about to play.
-
-- If that ever becomes a problem (very frequent track switching), the same `prefix` claim mechanism can widen the scope to a whole playlist or the whole library (`Tracks/ProcessedAudios/`). It's a security/convenience trade-off. The default is **per track**.
-
-## Open items / security notes
-
-- Today, the policy for who can request a ticket is "any authenticated user" (TODO: restrict it with `UserHasTrack`/visibility).
-- The prefix check is a literal `StartsWith`; it would be worth hardening it against `..` path traversal, even though browsers and ASP.NET normalize `..`.
-- The ticket travels in the query string (`?t=`); the gateway strips it before forwarding, so it never reaches the filer's logs.
+- Any authenticated user can request a ticket for any track (to restrict by ownership or visibility).
+- The prefix check is a literal `StartsWith`; consider hardening it against `..` traversal.
 
 ## Anonymous listening
 
-`PlayBack:AllowAnonymousListening` controls whether unauthenticated users can request a track stream. When disabled, the stream endpoint returns 401. `PlayBack:AnonymousFragmentSeconds` sets the preview duration; zero keeps the existing unlimited behavior. Stream responses include `previewDurationSeconds` (null for authenticated or unlimited playback) and a null `listenId` for anonymous listeners. Anonymous streams create neither listening-history records nor playback sessions or queue entries.
-
-The WebApp plays a single current track locally, stops at the returned preview duration, and never opens queue synchronization for an anonymous visitor. The gateway independently enforces the existing signed-ticket byte cap, calculated using `EstimatedAudioBytesPerSecond`. This byte restriction is an estimate of the configured duration and can end playback earlier; the frontend duration limit does not replace server-side authorization.
+- `PlayBack:AllowAnonymousListening` allows unauthenticated stream requests. When off, the endpoint returns 401.
+- `PlayBack:AnonymousFragmentSeconds` sets the preview length; zero means unlimited.
+- Anonymous responses carry `previewDurationSeconds` and a null `listenId`, and create no listening history, sessions or queue entries.
+- The gateway also caps the bytes of an anonymous ticket (estimated from `EstimatedAudioBytesPerSecond`), so playback may end slightly earlier than the preview length. The client's duration limit does not replace this server-side limit.
