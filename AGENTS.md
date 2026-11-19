@@ -1,56 +1,41 @@
-# Backend repository rules
+# Backend
 
-These rules apply to the entire Backend repository.
+REST API, background worker, and streaming gateway for Musify (.NET 10).
 
-## Scope and boundaries
+## Scope
 
-- Own the REST API, background worker, streaming gateway, persistence, domain and application logic, migrations, and backend tests.
-- Keep the web client and deployment environment configuration outside this repository.
-- For changes affecting runtime configuration, containers, or deployment
-  contracts, follow the shared policy in [Deploy/AGENTS.md](../Deploy/AGENTS.md).
-- Treat the generated OpenAPI document as the contract consumed by clients. Prefer backward-compatible API changes; coordinate breaking changes with client releases.
-- When a change affects the OpenAPI contract, regenerate the affected client types and list any breaking change in the commit message.
-- Keep credentials and deployment-only values out of source control. Read runtime configuration through the existing .NET configuration system.
-- Keep signing keys, such as the RS256 stream-ticket keys, out of the repository.
+- This repo owns: the API, worker, streaming gateway, persistence, domain and application logic, migrations, and backend tests.
+- The web client and deployment configuration live outside. For runtime configuration, containers, or deployment contracts, follow [Deploy/AGENTS.md](../Deploy/AGENTS.md).
+- The generated OpenAPI document is the client contract. Prefer backward-compatible changes. Coordinate breaking changes with client releases and list them in the commit message.
+- When the OpenAPI contract changes, regenerate the affected client types.
+- Read runtime configuration through the .NET configuration system. Keep credentials, deployment values, and signing keys (such as the RS256 stream-ticket keys) out of the repo.
 
-## Architecture and dependencies
+## Architecture
 
-- Preserve the existing Domain, Application, Infrastructure, Hosts, and Tests boundaries.
-- Apply Clean Architecture and CQRS to backend features. Model each application use case as a command or query handled through the established mediator pattern; keep domain and application rules independent of delivery mechanisms and external technologies.
-- Keep web-layer types and dependencies (for example, ASP.NET Core, HTTP context, controllers, routes, and HTTP-specific models) out of Domain, Application, and Infrastructure. Web concerns belong in the appropriate Host. Allow an exception only when a concrete architectural need justifies it, and document the reason and boundary in the architecture documentation.
-- Organize Application code by business feature, following neighboring features
-  such as Tracks and PlayLists. Keep command/query use-case files and their
-  handlers at the feature root. Group response contracts under Responses.
-- When a feature needs supporting state/context/value models or reusable
-  behavior, group them under Models and Services respectively. PlayBack follows
-  this layout. Create only folders with an actual responsibility; do not add
-  empty scaffolding, one folder per class, or catch-all directories.
-- One type per file does not mean every file belongs in a flat feature root.
-  Keep related responsibilities together and make namespaces match their folder
-  hierarchy. Update imports, dependency registration and architecture docs when
-  reorganizing a feature; preserve public API and persistence contracts.
-- Keep feature-specific helpers inside their feature. Use application-wide
-  Contracts and Services only for responsibilities shared across features.
-- Keep dependency direction inward: Domain has no infrastructure dependency; Application depends on domain contracts; Infrastructure implements external concerns; Hosts compose the application.
-- Keep shared NuGet versions in `Directory.Packages.props` and shared build settings in `Directory.Build.props`.
-- Add a project to `Musify.slnx` and the appropriate architecture folder when introducing a project.
-- Keep Docker build contexts at the repository root so the central build files and all project files remain available to restore.
+- Layers: Domain, Application, Infrastructure, Hosts, Tests. Dependencies point inward:
+  - Domain has no project references.
+  - Application depends on domain contracts.
+  - Infrastructure implements external concerns.
+  - Hosts compose the layers and stay thin.
+- Use Clean Architecture and CQRS. Each use case is a command or query handled through the mediator.
+- No web types (ASP.NET Core, HTTP context, routes, HTTP models) in Domain, Application, or Infrastructure. A justified exception is documented in the architecture docs.
+- Organize Application code by business feature, like `Tracks` and `PlayLists`:
+  - Use-case files and handlers at the feature root, response contracts in `Responses/`.
+  - Supporting models in `Models/`, reusable behavior in `Services/`. `PlayBack` follows this.
+  - Create folders only for a real responsibility. No empty scaffolding or one folder per class.
+  - Feature helpers stay in the feature. Application-wide `Contracts` and `Services` are only for shared code.
+- Namespaces match folders. When reorganizing, update imports, DI registration, and architecture docs, and keep API and persistence contracts.
+- NuGet versions live in `Directory.Packages.props`, build settings in `Directory.Build.props`.
+- A new project goes in `Musify.slnx` and the matching architecture folder.
+- Docker build contexts stay at the repo root so central build files restore.
 
-### Solution layout
+Solution layout:
 
-- `Core/Musify.Domain`: entities under `Entities/<Area>` and value objects and
-  enums under `ValueObjects`. It has no project references.
-- `Core/Musify.Application`: use cases by feature (Albums, Likes, Mixes,
-  PlayBack, PlayLists, Tracks, Users and others), plus `Contracts` (ports),
-  `Configuration`, `Events`, `Services` and `Shared`.
-- `Core/Musify.Infrastructure`: `Persistence` (EF Core and migrations),
-  `MassTransit` (consumers, sagas, routing-slip activities), `Services`
-  (storage, pictures, audio transcoding, stream tickets), `Jobs`,
-  `Configuration` and `Observability`.
-- `Hosts/Musify.Api`, `Hosts/Musify.Worker` and `Hosts/Musify.StreamingGateway`
-  compose the layers. Each is a thin entry point.
-- Tests live in `Tests/Musify.<Project>.Tests`, one project per production
-  project.
+- `Core/Musify.Domain`: `Entities/<Area>`, `ValueObjects` (value objects and enums).
+- `Core/Musify.Application`: features (Albums, Likes, Mixes, PlayBack, PlayLists, Tracks, Users, ...), `Contracts` (ports), `Configuration`, `Events`, `Services`, `Shared`.
+- `Core/Musify.Infrastructure`: `Persistence` (EF Core, migrations), `MassTransit` (consumers, sagas, activities), `Services` (storage, pictures, transcoding, stream tickets), `Jobs`, `Configuration`, `Observability`.
+- `Hosts/Musify.Api`, `Hosts/Musify.Worker`, `Hosts/Musify.StreamingGateway`.
+- `Tests/Musify.<Project>.Tests`: one test project per production project.
 
 ## Code rules
 
@@ -103,7 +88,7 @@ ErrorOr<Success> result = command.Type switch
 {
     OperationType.Start => Start(state, command),
     OperationType.TakeOver => TakeOver(state, command.DeviceId),
-    _ => Error.Validation(description: "Unknown operation type.")
+    _ => Error.Validation(description: "UnKnown operation type.")
 };
 ```
 
@@ -175,161 +160,82 @@ return Result.Success;
 - Same rules as production code. xUnit: `[Fact]` for one behavior, `[Theory]` with `[InlineData]` for a table. Name methods as a sentence: `Rename_ReturnsForbidden_WhenUserIsNotOwner`.
 - Deterministic: no `Thread.Sleep`, no real network outside explicit integration tests.
 
-## Backend code rules
+## Use cases (CQRS)
 
-These describe how the existing code is written. Follow them in new code, and match the neighboring feature when a case is not covered. Where the code and the shared rules above disagree, the shared rules win for new and touched code.
+- One file per use case, named after the operation (`ChangePlayList.cs`). It holds the command or query record and its single handler (the accepted exception to one type per file).
+- Names: `<Operation>Command` / `<Operation>Query`, `<Operation>CommandHandler` / `<Operation>QueryHandler`.
+- Commands implement `ICommand<ErrorOr<T>>`, queries `IQuery<ErrorOr<T>>`, handlers `ICommandHandler` / `IQueryHandler`. `Handle` returns `ValueTask<ErrorOr<T>>`.
+- Handlers use primary-constructor injection. They depend on Application contracts (`IDatabase`, `IEventBus`, `IStorageService`) and validated configuration classes, never on Infrastructure types.
+- Return expected failures as errors, never throw: `Error.NotFound()`, `Unauthorized()`, `Forbidden()`, `Conflict()`, `Validation()`, `Failure(description: ...)`.
+- Handler order: load, check existence, check ownership, apply changes, save.
+- Wrap `SaveChangesAsync` and event publishing in `try` / `catch (Exception exception) when (!cancellationToken.IsCancellationRequested)`. Log the exception and return `Error.Failure(...)`.
+- Logs: `LogInformation` for expected outcomes, `LogWarning` for authorization failures, `LogError` for exceptions. Name the entity and id.
+- Read-only queries use `AsNoTracking()` and project to `<Name>ApplicationResponse` records (in `Responses`) with `FromEntity`. Collections use `PaginatedResponse<T>`.
+- Behavior shared by a feature's handlers goes in the feature's `Services`. Cross-feature behavior (`UploadIntentValidator`) goes in the application-wide `Services`.
 
-### Application use cases (CQRS)
+## Domain and persistence
 
-- A use case is one file named after the operation (`ChangePlayList.cs`,
-  `GetTrackById.cs`). It holds the command or query record and its single
-  handler, named `<Operation>Command`/`<Operation>Query` and
-  `<Operation>CommandHandler`/`<Operation>QueryHandler`. A command or query with
-  its single handler is the accepted exception to one type per file.
-- Commands implement `ICommand<ErrorOr<T>>`, queries `IQuery<ErrorOr<T>>`, and
-  handlers `ICommandHandler`/`IQueryHandler` from the Mediator library.
-  `Handle` returns `ValueTask<ErrorOr<T>>`.
-- Handlers use primary-constructor injection. They depend on Application
-  contracts (`IDatabase`, `IEventBus`, `IStorageService` and similar) and on
-  validated configuration classes, never on Infrastructure types.
-- Expected failures are returned as `ErrorOr` errors, not thrown:
-  `Error.NotFound()`, `Error.Unauthorized()`, `Error.Forbidden()`,
-  `Error.Conflict()`, `Error.Validation()` and `Error.Failure(description: ...)`.
-  The order is: load, check existence, check ownership, apply changes, save.
-- Wrap `SaveChangesAsync` and event publishing in
-  `try`/`catch (Exception exception) when (!cancellationToken.IsCancellationRequested)`.
-  Log the exception and return `Error.Failure(...)`.
-- Log with structured templates (`"Playlist {PlayListId} not found"`), never
-  string interpolation. Use `LogInformation` for expected outcomes,
-  `LogWarning` for authorization failures and `LogError` for exceptions.
-- Query read-only data with `AsNoTracking()` and project to responses. Handlers
-  return Application response records (`<Name>ApplicationResponse`, in
-  `Responses`) that expose `FromEntity` factories. Collections use
-  `PaginatedResponse<T>`.
-- Reusable behavior shared by several handlers of a feature lives in that
-  feature's `Services`. Cross-feature behavior (for example
-  `UploadIntentValidator`) lives in the application-wide `Services`.
-- Real handlers add logging and the cancellation-filtered `try`/`catch` around
-  `SaveChangesAsync` to the load, check, apply, and save flow shown in the shared
-  C# examples.
+- Entities are plain classes with `[Table]`, `[Key]`, `[Required]`, `[MaxLength]`. Required members use `required`, ids default to `Guid.NewGuid()`, timestamps are UTC.
+- Auditable entities implement `IAuditable` (filled by `AuditableEntityInterceptor`). Soft delete uses `LifeCycleStatus`.
+- Closed sets are enums in `ValueObjects` (`LifeCycleStatus`, `PlaylistVisibility`, `ProcessingStatus`, `UploadIntentStatus`).
+- Fluent mapping that annotations cannot express (owned types, composite keys, indexes, relationships) goes in `Database.OnModelCreating`. `Database` implements the `IDatabase` port and is registered scoped with `AddDatabase`.
+- Bulk changes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`.
 
-### Domain and persistence
+## Database and messaging
 
-- Entities are plain classes with `[Table]`, `[Key]`, `[Required]` and
-  `[MaxLength]` data annotations. Required members use `required`, ids default
-  to `Guid.NewGuid()` and timestamps are UTC. Auditable entities implement
-  `IAuditable`, which `AuditableEntityInterceptor` fills in.
-- Closed sets are enums in `ValueObjects` (`LifeCycleStatus`,
-  `PlaylistVisibility`, `ProcessingStatus`, `UploadIntentStatus` and others).
-  Entities soft-delete through `LifeCycleStatus`.
-- Fluent mapping that annotations cannot express (owned types such as
-  `Pictures` and `Audio`, composite keys, indexes, relationships) lives in
-  `Database.OnModelCreating`. `Database` implements the Application `IDatabase`
-  port and is registered scoped through `AddDatabase`.
-- Every schema change is a migration in
-  `Core/Musify.Infrastructure/Persistence/Migrations`.
-- Bulk state changes use `ExecuteUpdateAsync` (and `ExecuteDeleteAsync` where rows are removed).
+- Every schema change is an EF Core migration in `Core/Musify.Infrastructure/Persistence/Migrations`, one per logical change. Check that `Down` reverts it and review the production rollout order.
+- Never edit an applied or merged migration. Add a new one.
+- Prefer additive, backward-compatible changes, since old and new versions may overlap during a deploy.
+- Keep message contracts and retry and idempotency behavior compatible with existing MassTransit workflows.
+- The API and worker never depend on a frontend build or checkout.
 
-### Configuration
+## Configuration
 
-- Each configuration is a class with a `public const string SectionName`,
-  data-annotation validation (`[Required]`, `[Range]`) and safe defaults.
-  Configuration classes may expose computed path builders, built with
-  `StorageKey.Combine`.
-- Register them with `AddValidatedOptions<T>` (Application) or
-  `AddOptionsWithValidateOnStart<T>().Bind(GetRequiredSection(...)).ValidateDataAnnotations()`
-  (Infrastructure and the Gateway), then expose the bound value as a singleton.
-  Consumers inject the class itself, not `IOptions<T>`.
-- Each Infrastructure area exposes one `Add<Area>` extension on
-  `IServiceCollection` in a `*DependencyInjection.cs` or `*Extensions.cs` file.
-  Hosts only call those extensions.
+- A configuration class has `public const string SectionName`, data-annotation validation (`[Required]`, `[Range]`), and safe defaults. Computed paths use `StorageKey.Combine`.
+- Register with `AddValidatedOptions<T>` (Application) or `AddOptionsWithValidateOnStart<T>().Bind(GetRequiredSection(...)).ValidateDataAnnotations()` (Infrastructure, Gateway), then expose the value as a singleton. Consumers inject the class, not `IOptions<T>`.
+- Each Infrastructure area has one `Add<Area>` extension on `IServiceCollection` in a `*DependencyInjection.cs` or `*Extensions.cs` file. Hosts only call these.
 
-### HTTP layer (`Hosts/Musify.Api`)
+## HTTP layer (`Hosts/Musify.Api`)
 
-- One static `<Feature>Endpoints` class per feature with a
-  `Map<Feature>Endpoints(this IEndpointRouteBuilder app)` method, registered in
-  `Program.cs`. It creates `app.MapGroup("/route").WithTags("Feature")`.
-- Each route sets `.WithName`, `.WithSummary` (Title Case sentence ending in a
-  period) and `.Produces...` for every status code it can return, including
-  `ProducesValidationProblem()` and `401`/`404` where they apply. Mutating
-  routes call `.RequireAuthorization()`.
-- Handlers are `private static async Task<IResult>` methods in the same class.
-  They take `IMediator`, `CurrentUser`, route and query values and the
-  `CancellationToken`, then send one command or query and return
-  `result.ToHttpResult()`, `ToHttpResult(mapper)` or `ToCreatedResult(...)`.
-  They contain no business logic.
-- `ErrorOrHttpExtensions` is the only place that maps `ErrorOr` errors to
-  HTTP status codes. Validation errors become validation problems, and
-  `Success` becomes `204 No Content`.
-- Request bodies are records in `DataTransferObjects/<Feature>`. Each one has a
-  `<Request>Validator` (FluentValidation, in `Validators/<Feature>`) attached
-  with `.AddEndpointFilter<ValidationFilter<TRequest>>()`. Optional fields are
-  validated unconditionally. A change (PUT) request carries every editable field, and null on an optional field clears it; replacing only a sub-resource such as a picture uses its own PATCH route.
-- `CurrentUser` binds the authenticated principal. Use `currentUser.RequiredId`
-  on authenticated routes and `Id` only when anonymous access is allowed.
-- Mappers in `Mappers` are static classes with `ToResponse` overloads. They
-  convert user ids to invariant decimal strings and map paginated results with
-  `PageResponse<T>.FromApplication`.
-- Enums are serialized as strings (`JsonStringEnumConverter`). Playback also has
-  a SignalR hub, request readers and consumers in `Hosts/Musify.Api/PlayBack`.
-- Use PascalCase consistently for routes and every route segment. Preserve API
-  compatibility when changing existing routes; provide a migration or
-  compatibility path for any unavoidable breaking change.
+- One static `<Feature>Endpoints` class per feature with `Map<Feature>Endpoints(this IEndpointRouteBuilder app)`, registered in `Program.cs`. It uses `app.MapGroup("/route").WithTags("Feature")`.
+- Every route sets `.WithName`, `.WithSummary` (Title Case sentence ending in a period), and `.Produces...` for each status code, including `ProducesValidationProblem()`, `401`, `404`. Mutating routes call `.RequireAuthorization()`.
+- Route handlers are `private static async Task<IResult>` methods in the same class. They take `IMediator`, `CurrentUser`, route and query values, and the `CancellationToken`; send one command or query; and return `result.ToHttpResult()`, `ToHttpResult(mapper)`, or `ToCreatedResult(...)`. No business logic.
+- `ErrorOrHttpExtensions` is the only place that maps `ErrorOr` errors to status codes. `Success` becomes `204 No Content`.
+- Request bodies are records in `DataTransferObjects/<Feature>`. Each has a `<Request>Validator` (FluentValidation, in `Validators/<Feature>`) attached with `.AddEndpointFilter<ValidationFilter<TRequest>>()`. Validate optional fields unconditionally.
+- A change (`PUT`) carries every editable field, and `null` on an optional field clears it. Replacing only a sub-resource such as a picture uses its own `PATCH` route.
+- Use `currentUser.RequiredId` on authenticated routes and `Id` only when anonymous access is allowed.
+- Mappers in `Mappers` are static classes with `ToResponse` overloads. User ids become invariant decimal strings. Pages map with `PageResponse<T>.FromApplication`.
+- Enums serialize as strings (`JsonStringEnumConverter`). The playback SignalR hub, request readers, and consumers are in `Hosts/Musify.Api/PlayBack`.
+- Routes and every route segment are PascalCase. Keep existing routes compatible; give an unavoidable breaking change a migration or compatibility path.
+- Hosts call `UseExceptionHandler()` and `AddProblemDetails()`. OpenTelemetry comes from `AddObservability`.
 
-### Asynchronous processing
+## Asynchronous processing
 
-- The API never processes media. A handler publishes an event record from
-  `Application/Events` through `IEventBus`, and the Worker consumes it.
-- Events are positional records that carry everything the consumer needs
-  (ids, bucket, source and destination keys, image sizes). Event and response
-  names describe what happened or was requested, such as
-  `CreateTrackResourcesEvent` and `TrackAudioProcessed`.
-- Multi-step media work uses MassTransit routing slips. Each step is an
-  `IActivity<TArguments, TLog>` in `Infrastructure/MassTransit/Activities/<Area>`
-  with its own `Arguments` and `Logs` records and a `public const string
-  ExecuteEndpointName` in kebab-case. `Compensate` undoes `Execute`, logs
-  failures and returns `Failed(exception)`.
-- Long-running state uses sagas in `MassTransit/Sagas`. Delivery uses the
-  transactional outbox, so consumers must be idempotent.
-- Periodic work is a `BackgroundService` job in `Infrastructure/Jobs`: a
-  `PeriodicTimer` loop, a new scope per run through `IServiceScopeFactory`, an
-  `internal RunAsync` method that tests call directly, and the interval read
-  from validated configuration.
+- The API never processes media. A handler publishes an event record from `Application/Events` through `IEventBus`, and the Worker consumes it.
+- Events are positional records with everything the consumer needs (ids, bucket, source and destination keys, image sizes). Names say what happened or was requested (`CreateTrackResourcesEvent`, `TrackAudioProcessed`).
+- Multi-step media work uses MassTransit routing slips. Each step is an `IActivity<TArguments, TLog>` in `Infrastructure/MassTransit/Activities/<Area>` with its own `Arguments` and `Logs` records and `public const string ExecuteEndpointName` in kebab-case. `Compensate` undoes `Execute`, logs failures, and returns `Failed(exception)`.
+- Long-running state uses sagas in `MassTransit/Sagas`. Delivery uses the transactional outbox, so consumers must be idempotent.
+- Periodic work is a `BackgroundService` job in `Infrastructure/Jobs`: a `PeriodicTimer` loop, a new scope per run through `IServiceScopeFactory`, an `internal RunAsync` that tests call directly, and the interval from validated configuration.
+- Do not catch broad exceptions without the cancellation filter, and do not use exceptions for expected domain outcomes.
 
-### Logging and errors
+## Backend tests
 
-- Log messages and error descriptions are English and name the entity and id.
-- Do not catch broad exceptions without the cancellation filter, and do not use
-  exceptions for expected domain outcomes.
-- Hosts call `UseExceptionHandler()` and `AddProblemDetails()` for unexpected
-  failures. OpenTelemetry comes from `AddObservability`.
+- Each production project has a matching test project under `Tests/`.
+- Test the public behavior of each layer: handlers through `Handle`, validators, mappers, jobs through `RunAsync`, API behavior through the Host.
+- Follow the naming and layout of each test project.
 
-## Database and asynchronous processing
+## Verification
 
-- Include schema changes as EF Core migrations and review their production rollout order.
-- Use one migration per logical schema change. Never edit a migration that has already been applied or merged; add a new one. Check that `Down` reverts the change.
-- Prefer additive, backward-compatible database changes when old and new application versions may overlap during deployment.
-- Keep message contracts and retry/idempotency behavior compatible with the existing MassTransit workflows.
-- Do not make the API or worker depend on a frontend build or checkout.
-
-## Tests
-
-- Each production project has a matching test project under `Tests/`. Tests
-  target the layer's public behavior: handlers through their `Handle` method,
-  validators, mappers, jobs through `RunAsync`, and API behavior through the
-  Host. Follow the existing naming and layout of each test project.
-
-## Verification and documentation
-
-- Run `bash Scripts/Verify.sh` before finishing a change.
-- The script runs, in order, and reports every failed step at the end: `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Musify.slnx`; `dotnet build Musify.slnx`; and `dotnet test --solution Musify.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers, so they run only when `docker info` succeeds; otherwise the other test projects run and the skipped ones are listed.
-- For backend code changes, restore and build `Musify.slnx`, then run its relevant test projects.
-- Update OpenAPI and operational documentation when routes, configuration, migrations, ports, or health behavior change.
-- Document required runtime configuration without including real credentials.
+- Run `bash Scripts/Verify.sh` before finishing. It runs, and reports every failed step at the end:
+  - `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Musify.slnx`.
+  - `dotnet build Musify.slnx`.
+  - `dotnet test --solution Musify.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers and run only when `docker info` succeeds; the skipped ones are listed.
+- Update OpenAPI and operational docs when routes, configuration, migrations, ports, or health behavior change.
+- Document required runtime configuration without real credentials.
 
 ## Version control
 
-- Do not add an AI `Co-Authored-By` trailer, or any other AI attribution line, to commit messages or pull request descriptions. Commits carry only the human author.
-- Write commit messages in English. Make one logical change per commit.
-- Do not bypass hooks or verification (for example `--no-verify`).
-- Change only files that belong to the task. Leave unrelated modified files untouched and unstaged.
+- No AI `Co-Authored-By` trailer or other AI attribution in commits or pull requests.
+- Commit messages in English, one logical change per commit.
+- Never bypass hooks or verification (`--no-verify`).
+- Touch only files that belong to the task. Leave unrelated modified files unstaged.
