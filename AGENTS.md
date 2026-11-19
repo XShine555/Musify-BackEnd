@@ -32,7 +32,7 @@ These rules apply to the entire Backend repository.
 - Keep feature-specific helpers inside their feature. Use application-wide
   Contracts and Services only for responsibilities shared across features.
 - Keep dependency direction inward: Domain has no infrastructure dependency; Application depends on domain contracts; Infrastructure implements external concerns; Hosts compose the application.
-- Keep shared NuGet versions in `Directory.Packages.props` and shared build settings in `Directory.Build.props`. The standard analyzers and build properties come from `Directory.Packages.Standards.props` and `Directory.Build.Standards.props`, which are generated from `Standards`; do not edit them here.
+- Keep shared NuGet versions in `Directory.Packages.props` and shared build settings in `Directory.Build.props`. The standard analyzers and build properties come from `Directory.Packages.Common.props` and `Directory.Build.Common.props`.
 - Add a project to `Musify.slnx` and the appropriate architecture folder when introducing a project.
 - Keep Docker build contexts at the repository root so the central build files and all project files remain available to restore.
 

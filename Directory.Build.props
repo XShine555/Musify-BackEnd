@@ -1,5 +1,5 @@
 <Project>
-  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.Standards.props" />
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.Common.props" />
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
