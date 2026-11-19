@@ -13,6 +13,7 @@ namespace Musify.Api.Tests.TestSupport
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
         public const string SchemeName = "Test";
+
         public const string UserIdHeader = "X-Test-User-Id";
 
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()

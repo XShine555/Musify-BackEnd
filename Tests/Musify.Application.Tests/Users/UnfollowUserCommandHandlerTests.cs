@@ -8,7 +8,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class UnfollowUserCommandHandlerTests : HandlerTestBase
     {
-        UnfollowUserCommandHandler CreateHandler() => new(Database, NoOpLogger<UnfollowUserCommandHandler>());
+        UnfollowUserCommandHandler CreateHandler() => new UnfollowUserCommandHandler(Database, NoOpLogger<UnfollowUserCommandHandler>());
 
         [Fact]
         public async Task Handle_ExistingFollow_RemovesIt()

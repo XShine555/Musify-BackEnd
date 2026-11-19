@@ -8,7 +8,7 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class ChangeTrackCommandHandlerTests : HandlerTestBase
     {
-        ChangeTrackCommandHandler CreateHandler() => new(
+        ChangeTrackCommandHandler CreateHandler() => new ChangeTrackCommandHandler(
             Database,
             NoOpLogger<ChangeTrackCommandHandler>());
 

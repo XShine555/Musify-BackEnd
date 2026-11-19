@@ -3,7 +3,6 @@ using Musify.Application.Configuration.Responses;
 
 namespace Musify.Application.Configuration
 {
-
     public record GetPlayBackPublicConfigQuery : IQuery<PlayBackPublicConfigResponse>;
 
     public class GetPlayBackPublicConfigQueryHandler(PlayBackConfiguration playbackConfiguration)

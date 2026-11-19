@@ -10,7 +10,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class GetAlbumByIdQueryHandlerTests : HandlerTestBase
     {
-        GetAlbumByIdQueryHandler CreateHandler() => new(Database);
+        GetAlbumByIdQueryHandler CreateHandler() => new GetAlbumByIdQueryHandler(Database);
 
         [Fact]
         public async Task Handle_ExistingAlbum_ReturnsItWithTrackCountAndCovers()

@@ -10,7 +10,7 @@ namespace Musify.Application.Tests.PlayBack
 {
     public sealed class RepeatModeTests
     {
-        readonly PlayBackQueue _queue = new(TestConfigurations.PlayBack());
+        readonly PlayBackQueue _queue = new PlayBackQueue(TestConfigurations.PlayBack());
 
         [Fact]
         public void Off_StopsAtTheEnd_AndTrack_RestartsOnlyTheCurrentEntry()

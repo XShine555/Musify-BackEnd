@@ -7,7 +7,7 @@ namespace Musify.Infrastructure.Services
 {
     public sealed class SingleFlightCache(IMemoryCache cache)
     {
-        readonly ConcurrentDictionary<string, object> _inFlight = new();
+        readonly ConcurrentDictionary<string, object> _inFlight = new ConcurrentDictionary<string, object>();
 
         public async Task<ErrorOr<TValue>> GetOrCreateAsync<TValue>(
             string key,

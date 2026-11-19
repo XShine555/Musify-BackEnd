@@ -10,7 +10,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class GetUserFollowersQueryHandlerTests : HandlerTestBase
     {
-        GetUserFollowersQueryHandler CreateHandler() => new(Database);
+        GetUserFollowersQueryHandler CreateHandler() => new GetUserFollowersQueryHandler(Database);
 
         async Task<ErrorOr<PaginatedResponse<UserSummaryResponse>>> SendAsync(long? viewerId, long userId) =>
             await CreateHandler().Handle(new GetUserFollowersQuery(viewerId, userId, 1, 20), TestContext.Current.CancellationToken);

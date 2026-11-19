@@ -16,7 +16,7 @@ namespace Musify.Api.PlayBack
     public static class PlayBackRequestMapper
     {
         public static PlayBackCommand ToApplication(PlayBackCommandRequest value) =>
-            new(value.CommandId, value.ExpectedVersion, value.DeviceId, ToApplication(value.Operation));
+            new PlayBackCommand(value.CommandId, value.ExpectedVersion, value.DeviceId, ToApplication(value.Operation));
 
         public static PlayBackOperation ToApplication(PlayBackOperationRequest value) => value.Type switch
         {

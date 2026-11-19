@@ -7,7 +7,7 @@ namespace Musify.Infrastructure.Tests.Services
 {
     public sealed class SingleFlightCacheTests
     {
-        static SingleFlightCache CreateCache() => new(new MemoryCache(new MemoryCacheOptions()));
+        static SingleFlightCache CreateCache() => new SingleFlightCache(new MemoryCache(new MemoryCacheOptions()));
 
         [Fact]
         public async Task GetOrCreateAsync_SecondCallWithinDuration_ReturnsCachedValueWithoutCallingFactory()

@@ -15,13 +15,13 @@ namespace Musify.Api.Tests.Serialization
 {
     public sealed class UserIdResponseTests
     {
-        static readonly DateTime _timestamp = new(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
+        static readonly DateTime _timestamp = new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
 
-        static TrackApplicationResponse Track(long ownerId) => new(
+        static TrackApplicationResponse Track(long ownerId) => new TrackApplicationResponse(
             Guid.NewGuid(), "Track", "Artist", ProcessingStatus.Completed, 120, 7,
             _timestamp, _timestamp, ownerId, [], IsExplicit: false);
 
-        static AlbumApplicationResponse Album(long ownerId) => new(
+        static AlbumApplicationResponse Album(long ownerId) => new AlbumApplicationResponse(
             Guid.NewGuid(), "Album", null, null, ownerId, 1, null, null, null, _timestamp, _timestamp, []);
 
         static void AssertId(JsonElement value, string field, long expected)

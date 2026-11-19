@@ -17,7 +17,9 @@ namespace Musify.StreamingGateway.Tests.Middleware
         const string Prefix = "Tracks/ProcessedAudios/abc";
 
         readonly string _publicKeyPath = Path.GetTempFileName();
+
         readonly RSA _rsa = RSA.Create(2048);
+
         readonly StreamTicketValidationOptions _options;
 
         public TicketValidationMiddlewareTests()

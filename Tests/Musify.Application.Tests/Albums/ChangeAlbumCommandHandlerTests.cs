@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class ChangeAlbumCommandHandlerTests : HandlerTestBase
     {
-        ChangeAlbumCommandHandler CreateHandler() => new(
+        ChangeAlbumCommandHandler CreateHandler() => new ChangeAlbumCommandHandler(
             Database,
             NoOpLogger<ChangeAlbumCommandHandler>());
 

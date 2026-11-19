@@ -7,10 +7,13 @@ namespace Musify.Infrastructure.MassTransit.Sagas
     public sealed class AlbumProcessingStateMachine : MassTransitStateMachine<AlbumProcessingState>
     {
         public State Processing { get; private set; } = null!;
+
         public State Failed { get; private set; } = null!;
 
         public Event<CreateAlbumResourcesEvent> ProcessingStarted { get; private set; } = null!;
+
         public Event<AlbumPictureProcessed> PictureProcessed { get; private set; } = null!;
+
         public Event<AlbumPictureProcessingFailed> PictureFailed { get; private set; } = null!;
 
         public AlbumProcessingStateMachine(AlbumPictureSourceRoutingSlipBuilder routingSlipBuilder)

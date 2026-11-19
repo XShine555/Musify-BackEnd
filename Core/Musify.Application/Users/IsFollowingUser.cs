@@ -10,7 +10,7 @@ namespace Musify.Application.Users
         : IQueryHandler<IsFollowingUserQuery, bool>
     {
         public ValueTask<bool> Handle(IsFollowingUserQuery request, CancellationToken cancellationToken) =>
-            new(database.UserFollows
+            new ValueTask<bool>(database.UserFollows
                 .AsNoTracking()
                 .AnyAsync(f => f.FollowerId == request.FollowerId && f.FollowedId == request.FollowedId, cancellationToken));
     }

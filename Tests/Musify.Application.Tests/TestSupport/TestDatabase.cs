@@ -231,7 +231,7 @@ namespace Musify.Application.Tests.TestSupport
         sealed class SqliteDatabaseTransaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction inner)
             : IDatabaseTransaction
         {
-            public Task CommitAsync(CancellationToken cancellationToken = default) =>
+            public Task CommitAsync(CancellationToken cancellationToken) =>
                 inner.CommitAsync(cancellationToken);
 
             public ValueTask DisposeAsync() => inner.DisposeAsync();

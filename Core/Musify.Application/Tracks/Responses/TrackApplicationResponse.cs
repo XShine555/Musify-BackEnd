@@ -17,7 +17,7 @@ namespace Musify.Application.Tracks.Responses
         bool IsExplicit)
     {
         public static TrackApplicationResponse FromEntity(Track track, int listensCount) =>
-            new(
+            new TrackApplicationResponse(
                 track.Id,
                 track.Title,
                 track.Owner.Name,

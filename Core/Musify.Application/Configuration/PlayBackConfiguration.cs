@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Musify.Application.Configuration
 {
-
     public sealed class PlayBackConfiguration
     {
         public const string SectionName = "PlayBack";

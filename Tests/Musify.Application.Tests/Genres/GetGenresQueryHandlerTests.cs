@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.Genres
     {
         sealed record GenreCount(Genre Genre, int TrackCount);
 
-        GetGenresQueryHandler CreateHandler() => new(Database);
+        GetGenresQueryHandler CreateHandler() => new GetGenresQueryHandler(Database);
 
         [Fact]
         public async Task Handle_NoTracks_ReturnsEmpty()

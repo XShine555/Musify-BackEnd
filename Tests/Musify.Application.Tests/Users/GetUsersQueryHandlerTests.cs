@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class GetUsersQueryHandlerTests : HandlerTestBase
     {
-        GetUsersQueryHandler CreateHandler() => new(Database);
+        GetUsersQueryHandler CreateHandler() => new GetUsersQueryHandler(Database);
 
         [Fact]
         public async Task Handle_NoSearch_ReturnsEveryUser()

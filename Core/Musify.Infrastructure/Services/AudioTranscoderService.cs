@@ -183,7 +183,7 @@ namespace Musify.Infrastructure.Services
         }
 
         Process BuildProcess(string arguments, string workingDirectory, bool redirectStandardInput)
-            => new()
+            => new Process()
             {
                 StartInfo = new ProcessStartInfo
                 {

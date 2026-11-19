@@ -7,10 +7,13 @@ namespace Musify.Infrastructure.MassTransit.Sagas
     public sealed class PlayListProcessingStateMachine : MassTransitStateMachine<PlayListProcessingState>
     {
         public State Processing { get; private set; } = null!;
+
         public State Failed { get; private set; } = null!;
 
         public Event<CreatePlayListResourcesEvent> ProcessingStarted { get; private set; } = null!;
+
         public Event<PlayListPictureProcessed> PictureProcessed { get; private set; } = null!;
+
         public Event<PlayListPictureProcessingFailed> PictureFailed { get; private set; } = null!;
 
         public PlayListProcessingStateMachine(PlayListPictureSourceRoutingSlipBuilder routingSlipBuilder)

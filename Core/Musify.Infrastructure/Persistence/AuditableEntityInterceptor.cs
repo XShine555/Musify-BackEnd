@@ -13,7 +13,7 @@ namespace Musify.Infrastructure.Persistence
         }
 
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken)
         {
             ApplyTimestamps(eventData.Context);
             return base.SavingChangesAsync(eventData, result, cancellationToken);

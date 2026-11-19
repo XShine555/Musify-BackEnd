@@ -9,7 +9,7 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class GetTracksQueryHandlerTests : HandlerTestBase
     {
-        GetTracksQueryHandler CreateHandler() => new(Database);
+        GetTracksQueryHandler CreateHandler() => new GetTracksQueryHandler(Database);
 
         [Fact]
         public async Task Handle_NoNameFilter_ReturnsEveryTrackAUserOwns()

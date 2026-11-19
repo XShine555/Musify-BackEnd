@@ -17,7 +17,7 @@ namespace Musify.Api.Tests.Endpoints
     [Collection(ApiCollection.Name)]
     public sealed class GenreEndpointsTests(ApiTestFixture fixture)
     {
-        static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };

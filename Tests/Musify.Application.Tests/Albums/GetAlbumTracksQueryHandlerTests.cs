@@ -10,7 +10,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class GetAlbumTracksQueryHandlerTests : HandlerTestBase
     {
-        GetAlbumTracksQueryHandler CreateHandler() => new(Database);
+        GetAlbumTracksQueryHandler CreateHandler() => new GetAlbumTracksQueryHandler(Database);
 
         [Fact]
         public async Task Handle_AlbumWithTracks_ReturnsThemOrderedByTrackNumber()

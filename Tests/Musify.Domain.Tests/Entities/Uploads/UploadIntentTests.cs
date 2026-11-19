@@ -6,7 +6,7 @@ namespace Musify.Domain.Tests.Entities.Uploads
 {
     public sealed class UploadIntentTests
     {
-        static UploadIntent CreateIntent(DateTime? expiresAt = null) => new()
+        static UploadIntent CreateIntent(DateTime? expiresAt = null) => new UploadIntent()
         {
             UserId = 1,
             Bucket = "bucket",

@@ -9,7 +9,7 @@ namespace Musify.Application.Tests.Users
 {
     public sealed class FollowUserCommandHandlerTests : HandlerTestBase
     {
-        FollowUserCommandHandler CreateHandler() => new(Database, NoOpLogger<FollowUserCommandHandler>());
+        FollowUserCommandHandler CreateHandler() => new FollowUserCommandHandler(Database, NoOpLogger<FollowUserCommandHandler>());
 
         [Fact]
         public async Task Handle_ValidTarget_CreatesFollow()

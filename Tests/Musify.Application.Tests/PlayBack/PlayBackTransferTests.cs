@@ -21,17 +21,23 @@ namespace Musify.Application.Tests.PlayBack
     {
         const long UserId = 1;
 
-        readonly PlayBackQueue _queue = new(TestConfigurations.PlayBack());
+        readonly PlayBackQueue _queue = new PlayBackQueue(TestConfigurations.PlayBack());
+
         readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+
         readonly Guid _thisDeviceId = Guid.NewGuid();
+
         readonly Guid _otherDeviceId = Guid.NewGuid();
 
-        PlayBackStateStore StateStore => new(Database);
-        PlayBackSnapShotReader SnapshotReader => new(Database, StateStore);
-        PlayBackDeviceStore DeviceStore => new(Database, TestConfigurations.PlayBack());
+        PlayBackStateStore StateStore => new PlayBackStateStore(Database);
+
+        PlayBackSnapShotReader SnapshotReader => new PlayBackSnapShotReader(Database, StateStore);
+
+        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack());
+
         CancellationToken Token => TestContext.Current.CancellationToken;
 
-        PlayBackCommandExecutor CommandExecutor => new(
+        PlayBackCommandExecutor CommandExecutor => new PlayBackCommandExecutor(
             Database,
             new PlayBackContextResolver(Database, TestConfigurations.PlayBack()),
             _queue,

@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class GetLastTrackListenedByUserIdQueryHandlerTests : HandlerTestBase
     {
-        GetLastTrackListenedByUserIdQueryHandler CreateHandler() => new(Database);
+        GetLastTrackListenedByUserIdQueryHandler CreateHandler() => new GetLastTrackListenedByUserIdQueryHandler(Database);
 
         [Fact]
         public async Task Handle_MultipleListens_ReturnsMostRecentlyListenedTrack()

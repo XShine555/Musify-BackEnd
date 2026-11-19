@@ -12,11 +12,14 @@ namespace Musify.StreamingGateway.Tests.Authentication
     public sealed class TicketValidatorTests : IDisposable
     {
         const string Issuer = "musify-webapi";
+
         const string Audience = "media-gateway";
 
         readonly string _publicKeyPath = Path.GetTempFileName();
+
         readonly RSA _rsa = RSA.Create(2048);
-        readonly JsonWebTokenHandler _tokenHandler = new();
+
+        readonly JsonWebTokenHandler _tokenHandler = new JsonWebTokenHandler();
 
         public TicketValidatorTests() => File.WriteAllText(_publicKeyPath, _rsa.ExportSubjectPublicKeyInfoPem());
 
@@ -26,7 +29,7 @@ namespace Musify.StreamingGateway.Tests.Authentication
             File.Delete(_publicKeyPath);
         }
 
-        TicketValidator CreateValidator() => new(Options.Create(new StreamTicketValidationOptions
+        TicketValidator CreateValidator() => new TicketValidator(Options.Create(new StreamTicketValidationOptions
         {
             PublicKeyPath = _publicKeyPath,
             Audience = Audience,

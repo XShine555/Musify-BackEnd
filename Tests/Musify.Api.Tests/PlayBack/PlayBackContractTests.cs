@@ -18,6 +18,7 @@ namespace Musify.Api.Tests.PlayBack
     public sealed class PlayBackContractTests
     {
         static readonly Guid _entryId = Guid.Parse("11111111-1111-4111-8111-111111111111");
+
         static readonly Guid _otherId = Guid.Parse("22222222-2222-4222-8222-222222222222");
 
         public static IEnumerable<object[]> Operations()

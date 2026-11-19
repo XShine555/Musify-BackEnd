@@ -13,9 +13,10 @@ namespace Musify.Application.Tests.PlayLists
     public sealed class ChangePlayListImageCommandHandlerTests : HandlerTestBase
     {
         readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
-        ChangePlayListImageCommandHandler CreateHandler() => new(
+        ChangePlayListImageCommandHandler CreateHandler() => new ChangePlayListImageCommandHandler(
             _eventBus,
             Database,
             new UploadIntentValidator(Database, _storageService),

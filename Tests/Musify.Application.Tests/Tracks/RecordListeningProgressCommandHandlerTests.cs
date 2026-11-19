@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class RecordListeningProgressCommandHandlerTests : HandlerTestBase
     {
-        RecordListeningProgressCommandHandler CreateHandler() => new(Database);
+        RecordListeningProgressCommandHandler CreateHandler() => new RecordListeningProgressCommandHandler(Database);
 
         async Task<ListeningHistory> ReloadAsync(Guid id) =>
             await Database.ListeningHistories.AsNoTracking()

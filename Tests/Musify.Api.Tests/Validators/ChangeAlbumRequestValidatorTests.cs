@@ -6,7 +6,7 @@ namespace Musify.Api.Tests.Validators
 {
     public sealed class ChangeAlbumRequestValidatorTests
     {
-        readonly ChangeAlbumRequestValidator _validator = new();
+        readonly ChangeAlbumRequestValidator _validator = new ChangeAlbumRequestValidator();
 
         [Fact]
         public void Validate_ValidRequest_Passes()

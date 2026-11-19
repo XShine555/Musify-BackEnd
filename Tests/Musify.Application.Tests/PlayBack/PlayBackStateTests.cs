@@ -58,6 +58,5 @@ namespace Musify.Application.Tests.PlayBack
             Assert.False(queue.Apply(state, pause, [], now.AddSeconds(12)).IsError);
             Assert.Equal(17, state.PositionSeconds);
         }
-
     }
 }

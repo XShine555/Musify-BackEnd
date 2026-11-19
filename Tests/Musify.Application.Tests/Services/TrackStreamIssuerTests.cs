@@ -12,7 +12,7 @@ namespace Musify.Application.Tests.Services
     {
         readonly IStreamTicketService _ticketService = Substitute.For<IStreamTicketService>();
 
-        TrackStreamIssuer CreateIssuer(PlayBackConfiguration? playback = null) => new(
+        TrackStreamIssuer CreateIssuer(PlayBackConfiguration? playback = null) => new TrackStreamIssuer(
             Database,
             _ticketService,
             TestConfigurations.Track(),

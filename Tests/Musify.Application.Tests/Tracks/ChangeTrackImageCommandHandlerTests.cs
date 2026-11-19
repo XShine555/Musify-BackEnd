@@ -13,9 +13,10 @@ namespace Musify.Application.Tests.Tracks
     public sealed class ChangeTrackImageCommandHandlerTests : HandlerTestBase
     {
         readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
-        ChangeTrackImageCommandHandler CreateHandler() => new(
+        ChangeTrackImageCommandHandler CreateHandler() => new ChangeTrackImageCommandHandler(
             Database,
             _eventBus,
             new UploadIntentValidator(Database, _storageService),

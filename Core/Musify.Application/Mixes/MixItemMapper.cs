@@ -6,7 +6,6 @@ using Musify.Domain.Entities.Tracks;
 
 namespace Musify.Application.Mixes
 {
-
     static class MixItemMapper
     {
         public static async Task<List<MixItemApplicationResponse>> ToResponsesAsync(

@@ -10,7 +10,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class GetRecentlyListenedAlbumsQueryHandlerTests : HandlerTestBase
     {
-        GetRecentlyListenedAlbumsQueryHandler CreateHandler() => new(Database);
+        GetRecentlyListenedAlbumsQueryHandler CreateHandler() => new GetRecentlyListenedAlbumsQueryHandler(Database);
 
         [Fact]
         public async Task Handle_ListenedTracks_ReturnsTheirAlbumsMostRecentFirst()

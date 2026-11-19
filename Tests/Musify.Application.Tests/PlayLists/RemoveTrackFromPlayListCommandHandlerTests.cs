@@ -10,7 +10,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class RemoveTrackFromPlayListCommandHandlerTests : HandlerTestBase
     {
-        RemoveTrackFromPlayListCommandHandler CreateHandler() => new(Database, NoOpLogger<RemoveTrackFromPlayListCommandHandler>());
+        RemoveTrackFromPlayListCommandHandler CreateHandler() => new RemoveTrackFromPlayListCommandHandler(Database, NoOpLogger<RemoveTrackFromPlayListCommandHandler>());
 
         [Fact]
         public async Task Handle_TrackInPlayList_RemovesTheLink()

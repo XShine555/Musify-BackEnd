@@ -10,16 +10,16 @@ namespace Musify.Api.PlayBack
 {
     public static class PlayBackResponseMapper
     {
-        public static PlayBackSnapshotResponse ToResponse(PlayBackSnapShot value) => new(
+        public static PlayBackSnapshotResponse ToResponse(PlayBackSnapShot value) => new PlayBackSnapshotResponse(
             value.Version,
             ToResponse(value.State),
             value.Tracks.Select(track => new QueueTrackResponse(
                 track.Id, track.Title, track.Artist, track.ArtistUserId.ToString(CultureInfo.InvariantCulture), track.DurationSeconds)).ToArray());
 
         public static PlayBackDeviceResponse ToResponse(PlayBackDeviceInfo value) =>
-            new(value.Id, value.Name, value.Type, value.IsActive);
+            new PlayBackDeviceResponse(value.Id, value.Name, value.Type, value.IsActive);
 
-        public static PlayBackStateResponse ToResponse(PlayBackState value) => new(
+        public static PlayBackStateResponse ToResponse(PlayBackState value) => new PlayBackStateResponse(
             value.Items.Select(entry => new QueueEntryResponse(
                 entry.Id, entry.TrackId, entry.SourceItemId, entry.OriginalOrder, entry.Origin, entry.IsPriority)).ToArray(),
             value.CurrentEntryId,

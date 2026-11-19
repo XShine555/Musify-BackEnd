@@ -10,7 +10,6 @@ using Musify.Application.Tracks.Responses;
 
 namespace Musify.Application.Tracks
 {
-
     public record GetTrackStreamQuery(Guid TrackId, long? UserId)
         : IQuery<ErrorOr<TrackStreamResponse>>;
 

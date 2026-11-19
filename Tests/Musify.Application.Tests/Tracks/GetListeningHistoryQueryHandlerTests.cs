@@ -6,7 +6,7 @@ namespace Musify.Application.Tests.Tracks
 {
     public sealed class GetListeningHistoryQueryHandlerTests : HandlerTestBase
     {
-        GetListeningHistoryQueryHandler CreateHandler() => new(Database);
+        GetListeningHistoryQueryHandler CreateHandler() => new GetListeningHistoryQueryHandler(Database);
 
         [Fact]
         public async Task Handle_MultipleListens_ReturnsDistinctTracksMostRecentFirst()

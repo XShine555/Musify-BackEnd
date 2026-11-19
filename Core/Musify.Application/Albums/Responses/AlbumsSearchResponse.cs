@@ -1,6 +1,5 @@
 namespace Musify.Application.Albums.Responses
 {
-
     public record AlbumsSearchResponse(
         IReadOnlyList<AlbumSearchItemResponse> Items,
         int PageNumber,

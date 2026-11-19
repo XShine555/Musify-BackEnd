@@ -18,12 +18,14 @@ namespace Musify.Application.Tests.PlayBack
         const long UserId = 1;
 
         readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+
         readonly Guid _deviceId = Guid.NewGuid();
 
-        PlayBackDeviceStore DeviceStore => new(Database, TestConfigurations.PlayBack());
+        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack());
+
         CancellationToken Token => TestContext.Current.CancellationToken;
 
-        RegisterPlayBackDeviceCommandHandler RegisterHandler => new(Database, DeviceStore, _eventBus);
+        RegisterPlayBackDeviceCommandHandler RegisterHandler => new RegisterPlayBackDeviceCommandHandler(Database, DeviceStore, _eventBus);
 
         async Task<ErrorOr<Success>> RegisterAsync(
             string name = "Chrome - Windows",

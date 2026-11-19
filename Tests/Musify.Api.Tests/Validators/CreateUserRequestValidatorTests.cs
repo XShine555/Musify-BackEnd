@@ -6,7 +6,7 @@ namespace Musify.Api.Tests.Validators
 {
     public sealed class CreateUserRequestValidatorTests
     {
-        readonly CreateUserRequestValidator _validator = new();
+        readonly CreateUserRequestValidator _validator = new CreateUserRequestValidator();
 
         [Fact]
         public void Validate_ValidRequest_Passes()

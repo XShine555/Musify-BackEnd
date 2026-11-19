@@ -17,9 +17,11 @@ namespace Musify.Infrastructure.Tests.Messaging
 {
     public sealed class RoutingSlipBuilderTests
     {
-        static readonly ImageSize _small = new("small", 64, 64);
-        static readonly ImageSize _medium = new("medium", 128, 128);
-        static readonly ImageSize _large = new("large", 256, 256);
+        static readonly ImageSize _small = new ImageSize("small", 64, 64);
+
+        static readonly ImageSize _medium = new ImageSize("medium", 128, 128);
+
+        static readonly ImageSize _large = new ImageSize("large", 256, 256);
 
         [Fact]
         public void SourceWorkflows_AllSubscribeToProcessingFailures()

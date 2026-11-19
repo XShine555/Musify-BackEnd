@@ -9,9 +9,12 @@ namespace Musify.StreamingGateway.Authentication
     public sealed class TicketValidator : IDisposable
     {
         readonly StreamTicketValidationOptions _options;
+
         readonly RSA _rsa;
+
         readonly TokenValidationParameters _validationParameters;
-        readonly JsonWebTokenHandler _handler = new();
+
+        readonly JsonWebTokenHandler _handler = new JsonWebTokenHandler();
 
         public TicketValidator(IOptions<StreamTicketValidationOptions> options)
         {

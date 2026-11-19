@@ -15,7 +15,9 @@ namespace Musify.Infrastructure.Tests.TestSupport
     public sealed class InfrastructureTestFixture : IAsyncLifetime
     {
         public const string S3AccessKey = "musify-test";
+
         public const string S3SecretKey = "musify-test-secret";
+
         public const string S3Bucket = "musify-test-bucket";
 
         readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")

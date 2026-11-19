@@ -13,9 +13,10 @@ namespace Musify.Application.Tests.Albums
     public sealed class ChangeAlbumImageCommandHandlerTests : HandlerTestBase
     {
         readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
-        ChangeAlbumImageCommandHandler CreateHandler() => new(
+        ChangeAlbumImageCommandHandler CreateHandler() => new ChangeAlbumImageCommandHandler(
             _eventBus,
             Database,
             new UploadIntentValidator(Database, _storageService),

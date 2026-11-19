@@ -25,21 +25,26 @@ namespace Musify.Application.Tests.PlayBack
 {
     public sealed class PlayBackCommandExecutorTests : HandlerTestBase
     {
-        readonly PlayBackQueue _queue = new(TestConfigurations.PlayBack());
+        readonly PlayBackQueue _queue = new PlayBackQueue(TestConfigurations.PlayBack());
+
         readonly IEventBus _eventBus = Substitute.For<IEventBus>();
 
         readonly Guid _deviceId = Guid.NewGuid();
-        PlayBackStateStore StateStore => new(Database);
-        PlayBackSnapShotReader SnapshotReader => new(Database, StateStore);
-        PlayBackDeviceStore DeviceStore => new(Database, TestConfigurations.PlayBack());
 
-        PlayBackCommandExecutor CommandExecutor => new(
+        PlayBackStateStore StateStore => new PlayBackStateStore(Database);
+
+        PlayBackSnapShotReader SnapshotReader => new PlayBackSnapShotReader(Database, StateStore);
+
+        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack());
+
+        PlayBackCommandExecutor CommandExecutor => new PlayBackCommandExecutor(
             Database,
             new PlayBackContextResolver(Database, TestConfigurations.PlayBack()),
             _queue,
             _eventBus,
             StateStore,
             DeviceStore);
+
         CancellationToken Token => TestContext.Current.CancellationToken;
 
         async Task<ErrorOr<PlayBackSnapShot>> ExecuteAndReadAsync(

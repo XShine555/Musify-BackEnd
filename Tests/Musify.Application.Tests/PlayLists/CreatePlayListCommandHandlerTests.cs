@@ -12,9 +12,10 @@ namespace Musify.Application.Tests.PlayLists
     public sealed class CreatePlayListCommandHandlerTests : HandlerTestBase
     {
         readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
-        CreatePlayListCommandHandler CreateHandler() => new(
+        CreatePlayListCommandHandler CreateHandler() => new CreatePlayListCommandHandler(
             _eventBus,
             Database,
             new UploadIntentValidator(Database, _storageService),

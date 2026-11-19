@@ -12,15 +12,15 @@ namespace Musify.Api.Mappers
 {
     public static class UserResponseMapper
     {
-        public static UserResponse ToResponse(UserApplicationResponse value) => new(
+        public static UserResponse ToResponse(UserApplicationResponse value) => new UserResponse(
             value.Id.ToString(CultureInfo.InvariantCulture), value.Name, value.FirstName, value.SecondName,
             value.ProfilePictureUrl, value.CreatedAt, value.UpdatedAt);
 
-        public static UserSummaryDto ToResponse(UserSummaryResult value) => new(
+        public static UserSummaryDto ToResponse(UserSummaryResult value) => new UserSummaryDto(
             value.Id.ToString(CultureInfo.InvariantCulture), value.Name, value.FirstName, value.SecondName,
             value.ProfilePictureUrl, value.IsFollowedByViewer);
 
-        public static UserProfileDto ToResponse(UserProfileResult value) => new(
+        public static UserProfileDto ToResponse(UserProfileResult value) => new UserProfileDto(
             value.Id.ToString(CultureInfo.InvariantCulture), value.Name, value.FirstName, value.SecondName,
             value.ProfilePictureUrl, value.CreatedAt, value.FollowersCount, value.FollowingCount,
             value.IsFollowing, value.CanViewFollowers);

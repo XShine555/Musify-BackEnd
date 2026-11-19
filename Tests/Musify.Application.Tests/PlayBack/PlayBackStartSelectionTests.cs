@@ -12,7 +12,7 @@ namespace Musify.Application.Tests.PlayBack
 {
     public sealed class PlayBackStartSelectionTests
     {
-        readonly PlayBackQueue _queue = new(TestConfigurations.PlayBack());
+        readonly PlayBackQueue _queue = new PlayBackQueue(TestConfigurations.PlayBack());
 
         static PlayBackCommand Start(PlayBackContext context, PlayBackStart selection)
         {

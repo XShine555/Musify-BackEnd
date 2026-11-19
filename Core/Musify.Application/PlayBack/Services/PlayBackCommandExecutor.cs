@@ -328,6 +328,5 @@ namespace Musify.Application.PlayBack.Services
 
             return Error.Conflict(description: description);
         }
-
     }
 }

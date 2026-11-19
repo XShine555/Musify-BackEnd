@@ -9,7 +9,7 @@ namespace Musify.Api.PlayBack
 {
     public static class PlayBackCommandReader
     {
-        static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
+        static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
             AllowOutOfOrderMetadataProperties = true,
             RespectNullableAnnotations = true,

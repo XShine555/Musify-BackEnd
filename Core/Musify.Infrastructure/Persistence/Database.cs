@@ -21,7 +21,7 @@ namespace Musify.Infrastructure.Persistence
     public class Database(DatabaseConfiguration configuration)
         : DbContext, AppIDatabase
     {
-        static readonly AuditableEntityInterceptor _auditInterceptor = new();
+        static readonly AuditableEntityInterceptor _auditInterceptor = new AuditableEntityInterceptor();
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {

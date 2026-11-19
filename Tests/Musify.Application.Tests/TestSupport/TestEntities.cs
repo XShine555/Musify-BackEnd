@@ -27,7 +27,7 @@ namespace Musify.Application.Tests.TestSupport
                 ProfilePictureUrl = profilePictureUrl
             };
 
-        public static TrackPictures ProcessedPictures() => new()
+        public static TrackPictures ProcessedPictures() => new TrackPictures()
         {
             OriginalName = "original.webp",
             SmallName = "small.webp",
@@ -36,20 +36,20 @@ namespace Musify.Application.Tests.TestSupport
             ProcessingStatus = ProcessingStatus.Completed
         };
 
-        public static TrackPictures PendingPictures() => new()
+        public static TrackPictures PendingPictures() => new TrackPictures()
         {
             OriginalName = "original.webp",
             ProcessingStatus = ProcessingStatus.Pending
         };
 
-        public static TrackAudio ProcessedAudio(string folderName = "audio-folder") => new()
+        public static TrackAudio ProcessedAudio(string folderName = "audio-folder") => new TrackAudio()
         {
             OriginalName = "original.mp3",
             FolderName = folderName,
             TranscodeStatus = ProcessingStatus.Completed
         };
 
-        public static TrackAudio PendingAudio() => new()
+        public static TrackAudio PendingAudio() => new TrackAudio()
         {
             OriginalName = "original.mp3",
             TranscodeStatus = ProcessingStatus.Pending
@@ -85,7 +85,7 @@ namespace Musify.Application.Tests.TestSupport
             return track;
         }
 
-        public static PlayListPictures PlayListPictures() => new()
+        public static PlayListPictures PlayListPictures() => new PlayListPictures()
         {
             OriginalName = "original.webp",
             SmallName = "small.webp",
@@ -111,7 +111,7 @@ namespace Musify.Application.Tests.TestSupport
                 Visibility = visibility
             };
 
-        public static AlbumPictures AlbumPictures() => new()
+        public static AlbumPictures AlbumPictures() => new AlbumPictures()
         {
             OriginalName = "original.webp",
             SmallName = "small.webp",

@@ -7,12 +7,17 @@ namespace Musify.Infrastructure.MassTransit.Sagas
     public sealed class TrackProcessingStateMachine : MassTransitStateMachine<TrackProcessingState>
     {
         public State Processing { get; private set; } = null!;
+
         public State Failed { get; private set; } = null!;
 
         public Event<CreateTrackResourcesEvent> ProcessingStarted { get; private set; } = null!;
+
         public Event<TrackPictureProcessed> PictureProcessed { get; private set; } = null!;
+
         public Event<TrackAudioProcessed> AudioProcessed { get; private set; } = null!;
+
         public Event<TrackPictureProcessingFailed> PictureFailed { get; private set; } = null!;
+
         public Event<TrackAudioProcessingFailed> AudioFailed { get; private set; } = null!;
 
         public TrackProcessingStateMachine(CreateTrackRoutingSlipBuilder routingSlipBuilder)

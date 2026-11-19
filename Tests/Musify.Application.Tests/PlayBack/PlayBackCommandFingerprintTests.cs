@@ -14,11 +14,14 @@ namespace Musify.Application.Tests.PlayBack
     public sealed class PlayBackCommandFingerprintTests
     {
         static readonly Guid _commandId = Guid.Parse("00112233-4455-6677-8899-aabbccddeeff");
+
         static readonly Guid _deviceId = Guid.Parse("ffeeddcc-bbaa-9988-7766-554433221100");
+
         static readonly Guid _entryId = Guid.Parse("11111111-1111-4111-8111-111111111111");
+
         static readonly Guid _otherId = Guid.Parse("22222222-2222-4222-8222-222222222222");
 
-        static PlayBackCommand Command(PlayBackOperation operation) => new(_commandId, 7, _deviceId, operation);
+        static PlayBackCommand Command(PlayBackOperation operation) => new PlayBackCommand(_commandId, 7, _deviceId, operation);
 
         // Expected values were independently computed from the documented byte format with PowerShell SHA-256.
         public static IEnumerable<object[]> KnownOperations()

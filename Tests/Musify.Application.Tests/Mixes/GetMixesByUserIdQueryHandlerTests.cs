@@ -6,7 +6,7 @@ namespace Musify.Application.Tests.Mixes
 {
     public sealed class GetMixesByUserIdQueryHandlerTests : HandlerTestBase
     {
-        GetMixesByUserIdQueryHandler CreateHandler() => new(Database);
+        GetMixesByUserIdQueryHandler CreateHandler() => new GetMixesByUserIdQueryHandler(Database);
 
         [Fact]
         public async Task Handle_ReturnsOnlyThatUsersMixesOrderedByPosition()

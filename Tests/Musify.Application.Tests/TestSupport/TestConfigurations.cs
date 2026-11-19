@@ -7,15 +7,15 @@ namespace Musify.Application.Tests.TestSupport
         public static ApplicationStorageConfiguration Storage(string bucket = "test-bucket") =>
             new() { Bucket = bucket };
 
-        public static TrackConfiguration Track() => new();
+        public static TrackConfiguration Track() => new TrackConfiguration();
 
-        public static PlayListConfiguration PlayList() => new();
+        public static PlayListConfiguration PlayList() => new PlayListConfiguration();
 
-        public static AlbumConfiguration Album() => new();
+        public static AlbumConfiguration Album() => new AlbumConfiguration();
 
-        public static MixConfiguration Mix() => new();
+        public static MixConfiguration Mix() => new MixConfiguration();
 
-        public static UploadIntentConfiguration UploadIntent() => new();
+        public static UploadIntentConfiguration UploadIntent() => new UploadIntentConfiguration();
 
         public static StreamGatewayConfiguration StreamGateway(string publicBaseUrl = "https://stream.musify.test") =>
             new() { PublicBaseUrl = publicBaseUrl };

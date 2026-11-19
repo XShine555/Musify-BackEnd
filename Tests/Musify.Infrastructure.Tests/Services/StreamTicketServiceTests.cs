@@ -10,6 +10,7 @@ namespace Musify.Infrastructure.Tests.Services
     public sealed class StreamTicketServiceTests : IDisposable
     {
         readonly string _privateKeyPath = Path.GetTempFileName();
+
         readonly RSA _rsa = RSA.Create(2048);
 
         public StreamTicketServiceTests() => File.WriteAllText(_privateKeyPath, _rsa.ExportPkcs8PrivateKeyPem());
@@ -20,7 +21,7 @@ namespace Musify.Infrastructure.Tests.Services
             File.Delete(_privateKeyPath);
         }
 
-        StreamTicketService CreateService(int ticketTtlSeconds = 3600) => new(new StreamTicketConfiguration
+        StreamTicketService CreateService(int ticketTtlSeconds = 3600) => new StreamTicketService(new StreamTicketConfiguration
         {
             PrivateKeyPath = _privateKeyPath,
             Audience = "media-gateway",

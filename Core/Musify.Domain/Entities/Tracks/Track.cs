@@ -45,9 +45,9 @@ namespace Musify.Domain.Entities.Tracks
         [Required]
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-        public TrackPictures Pictures { get; set; } = new();
+        public TrackPictures Pictures { get; set; } = new TrackPictures();
 
-        public TrackAudio Audio { get; set; } = new();
+        public TrackAudio Audio { get; set; } = new TrackAudio();
 
         public ICollection<UserHasTrack> UserTracks { get; set; } = new List<UserHasTrack>();
 

@@ -7,7 +7,7 @@ namespace Musify.Application.Tests.Albums
 {
     public sealed class GetAlbumsByUserIdQueryHandlerTests : HandlerTestBase
     {
-        GetAlbumsByUserIdQueryHandler CreateHandler() => new(Database);
+        GetAlbumsByUserIdQueryHandler CreateHandler() => new GetAlbumsByUserIdQueryHandler(Database);
 
         [Fact]
         public async Task Handle_UserWithAlbums_ReturnsOnlyTheirAlbums()

@@ -11,7 +11,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class GetPlayListTracksQueryHandlerTests : HandlerTestBase
     {
-        GetPlayListTracksQueryHandler CreateHandler() => new(Database);
+        GetPlayListTracksQueryHandler CreateHandler() => new GetPlayListTracksQueryHandler(Database);
 
         [Fact]
         public async Task Handle_TracksOrderedByPosition_ReturnsThemInOrder()

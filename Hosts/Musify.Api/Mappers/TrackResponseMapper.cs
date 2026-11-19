@@ -8,7 +8,7 @@ namespace Musify.Api.Mappers
 {
     public static class TrackResponseMapper
     {
-        public static TrackResponse ToResponse(TrackApplicationResponse value) => new(
+        public static TrackResponse ToResponse(TrackApplicationResponse value) => new TrackResponse(
             value.Id, value.Title, value.Artist, value.AudioStatus, value.Duration, value.ListensCount,
             value.CreatedAt, value.UpdatedAt, value.OwnerUserId.ToString(CultureInfo.InvariantCulture),
             value.Tags.ToArray(), value.IsExplicit);
@@ -19,9 +19,10 @@ namespace Musify.Api.Mappers
         public static IReadOnlyList<TrackResponse> ToResponse(IEnumerable<TrackApplicationResponse> value) =>
             value.Select(ToResponse).ToArray();
 
-        public static TrackSearchResultsResponse ToResponse(TracksSearchResponse value) => new(
-            value.Items.Select(item => new TrackSearchResultResponse(ToResponse(item.Track))).ToArray(),
-            value.PageNumber, value.PageSize, value.PageCount, value.TotalItemCount,
-            value.HasPreviousPage, value.HasNextPage);
+        public static TrackSearchResultsResponse ToResponse(TracksSearchResponse value) =>
+            new TrackSearchResultsResponse(
+                value.Items.Select(item => new TrackSearchResultResponse(ToResponse(item.Track))).ToArray(),
+                value.PageNumber, value.PageSize, value.PageCount, value.TotalItemCount,
+                value.HasPreviousPage, value.HasNextPage);
     }
 }

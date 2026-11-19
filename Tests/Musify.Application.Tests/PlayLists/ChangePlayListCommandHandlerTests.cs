@@ -8,7 +8,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class ChangePlayListCommandHandlerTests : HandlerTestBase
     {
-        ChangePlayListCommandHandler CreateHandler() => new(
+        ChangePlayListCommandHandler CreateHandler() => new ChangePlayListCommandHandler(
             Database,
             NoOpLogger<ChangePlayListCommandHandler>());
 

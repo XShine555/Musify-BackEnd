@@ -15,6 +15,7 @@ namespace Musify.Application.Tests.Tracks
     public sealed class CreateTrackCommandHandlerTests : HandlerTestBase
     {
         readonly IEventBus _eventBus = Substitute.For<IEventBus>();
+
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         CreateTrackCommandHandler CreateHandler()
