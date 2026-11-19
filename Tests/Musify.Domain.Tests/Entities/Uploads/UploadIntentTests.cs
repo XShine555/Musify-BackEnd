@@ -1,5 +1,6 @@
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Domain.Tests.Entities.Uploads
@@ -8,14 +9,14 @@ namespace Musify.Domain.Tests.Entities.Uploads
     {
         static UploadIntent CreateIntent(DateTime? expiresAt = null) => new UploadIntent()
         {
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TestClock.Now,
             UserId = 1,
             Bucket = "bucket",
             Key = "key",
             ObjectName = "object.webp",
             ContentType = "image/webp",
             Purpose = UploadIntentPurpose.TrackPicture,
-            ExpiresAt = expiresAt ?? DateTime.UtcNow.AddMinutes(5)
+            ExpiresAt = expiresAt ?? TestClock.Now.AddMinutes(5)
         };
 
         [Fact]
@@ -65,7 +66,7 @@ namespace Musify.Domain.Tests.Entities.Uploads
             var intent = CreateIntent();
             intent.Consume();
 
-            intent.RestoreAfterFailedConsumption(DateTime.UtcNow);
+            intent.RestoreAfterFailedConsumption(TestClock.Now);
 
             Assert.Equal(UploadIntentStatus.Issued, intent.Status);
             Assert.Equal(2, intent.Version);
@@ -74,10 +75,10 @@ namespace Musify.Domain.Tests.Entities.Uploads
         [Fact]
         public void RestoreAfterFailedConsumption_PastExpiry_BecomesExpired()
         {
-            var intent = CreateIntent(DateTime.UtcNow.AddMinutes(-1));
+            var intent = CreateIntent(TestClock.Now.AddMinutes(-1));
             intent.Consume();
 
-            intent.RestoreAfterFailedConsumption(DateTime.UtcNow);
+            intent.RestoreAfterFailedConsumption(TestClock.Now);
 
             Assert.Equal(UploadIntentStatus.Expired, intent.Status);
         }
@@ -87,7 +88,7 @@ namespace Musify.Domain.Tests.Entities.Uploads
         {
             var intent = CreateIntent();
 
-            Assert.Throws<InvalidOperationException>(() => intent.RestoreAfterFailedConsumption(DateTime.UtcNow));
+            Assert.Throws<InvalidOperationException>(() => intent.RestoreAfterFailedConsumption(TestClock.Now));
         }
     }
 }

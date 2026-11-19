@@ -4,6 +4,7 @@ using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -15,7 +16,7 @@ namespace Musify.Application.Tests.Services
 
         readonly User _owner = TestEntities.User();
 
-        UploadIntentValidator CreateValidator() => new UploadIntentValidator(Database, _storageService, TimeProvider.System);
+        UploadIntentValidator CreateValidator() => new UploadIntentValidator(Database, _storageService, TestClock.Create());
 
         [Fact]
         public async Task ValidateAndLoadAsync_UploadedObjectWithinLimits_ReturnsTheIntent()
@@ -78,7 +79,7 @@ namespace Musify.Application.Tests.Services
         [Fact]
         public async Task ValidateAndLoadAsync_PastExpiry_ReturnsValidationError()
         {
-            var intent = TestEntities.UploadIntent(_owner.Id, expiresAt: DateTime.UtcNow.AddMinutes(-1));
+            var intent = TestEntities.UploadIntent(_owner.Id, expiresAt: TestClock.Now.AddMinutes(-1));
             await SeedAsync(_owner, intent);
 
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);

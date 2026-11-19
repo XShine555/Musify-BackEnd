@@ -7,6 +7,7 @@ using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -27,7 +28,7 @@ namespace Musify.Application.Tests.Tracks
             return new CreateTrackCommandHandler(
                 Database,
                 _eventBus,
-                new UploadIntentValidator(Database, _storageService, TimeProvider.System),
+                new UploadIntentValidator(Database, _storageService, TestClock.Create()),
                 NoOpLogger<CreateTrackCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.Track(),

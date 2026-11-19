@@ -4,6 +4,7 @@ using Musify.Application.Albums;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -18,7 +19,7 @@ namespace Musify.Application.Tests.Albums
         CreateAlbumCommandHandler CreateHandler() => new CreateAlbumCommandHandler(
             _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
+            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
             NoOpLogger<CreateAlbumCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Album(),

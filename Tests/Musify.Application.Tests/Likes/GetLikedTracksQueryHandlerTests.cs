@@ -2,6 +2,7 @@ using Musify.Application.Likes;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Likes
@@ -18,8 +19,8 @@ namespace Musify.Application.Tests.Likes
             var newer = TestEntities.Track(owner, "Newer like");
             await SeedAsync(
                 owner, older, newer,
-                new TrackLike { UserId = owner.Id, TrackId = older.Id, CreatedAt = DateTime.UtcNow.AddMinutes(-10) },
-                new TrackLike { UserId = owner.Id, TrackId = newer.Id, CreatedAt = DateTime.UtcNow });
+                new TrackLike { UserId = owner.Id, TrackId = older.Id, CreatedAt = TestClock.Now.AddMinutes(-10) },
+                new TrackLike { UserId = owner.Id, TrackId = newer.Id, CreatedAt = TestClock.Now });
 
             var result = await CreateHandler().Handle(new GetLikedTracksQuery(owner.Id, 1, 10), TestContext.Current.CancellationToken);
 
@@ -45,7 +46,7 @@ namespace Musify.Application.Tests.Likes
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
             var track = TestEntities.Track(owner);
-            await SeedAsync(owner, stranger, track, new TrackLike { CreatedAt = DateTime.UtcNow, UserId = stranger.Id, TrackId = track.Id });
+            await SeedAsync(owner, stranger, track, new TrackLike { CreatedAt = TestClock.Now, UserId = stranger.Id, TrackId = track.Id });
 
             var result = await CreateHandler().Handle(new GetLikedTracksQuery(owner.Id, 1, 10), TestContext.Current.CancellationToken);
 

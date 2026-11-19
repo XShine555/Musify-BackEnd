@@ -4,6 +4,7 @@ using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.PlayLists
@@ -18,7 +19,7 @@ namespace Musify.Application.Tests.PlayLists
             var owner = TestEntities.User();
             var playList = TestEntities.PlayList(owner.Id, visibility: Musify.Domain.ValueObjects.PlaylistVisibility.Public);
             var track = TestEntities.Track(owner);
-            await SeedAsync(owner, playList, track, new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playList.Id, TrackId = track.Id, Position = 0 });
+            await SeedAsync(owner, playList, track, new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = track.Id, Position = 0 });
 
             var result = await CreateHandler().Handle(new GetPlayListByIdQuery(playList.Id), TestContext.Current.CancellationToken);
 

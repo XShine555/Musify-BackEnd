@@ -1,12 +1,13 @@
 using Musify.Api.DataTransferObjects.Albums;
 using Musify.Api.Validators.Albums;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Api.Tests.Validators
 {
     public sealed class CreateAlbumRequestValidatorTests
     {
-        readonly CreateAlbumRequestValidator _validator = new CreateAlbumRequestValidator(TimeProvider.System);
+        readonly CreateAlbumRequestValidator _validator = new CreateAlbumRequestValidator(TestClock.Create());
 
         [Fact]
         public void Validate_ValidRequest_Passes()
@@ -60,7 +61,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_ReleaseYearAtTheLatestBoundary_Passes()
         {
-            var result = _validator.Validate(new CreateAlbumRequest("Title", null, AlbumReleaseYear.GetLatest(TimeProvider.System), Guid.NewGuid()));
+            var result = _validator.Validate(new CreateAlbumRequest("Title", null, AlbumReleaseYear.GetLatest(TestClock.Create()), Guid.NewGuid()));
 
             Assert.True(result.IsValid);
         }
@@ -68,7 +69,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_ReleaseYearPastTheLatestBoundary_Fails()
         {
-            var result = _validator.Validate(new CreateAlbumRequest("Title", null, AlbumReleaseYear.GetLatest(TimeProvider.System) + 1, Guid.NewGuid()));
+            var result = _validator.Validate(new CreateAlbumRequest("Title", null, AlbumReleaseYear.GetLatest(TestClock.Create()) + 1, Guid.NewGuid()));
 
             Assert.False(result.IsValid);
         }

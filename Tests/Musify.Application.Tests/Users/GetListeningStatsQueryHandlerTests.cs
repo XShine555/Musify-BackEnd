@@ -1,12 +1,13 @@
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Users
 {
     public sealed class GetListeningStatsQueryHandlerTests : HandlerTestBase
     {
-        GetListeningStatsQueryHandler CreateHandler() => new GetListeningStatsQueryHandler(Database, TimeProvider.System);
+        GetListeningStatsQueryHandler CreateHandler() => new GetListeningStatsQueryHandler(Database, TestClock.Create());
 
         [Fact]
         public async Task Handle_NoHistory_ReturnsZeroes()
@@ -29,10 +30,10 @@ namespace Musify.Application.Tests.Users
             var trackB = TestEntities.Track(user, "Track B", durationSeconds: 100);
             await SeedAsync(
                 user, trackA, trackB,
-                TestEntities.ListeningHistory(user.Id, trackA.Id, DateTime.UtcNow.AddDays(-1)),
-                TestEntities.ListeningHistory(user.Id, trackA.Id, DateTime.UtcNow.AddHours(-1)),
-                TestEntities.ListeningHistory(user.Id, trackB.Id, DateTime.UtcNow),
-                TestEntities.ListeningHistory(user.Id, trackB.Id, DateTime.UtcNow.AddDays(-10)));
+                TestEntities.ListeningHistory(user.Id, trackA.Id, TestClock.Now.AddDays(-1)),
+                TestEntities.ListeningHistory(user.Id, trackA.Id, TestClock.Now.AddHours(-1)),
+                TestEntities.ListeningHistory(user.Id, trackB.Id, TestClock.Now),
+                TestEntities.ListeningHistory(user.Id, trackB.Id, TestClock.Now.AddDays(-10)));
 
             var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
 
@@ -78,8 +79,8 @@ namespace Musify.Application.Tests.Users
             var track = TestEntities.Track(user);
             await SeedAsync(
                 user, track,
-                TestEntities.ListeningHistory(user.Id, track.Id, DateTime.UtcNow),
-                TestEntities.ListeningHistory(user.Id, track.Id, DateTime.UtcNow.AddDays(-1)));
+                TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now),
+                TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now.AddDays(-1)));
 
             var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
 
@@ -93,8 +94,8 @@ namespace Musify.Application.Tests.Users
             var track = TestEntities.Track(user);
             await SeedAsync(
                 user, track,
-                TestEntities.ListeningHistory(user.Id, track.Id, DateTime.UtcNow),
-                TestEntities.ListeningHistory(user.Id, track.Id, DateTime.UtcNow.AddDays(-2)));
+                TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now),
+                TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now.AddDays(-2)));
 
             var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
 
@@ -108,7 +109,7 @@ namespace Musify.Application.Tests.Users
             var track = TestEntities.Track(user);
             await SeedAsync(
                 user, track,
-                TestEntities.ListeningHistory(user.Id, track.Id, DateTime.UtcNow.AddDays(-1)));
+                TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now.AddDays(-1)));
 
             var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
 

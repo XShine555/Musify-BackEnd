@@ -2,6 +2,7 @@ using ErrorOr;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Domain.Entities.Users;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Users
@@ -19,9 +20,9 @@ namespace Musify.Application.Tests.Users
             var followed = TestEntities.User(4, "followed");
             await SeedAsync(
                 user, followerA, followerB, followed,
-                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = followerA.Id, FollowedId = user.Id },
-                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = followerB.Id, FollowedId = user.Id },
-                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = user.Id, FollowedId = followed.Id });
+                new UserFollow { CreatedAt = TestClock.Now, FollowerId = followerA.Id, FollowedId = user.Id },
+                new UserFollow { CreatedAt = TestClock.Now, FollowerId = followerB.Id, FollowedId = user.Id },
+                new UserFollow { CreatedAt = TestClock.Now, FollowerId = user.Id, FollowedId = followed.Id });
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id), TestContext.Current.CancellationToken);
 
@@ -37,8 +38,8 @@ namespace Musify.Application.Tests.Users
             var user = TestEntities.User(2, "user");
             await SeedAsync(
                 viewer, user,
-                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = viewer.Id, FollowedId = user.Id },
-                new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = user.Id, FollowedId = viewer.Id });
+                new UserFollow { CreatedAt = TestClock.Now, FollowerId = viewer.Id, FollowedId = user.Id },
+                new UserFollow { CreatedAt = TestClock.Now, FollowerId = user.Id, FollowedId = viewer.Id });
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id, viewer.Id), TestContext.Current.CancellationToken);
 
@@ -51,7 +52,7 @@ namespace Musify.Application.Tests.Users
         {
             var viewer = TestEntities.User(1, "viewer");
             var user = TestEntities.User(2, "user");
-            await SeedAsync(viewer, user, new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = viewer.Id, FollowedId = user.Id });
+            await SeedAsync(viewer, user, new UserFollow { CreatedAt = TestClock.Now, FollowerId = viewer.Id, FollowedId = user.Id });
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id, viewer.Id), TestContext.Current.CancellationToken);
 

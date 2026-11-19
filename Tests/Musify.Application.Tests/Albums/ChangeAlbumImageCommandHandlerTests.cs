@@ -5,6 +5,7 @@ using Musify.Application.Events;
 using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -19,7 +20,7 @@ namespace Musify.Application.Tests.Albums
         ChangeAlbumImageCommandHandler CreateHandler() => new ChangeAlbumImageCommandHandler(
             _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
+            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
             NoOpLogger<ChangeAlbumImageCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Album(),

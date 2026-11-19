@@ -18,6 +18,7 @@ using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Domain.ValueObjects.PlayBack;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -35,7 +36,7 @@ namespace Musify.Application.Tests.PlayBack
 
         PlayBackSnapShotReader SnapshotReader => new PlayBackSnapShotReader(Database, StateStore);
 
-        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TimeProvider.System);
+        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TestClock.Create());
 
         PlayBackCommandExecutor CommandExecutor => new PlayBackCommandExecutor(
             Database,
@@ -44,7 +45,7 @@ namespace Musify.Application.Tests.PlayBack
             _eventBus,
             StateStore,
             DeviceStore,
-            TimeProvider.System);
+            TestClock.Create());
 
         CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -241,7 +242,7 @@ namespace Musify.Application.Tests.PlayBack
             var incoming = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackEntryOrigin.Track);
             var command = Command(new InsertPlayBackOperation(new TrackPlayBackContext(incoming.TrackId), QueuePlacement.End));
 
-            var result = _queue.Apply(state, command, [incoming], DateTime.UtcNow);
+            var result = _queue.Apply(state, command, [incoming], TestClock.Now);
 
             Assert.False(result.IsError);
             Assert.Equal(incoming.Id, Assert.Single(state.Items).Id);
@@ -257,7 +258,7 @@ namespace Musify.Application.Tests.PlayBack
             var incoming = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackEntryOrigin.Track);
             var command = Command(new InsertPlayBackOperation(new TrackPlayBackContext(incoming.TrackId), QueuePlacement.End));
 
-            var result = limitedQueue.Apply(state, command, [incoming], DateTime.UtcNow);
+            var result = limitedQueue.Apply(state, command, [incoming], TestClock.Now);
 
             Assert.True(result.IsError);
             Assert.Equal("Queue limit exceeded.", result.FirstError.Description);
@@ -281,10 +282,10 @@ namespace Musify.Application.Tests.PlayBack
             var (first, second) = await SeedTracksAsync();
             var playlist = TestEntities.PlayList(1);
             playlist.User = await Database.Users.SingleAsync(Token);
-            var firstEntry = new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playlist.Id, TrackId = first.Id, Position = 0 };
-            var duplicate = new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playlist.Id, TrackId = first.Id, Position = 1 };
+            var firstEntry = new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = first.Id, Position = 0 };
+            var duplicate = new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = first.Id, Position = 1 };
             await SeedAsync(playlist, firstEntry, duplicate,
-                new PlayListHasTrack { AddedAt = DateTime.UtcNow, PlayListId = playlist.Id, TrackId = second.Id, Position = 2 });
+                new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = second.Id, Position = 2 });
 
             var started = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new SourceItemPlayBackStart(duplicate.Id))), Token);
             Assert.False(started.IsError);
@@ -451,12 +452,12 @@ namespace Musify.Application.Tests.PlayBack
             var items = Enumerable.Range(0, 4).Select(i => new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, i, PlayBackEntryOrigin.Selection)).ToList();
             var state = new PlayBackState { Items = [.. items], CurrentEntryId = items[0].Id, ActiveDeviceId = _deviceId };
             var priority = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackEntryOrigin.Track);
-            Assert.False(_queue.Apply(state, Command(new InsertPlayBackOperation(new TrackPlayBackContext(priority.TrackId), QueuePlacement.Next)), [priority], DateTime.UtcNow).IsError);
-            _queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)])), [], DateTime.UtcNow);
+            Assert.False(_queue.Apply(state, Command(new InsertPlayBackOperation(new TrackPlayBackContext(priority.TrackId), QueuePlacement.Next)), [priority], TestClock.Now).IsError);
+            _queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)])), [], TestClock.Now);
             Assert.Equal(priority.Id, state.Items[1].Id);
-            var removal = _queue.Apply(state, Command(new RemovePlayBackOperation(CurrentEntry(state))), [], DateTime.UtcNow);
+            var removal = _queue.Apply(state, Command(new RemovePlayBackOperation(CurrentEntry(state))), [], TestClock.Now);
             Assert.True(removal.IsError);
-            _queue.Apply(state, Command(new ClearPlayBackOperation()), [], DateTime.UtcNow);
+            _queue.Apply(state, Command(new ClearPlayBackOperation()), [], TestClock.Now);
             Assert.Single(state.Items);
             Assert.Equal(items[0].Id, state.CurrentEntryId);
         }
@@ -466,13 +467,13 @@ namespace Musify.Application.Tests.PlayBack
         {
             var items = Enumerable.Range(0, 8).Select(i => new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, i, PlayBackEntryOrigin.Selection)).ToList();
             var state = new PlayBackState { Items = [.. items], CurrentEntryId = items[0].Id, ActiveDeviceId = _deviceId, Repeat = PlayBackRepeatMode.Track };
-            Assert.False(_queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)])), [], DateTime.UtcNow).IsError);
+            Assert.False(_queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)])), [], TestClock.Now).IsError);
             Assert.Equal(items[0].Id, state.CurrentEntryId);
-            Assert.False(_queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: false)])), [], DateTime.UtcNow).IsError);
+            Assert.False(_queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: false)])), [], TestClock.Now).IsError);
             Assert.Equal(items, state.Items);
-            _queue.Apply(state, Command(new EndedPlayBackOperation(items[0].Id)), [], DateTime.UtcNow);
+            _queue.Apply(state, Command(new EndedPlayBackOperation(items[0].Id)), [], TestClock.Now);
             Assert.Equal(items[0].Id, state.CurrentEntryId);
-            _queue.Apply(state, Command(new NextPlayBackOperation(items[0].Id)), [], DateTime.UtcNow);
+            _queue.Apply(state, Command(new NextPlayBackOperation(items[0].Id)), [], TestClock.Now);
             Assert.Equal(items[1].Id, state.CurrentEntryId);
         }
     }

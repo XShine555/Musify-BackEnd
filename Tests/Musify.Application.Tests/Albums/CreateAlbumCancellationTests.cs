@@ -10,6 +10,7 @@ using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -25,14 +26,14 @@ namespace Musify.Application.Tests.Albums
             database.Users.Add(user);
             var intent = new UploadIntent
             {
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = TestClock.Now,
                 UserId = user.Id,
                 Bucket = "bucket",
                 Key = "source.png",
                 ObjectName = "source.png",
                 ContentType = "image/png",
                 Purpose = UploadIntentPurpose.AlbumPicture,
-                ExpiresAt = DateTime.UtcNow.AddHours(1)
+                ExpiresAt = TestClock.Now.AddHours(1)
             };
             database.UploadIntents.Add(intent);
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -49,7 +50,7 @@ namespace Musify.Application.Tests.Albums
                     cancellation.Token.ThrowIfCancellationRequested();
                 });
             var handler = new CreateAlbumCommandHandler(eventBus, database,
-                new UploadIntentValidator(database, storage, TimeProvider.System), NullLogger<CreateAlbumCommandHandler>.Instance,
+                new UploadIntentValidator(database, storage, TestClock.Create()), NullLogger<CreateAlbumCommandHandler>.Instance,
                 new ApplicationStorageConfiguration { Bucket = "bucket" }, new AlbumConfiguration(),
                 new UploadIntentConfiguration());
 

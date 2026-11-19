@@ -8,6 +8,7 @@ using Musify.Application.PlayBack.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayBack;
 using Musify.Domain.ValueObjects.PlayBack;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -21,11 +22,11 @@ namespace Musify.Application.Tests.PlayBack
 
         readonly Guid _deviceId = Guid.NewGuid();
 
-        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TimeProvider.System);
+        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TestClock.Create());
 
         CancellationToken Token => TestContext.Current.CancellationToken;
 
-        RegisterPlayBackDeviceCommandHandler RegisterHandler => new RegisterPlayBackDeviceCommandHandler(Database, DeviceStore, _eventBus, TimeProvider.System);
+        RegisterPlayBackDeviceCommandHandler RegisterHandler => new RegisterPlayBackDeviceCommandHandler(Database, DeviceStore, _eventBus, TestClock.Create());
 
         async Task<ErrorOr<Success>> RegisterAsync(
             string name = "Chrome - Windows",
@@ -41,7 +42,7 @@ namespace Musify.Application.Tests.PlayBack
         async Task AgeDeviceAsync(int seconds)
         {
             var device = await Database.PlayBackDevices.SingleAsync(Token);
-            device.LastSeenAt = DateTime.UtcNow.AddSeconds(-seconds);
+            device.LastSeenAt = TestClock.Now.AddSeconds(-seconds);
             await Database.SaveChangesAsync(Token);
         }
 
@@ -75,7 +76,7 @@ namespace Musify.Application.Tests.PlayBack
 
             Assert.False(result.IsError);
             var device = await Database.PlayBackDevices.SingleAsync(Token);
-            Assert.True(device.LastSeenAt > DateTime.UtcNow.AddSeconds(-5));
+            Assert.True(device.LastSeenAt > TestClock.Now.AddSeconds(-5));
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
         }
 
@@ -135,13 +136,13 @@ namespace Musify.Application.Tests.PlayBack
             await RegisterAsync();
             await AgeDeviceAsync(seconds: 20);
             _eventBus.ClearReceivedCalls();
-            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus, TimeProvider.System);
+            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus, TestClock.Create());
 
             var result = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, _deviceId), Token);
 
             Assert.False(result.IsError);
             var device = await Database.PlayBackDevices.SingleAsync(Token);
-            Assert.True(device.LastSeenAt > DateTime.UtcNow.AddSeconds(-5));
+            Assert.True(device.LastSeenAt > TestClock.Now.AddSeconds(-5));
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<PlayBackDevicesChangedEvent>(), Token);
         }
 
@@ -151,7 +152,7 @@ namespace Musify.Application.Tests.PlayBack
             await RegisterAsync();
             await AgeDeviceAsync(seconds: 600);
             _eventBus.ClearReceivedCalls();
-            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus, TimeProvider.System);
+            var handler = new RefreshPlayBackDevicePresenceCommandHandler(Database, DeviceStore, _eventBus, TestClock.Create());
 
             var revived = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, _deviceId), Token);
             var unknown = await handler.Handle(new RefreshPlayBackDevicePresenceCommand(UserId, Guid.NewGuid()), Token);
@@ -199,8 +200,8 @@ namespace Musify.Application.Tests.PlayBack
             await RegisterAsync(name: "Stale", id: staleId);
             await RegisterAsync(name: "Other user", userId: 2);
             var stale = await Database.PlayBackDevices.SingleAsync(device => device.DeviceId == staleId, Token);
-            stale.LastSeenAt = DateTime.UtcNow.AddSeconds(-600);
-            await SeedAsync(new PlayBackSession { UserId = UserId, ActiveDeviceId = secondId, UpdatedAt = DateTime.UtcNow });
+            stale.LastSeenAt = TestClock.Now.AddSeconds(-600);
+            await SeedAsync(new PlayBackSession { UserId = UserId, ActiveDeviceId = secondId, UpdatedAt = TestClock.Now });
 
             var devices = await ListAsync();
 

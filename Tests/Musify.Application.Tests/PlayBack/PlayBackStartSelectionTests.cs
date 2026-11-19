@@ -6,6 +6,7 @@ using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects.PlayBack;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.PlayBack
@@ -28,7 +29,7 @@ namespace Musify.Application.Tests.PlayBack
             var state = new PlayBackState();
             var command = Start(new FavoritesPlayBackContext(), new TrackPlayBackStart(Guid.NewGuid()));
 
-            var result = _queue.Apply(state, command, [entry], DateTime.UtcNow);
+            var result = _queue.Apply(state, command, [entry], TestClock.Now);
 
             Assert.True(result.IsError);
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
@@ -42,7 +43,7 @@ namespace Musify.Application.Tests.PlayBack
             var entry = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 0, PlayBackEntryOrigin.Playlist);
             var command = Start(new PlaylistPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(Guid.NewGuid()));
 
-            var result = _queue.Apply(new PlayBackState(), command, [entry], DateTime.UtcNow);
+            var result = _queue.Apply(new PlayBackState(), command, [entry], TestClock.Now);
 
             Assert.True(result.IsError);
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);
@@ -58,7 +59,7 @@ namespace Musify.Application.Tests.PlayBack
             var state = new PlayBackState();
             var command = Start(new PlaylistPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(secondSourceId));
 
-            var result = _queue.Apply(state, command, [first, second], DateTime.UtcNow);
+            var result = _queue.Apply(state, command, [first, second], TestClock.Now);
 
             Assert.False(result.IsError);
             Assert.Equal(second.Id, state.CurrentEntryId);
@@ -69,7 +70,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var command = Start(new FavoritesPlayBackContext(), new BeginningPlayBackStart());
 
-            var result = _queue.Apply(new PlayBackState(), command, [], DateTime.UtcNow);
+            var result = _queue.Apply(new PlayBackState(), command, [], TestClock.Now);
 
             Assert.True(result.IsError);
             Assert.Equal(ErrorType.Validation, result.FirstError.Type);

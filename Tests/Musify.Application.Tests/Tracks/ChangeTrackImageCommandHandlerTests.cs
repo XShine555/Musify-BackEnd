@@ -5,6 +5,7 @@ using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -19,7 +20,7 @@ namespace Musify.Application.Tests.Tracks
         ChangeTrackImageCommandHandler CreateHandler() => new ChangeTrackImageCommandHandler(
             Database,
             _eventBus,
-            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
+            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
             NoOpLogger<ChangeTrackImageCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.Track(),

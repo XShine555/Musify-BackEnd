@@ -1,6 +1,7 @@
 using ErrorOr;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Tracks
@@ -17,8 +18,8 @@ namespace Musify.Application.Tests.Tracks
             var newer = TestEntities.Track(owner, "Newer listen");
             await SeedAsync(
                 owner, older, newer,
-                TestEntities.ListeningHistory(owner.Id, older.Id, DateTime.UtcNow.AddMinutes(-10)),
-                TestEntities.ListeningHistory(owner.Id, newer.Id, DateTime.UtcNow));
+                TestEntities.ListeningHistory(owner.Id, older.Id, TestClock.Now.AddMinutes(-10)),
+                TestEntities.ListeningHistory(owner.Id, newer.Id, TestClock.Now));
 
             var result = await CreateHandler().Handle(new GetLastTrackListenedByUserIdQuery(owner.Id), TestContext.Current.CancellationToken);
 

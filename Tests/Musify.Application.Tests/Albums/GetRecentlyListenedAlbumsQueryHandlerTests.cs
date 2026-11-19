@@ -4,6 +4,7 @@ using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Albums
@@ -22,10 +23,10 @@ namespace Musify.Application.Tests.Albums
             var newerTrack = TestEntities.Track(owner, "In newer album");
             await SeedAsync(
                 owner, olderAlbum, newerAlbum, olderTrack, newerTrack,
-                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = olderAlbum.Id, TrackId = olderTrack.Id, TrackNumber = 1 },
-                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = newerAlbum.Id, TrackId = newerTrack.Id, TrackNumber = 1 },
-                TestEntities.ListeningHistory(owner.Id, olderTrack.Id, DateTime.UtcNow.AddDays(-2)),
-                TestEntities.ListeningHistory(owner.Id, newerTrack.Id, DateTime.UtcNow.AddDays(-1)));
+                new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = olderAlbum.Id, TrackId = olderTrack.Id, TrackNumber = 1 },
+                new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = newerAlbum.Id, TrackId = newerTrack.Id, TrackNumber = 1 },
+                TestEntities.ListeningHistory(owner.Id, olderTrack.Id, TestClock.Now.AddDays(-2)),
+                TestEntities.ListeningHistory(owner.Id, newerTrack.Id, TestClock.Now.AddDays(-1)));
 
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 10), TestContext.Current.CancellationToken);
 
@@ -51,8 +52,8 @@ namespace Musify.Application.Tests.Albums
             var owner = TestEntities.User();
             var albums = Enumerable.Range(1, 3).Select(i => TestEntities.Album(owner.Id, $"Album {i}")).ToList();
             var tracks = albums.Select((_, i) => TestEntities.Track(owner, $"Track {i}")).ToList();
-            var links = albums.Zip(tracks, (album, track) => new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 }).ToList();
-            var histories = tracks.Select((track, i) => TestEntities.ListeningHistory(owner.Id, track.Id, DateTime.UtcNow.AddMinutes(-i))).ToList();
+            var links = albums.Zip(tracks, (album, track) => new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 }).ToList();
+            var histories = tracks.Select((track, i) => TestEntities.ListeningHistory(owner.Id, track.Id, TestClock.Now.AddMinutes(-i))).ToList();
             await SeedAsync([owner, .. albums, .. tracks, .. links, .. histories]);
 
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 2), TestContext.Current.CancellationToken);
@@ -71,10 +72,10 @@ namespace Musify.Application.Tests.Albums
             var skippedTrack = TestEntities.Track(owner, "In skipped");
             await SeedAsync(
                 owner, countedAlbum, skippedAlbum, countedTrack, skippedTrack,
-                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = countedAlbum.Id, TrackId = countedTrack.Id, TrackNumber = 1 },
-                new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = skippedAlbum.Id, TrackId = skippedTrack.Id, TrackNumber = 1 },
-                TestEntities.ListeningHistory(owner.Id, countedTrack.Id, DateTime.UtcNow.AddDays(-1), playedSeconds: 120),
-                TestEntities.ListeningHistory(owner.Id, skippedTrack.Id, DateTime.UtcNow, playedSeconds: 1, isCounted: false));
+                new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = countedAlbum.Id, TrackId = countedTrack.Id, TrackNumber = 1 },
+                new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = skippedAlbum.Id, TrackId = skippedTrack.Id, TrackNumber = 1 },
+                TestEntities.ListeningHistory(owner.Id, countedTrack.Id, TestClock.Now.AddDays(-1), playedSeconds: 120),
+                TestEntities.ListeningHistory(owner.Id, skippedTrack.Id, TestClock.Now, playedSeconds: 1, isCounted: false));
 
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 10), TestContext.Current.CancellationToken);
 

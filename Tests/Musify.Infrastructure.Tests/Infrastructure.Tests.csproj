@@ -15,6 +15,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="NSubstitute" />
@@ -32,6 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\TestClock.cs" Link="TestSupport\TestClock.cs" />
     <Compile Include="..\Musify.Application.Tests\TestSupport\TestDatabase.cs" Link="TestSupport\TestDatabase.cs" />
     <Compile Include="..\Musify.Application.Tests\TestSupport\TestEntities.cs" Link="TestSupport\TestEntities.cs" />
     <ProjectReference Include="..\..\Core\Musify.Domain\Domain.csproj" />

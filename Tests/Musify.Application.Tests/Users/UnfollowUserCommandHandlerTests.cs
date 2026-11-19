@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Domain.Entities.Users;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Users
@@ -15,7 +16,7 @@ namespace Musify.Application.Tests.Users
         {
             var follower = TestEntities.User(1, "follower");
             var followed = TestEntities.User(2, "followed");
-            await SeedAsync(follower, followed, new UserFollow { CreatedAt = DateTime.UtcNow, FollowerId = follower.Id, FollowedId = followed.Id });
+            await SeedAsync(follower, followed, new UserFollow { CreatedAt = TestClock.Now, FollowerId = follower.Id, FollowedId = followed.Id });
 
             var result = await CreateHandler().Handle(new UnfollowUserCommand(follower.Id, followed.Id), TestContext.Current.CancellationToken);
 

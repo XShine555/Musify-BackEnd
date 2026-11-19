@@ -3,6 +3,7 @@ using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -18,7 +19,7 @@ namespace Musify.Application.Tests.Services
             TestConfigurations.Track(),
             TestConfigurations.StreamGateway("https://stream.musify.test/"),
             playback ?? TestConfigurations.PlayBack(),
-            TimeProvider.System);
+            TestClock.Create());
 
         [Fact]
         public async Task IssueAsync_BuildsManifestUrlAndRecordsListeningHistory()

@@ -12,6 +12,7 @@ using Musify.Application.PlayBack.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayBack;
 using Musify.Domain.ValueObjects.PlayBack;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -33,7 +34,7 @@ namespace Musify.Application.Tests.PlayBack
 
         PlayBackSnapShotReader SnapshotReader => new PlayBackSnapShotReader(Database, StateStore);
 
-        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TimeProvider.System);
+        PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TestClock.Create());
 
         CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -44,7 +45,7 @@ namespace Musify.Application.Tests.PlayBack
             _eventBus,
             StateStore,
             DeviceStore,
-            TimeProvider.System);
+            TestClock.Create());
 
         async Task<ErrorOr<PlayBackSnapShot>> ExecuteAsync(Guid commandDeviceId, PlayBackOperation operation, long version)
         {
@@ -56,7 +57,7 @@ namespace Musify.Application.Tests.PlayBack
 
         async Task SeedDeviceAsync(Guid deviceId, int secondsSinceLastSeen = 0)
         {
-            var lastSeenAt = DateTime.UtcNow.AddSeconds(-secondsSinceLastSeen);
+            var lastSeenAt = TestClock.Now.AddSeconds(-secondsSinceLastSeen);
 
             await SeedAsync(new PlayBackDevice
             {
@@ -180,12 +181,12 @@ namespace Musify.Application.Tests.PlayBack
                 ActiveDeviceId = _thisDeviceId,
                 IsPlaying = true,
                 PositionSeconds = 10,
-                UpdatedAt = DateTime.UtcNow.AddSeconds(-5)
+                UpdatedAt = TestClock.Now.AddSeconds(-5)
             };
             state.CurrentEntryId = state.Items[0].Id;
             var command = new PlayBackCommand(Guid.NewGuid(), 0, _thisDeviceId, new TransferPlayBackOperation(_otherDeviceId));
 
-            var result = _queue.Apply(state, command, [], DateTime.UtcNow);
+            var result = _queue.Apply(state, command, [], TestClock.Now);
 
             Assert.False(result.IsError);
             Assert.InRange(state.PositionSeconds, 14.9, 16);

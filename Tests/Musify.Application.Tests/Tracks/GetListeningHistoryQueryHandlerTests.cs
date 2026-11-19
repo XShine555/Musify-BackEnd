@@ -1,5 +1,6 @@
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Tracks
@@ -16,9 +17,9 @@ namespace Musify.Application.Tests.Tracks
             var newer = TestEntities.Track(owner, "Newer listen");
             await SeedAsync(
                 owner, older, newer,
-                TestEntities.ListeningHistory(owner.Id, older.Id, DateTime.UtcNow.AddMinutes(-10)),
-                TestEntities.ListeningHistory(owner.Id, older.Id, DateTime.UtcNow.AddMinutes(-5)),
-                TestEntities.ListeningHistory(owner.Id, newer.Id, DateTime.UtcNow));
+                TestEntities.ListeningHistory(owner.Id, older.Id, TestClock.Now.AddMinutes(-10)),
+                TestEntities.ListeningHistory(owner.Id, older.Id, TestClock.Now.AddMinutes(-5)),
+                TestEntities.ListeningHistory(owner.Id, newer.Id, TestClock.Now));
 
             var result = await CreateHandler().Handle(new GetListeningHistoryQuery(owner.Id), TestContext.Current.CancellationToken);
 
@@ -44,8 +45,8 @@ namespace Musify.Application.Tests.Tracks
             var skipped = TestEntities.Track(owner, "Skipped");
             await SeedAsync(
                 owner, counted, skipped,
-                TestEntities.ListeningHistory(owner.Id, counted.Id, DateTime.UtcNow.AddMinutes(-5), playedSeconds: 90),
-                TestEntities.ListeningHistory(owner.Id, skipped.Id, DateTime.UtcNow, playedSeconds: 2, isCounted: false));
+                TestEntities.ListeningHistory(owner.Id, counted.Id, TestClock.Now.AddMinutes(-5), playedSeconds: 90),
+                TestEntities.ListeningHistory(owner.Id, skipped.Id, TestClock.Now, playedSeconds: 2, isCounted: false));
 
             var result = await CreateHandler().Handle(new GetListeningHistoryQuery(owner.Id), TestContext.Current.CancellationToken);
 

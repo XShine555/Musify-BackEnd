@@ -5,6 +5,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -24,7 +25,7 @@ namespace Musify.Application.Tests.Tracks
                 TestConfigurations.Track(),
                 TestConfigurations.StreamGateway("https://stream.musify.test"),
                 playback ?? TestConfigurations.PlayBack(),
-                TimeProvider.System);
+                TestClock.Create());
 
             return new GetTrackStreamQueryHandler(Database, issuer, playback ?? TestConfigurations.PlayBack(), NoOpLogger<GetTrackStreamQueryHandler>());
         }

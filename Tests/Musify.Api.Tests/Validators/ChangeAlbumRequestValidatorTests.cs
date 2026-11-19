@@ -1,12 +1,13 @@
 using Musify.Api.DataTransferObjects.Albums;
 using Musify.Api.Validators.Albums;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Api.Tests.Validators
 {
     public sealed class ChangeAlbumRequestValidatorTests
     {
-        readonly ChangeAlbumRequestValidator _validator = new ChangeAlbumRequestValidator(TimeProvider.System);
+        readonly ChangeAlbumRequestValidator _validator = new ChangeAlbumRequestValidator(TestClock.Create());
 
         [Fact]
         public void Validate_ValidRequest_Passes()
@@ -72,7 +73,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_ReleaseYearAtTheLatestBoundary_Passes()
         {
-            var result = _validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.GetLatest(TimeProvider.System)));
+            var result = _validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.GetLatest(TestClock.Create())));
 
             Assert.True(result.IsValid);
         }
@@ -80,7 +81,7 @@ namespace Musify.Api.Tests.Validators
         [Fact]
         public void Validate_ReleaseYearPastTheLatestBoundary_Fails()
         {
-            var result = _validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.GetLatest(TimeProvider.System) + 1));
+            var result = _validator.Validate(new ChangeAlbumRequest("Title", null, AlbumReleaseYear.GetLatest(TestClock.Create()) + 1));
 
             Assert.False(result.IsValid);
         }

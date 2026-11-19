@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Tracks
@@ -8,16 +9,16 @@ namespace Musify.Application.Tests.Tracks
     public sealed class DeleteStaleUncountedListensCommandHandlerTests : HandlerTestBase
     {
         DeleteStaleUncountedListensCommandHandler CreateHandler() =>
-            new(Database, NoOpLogger<DeleteStaleUncountedListensCommandHandler>(), TimeProvider.System);
+            new(Database, NoOpLogger<DeleteStaleUncountedListensCommandHandler>(), TestClock.Create());
 
         [Fact]
         public async Task Handle_DeletesOnlyOldUncountedListens()
         {
             var owner = TestEntities.User();
             var track = TestEntities.Track(owner);
-            var oldUncounted = TestEntities.ListeningHistory(owner.Id, track.Id, DateTime.UtcNow.AddDays(-9), playedSeconds: 2, isCounted: false);
-            var oldCounted = TestEntities.ListeningHistory(owner.Id, track.Id, DateTime.UtcNow.AddDays(-9), playedSeconds: 100);
-            var recentUncounted = TestEntities.ListeningHistory(owner.Id, track.Id, DateTime.UtcNow.AddDays(-2), playedSeconds: 2, isCounted: false);
+            var oldUncounted = TestEntities.ListeningHistory(owner.Id, track.Id, TestClock.Now.AddDays(-9), playedSeconds: 2, isCounted: false);
+            var oldCounted = TestEntities.ListeningHistory(owner.Id, track.Id, TestClock.Now.AddDays(-9), playedSeconds: 100);
+            var recentUncounted = TestEntities.ListeningHistory(owner.Id, track.Id, TestClock.Now.AddDays(-2), playedSeconds: 2, isCounted: false);
             await SeedAsync(owner, track, oldUncounted, oldCounted, recentUncounted);
 
             var deleted = await CreateHandler().Handle(new DeleteStaleUncountedListensCommand(), TestContext.Current.CancellationToken);

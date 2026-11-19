@@ -6,6 +6,7 @@ using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 
 namespace Musify.Application.Tests.TestSupport
 {
@@ -147,7 +148,7 @@ namespace Musify.Application.Tests.TestSupport
             DateTime? expiresAt = null) =>
             new()
             {
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = TestClock.Now,
                 UserId = userId,
                 Bucket = bucket,
                 Key = key,
@@ -156,7 +157,7 @@ namespace Musify.Application.Tests.TestSupport
                 ExpectedSizeBytes = expectedSizeBytes,
                 Purpose = purpose,
                 Status = status,
-                ExpiresAt = expiresAt ?? DateTime.UtcNow.AddMinutes(5)
+                ExpiresAt = expiresAt ?? TestClock.Now.AddMinutes(5)
             };
 
         public static Mix Mix(
@@ -193,7 +194,7 @@ namespace Musify.Application.Tests.TestSupport
             {
                 UserId = userId,
                 TrackId = trackId,
-                ListenedAt = listenedAt ?? DateTime.UtcNow,
+                ListenedAt = listenedAt ?? TestClock.Now,
                 PlayedSeconds = playedSeconds,
                 IsCounted = isCounted
             };

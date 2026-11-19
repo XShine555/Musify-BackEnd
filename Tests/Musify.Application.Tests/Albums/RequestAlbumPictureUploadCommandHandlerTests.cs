@@ -5,6 +5,7 @@ using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -22,13 +23,13 @@ namespace Musify.Application.Tests.Albums
 
             return new RequestAlbumPictureUploadCommandHandler(
                 Database,
-                new UploadIntentValidator(Database, _storageService, TimeProvider.System),
+                new UploadIntentValidator(Database, _storageService, TestClock.Create()),
                 _storageService,
                 NoOpLogger<RequestAlbumPictureUploadCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.Album(),
                 uploadIntentConfig ?? TestConfigurations.UploadIntent(),
-                TimeProvider.System);
+                TestClock.Create());
         }
 
         [Fact]

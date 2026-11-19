@@ -4,6 +4,7 @@ using Musify.Application.Contracts;
 using Musify.Application.PlayLists;
 using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -18,7 +19,7 @@ namespace Musify.Application.Tests.PlayLists
         CreatePlayListCommandHandler CreateHandler() => new CreatePlayListCommandHandler(
             _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService, TimeProvider.System),
+            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
             NoOpLogger<CreatePlayListCommandHandler>(),
             TestConfigurations.Storage(),
             TestConfigurations.PlayList(),

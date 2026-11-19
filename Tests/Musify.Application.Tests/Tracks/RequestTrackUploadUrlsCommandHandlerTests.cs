@@ -6,6 +6,7 @@ using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -23,13 +24,13 @@ namespace Musify.Application.Tests.Tracks
 
             return new RequestTrackUploadUrlsCommandHandler(
                 Database,
-                new UploadIntentValidator(Database, _storageService, TimeProvider.System),
+                new UploadIntentValidator(Database, _storageService, TestClock.Create()),
                 _storageService,
                 NoOpLogger<RequestTrackUploadUrlsCommandHandler>(),
                 TestConfigurations.Storage(),
                 TestConfigurations.Track(),
                 uploadIntentConfig ?? TestConfigurations.UploadIntent(),
-                TimeProvider.System);
+                TestClock.Create());
         }
 
         [Fact]

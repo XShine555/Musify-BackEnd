@@ -4,6 +4,7 @@ using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Albums
@@ -18,7 +19,7 @@ namespace Musify.Application.Tests.Albums
             var owner = TestEntities.User();
             var album = TestEntities.Album(owner.Id);
             var track = TestEntities.Track(owner);
-            await SeedAsync(owner, album, track, new AlbumHasTrack { AddedAt = DateTime.UtcNow, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 });
+            await SeedAsync(owner, album, track, new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 });
 
             var result = await CreateHandler().Handle(new GetAlbumByIdQuery(album.Id), TestContext.Current.CancellationToken);
 

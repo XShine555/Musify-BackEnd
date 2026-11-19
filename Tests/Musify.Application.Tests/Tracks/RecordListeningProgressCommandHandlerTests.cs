@@ -5,13 +5,14 @@ using Musify.Application.Tracks;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Tracks
 {
     public sealed class RecordListeningProgressCommandHandlerTests : HandlerTestBase
     {
-        RecordListeningProgressCommandHandler CreateHandler() => new RecordListeningProgressCommandHandler(Database, TimeProvider.System);
+        RecordListeningProgressCommandHandler CreateHandler() => new RecordListeningProgressCommandHandler(Database, TestClock.Create());
 
         async Task<ListeningHistory> ReloadAsync(Guid id) =>
             await Database.ListeningHistories.AsNoTracking()
@@ -32,7 +33,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_BelowThreshold_StoresSecondsWithoutCounting()
         {
-            var (user, listen) = await SeedListenAsync(200, DateTime.UtcNow.AddSeconds(-60));
+            var (user, listen) = await SeedListenAsync(200, TestClock.Now.AddSeconds(-60));
 
             var result = await CreateHandler().Handle(
                 new RecordListeningProgressCommand(user.Id, listen.Id, 10), TestContext.Current.CancellationToken);
@@ -46,7 +47,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_ReachesThirtySeconds_MarksAsCounted()
         {
-            var (user, listen) = await SeedListenAsync(200, DateTime.UtcNow.AddSeconds(-60));
+            var (user, listen) = await SeedListenAsync(200, TestClock.Now.AddSeconds(-60));
 
             await CreateHandler().Handle(
                 new RecordListeningProgressCommand(user.Id, listen.Id, 30), TestContext.Current.CancellationToken);
@@ -57,7 +58,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_ShortTrack_CountsAtHalfDuration()
         {
-            var (user, listen) = await SeedListenAsync(20, DateTime.UtcNow.AddSeconds(-60));
+            var (user, listen) = await SeedListenAsync(20, TestClock.Now.AddSeconds(-60));
 
             await CreateHandler().Handle(
                 new RecordListeningProgressCommand(user.Id, listen.Id, 10), TestContext.Current.CancellationToken);
@@ -68,7 +69,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_LowerValueThanStored_KeepsHighest()
         {
-            var (user, listen) = await SeedListenAsync(200, DateTime.UtcNow.AddSeconds(-60));
+            var (user, listen) = await SeedListenAsync(200, TestClock.Now.AddSeconds(-60));
             var handler = CreateHandler();
 
             await handler.Handle(new RecordListeningProgressCommand(user.Id, listen.Id, 40), TestContext.Current.CancellationToken);
@@ -82,7 +83,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_MoreThanElapsedClock_IsCappedToElapsedTime()
         {
-            var (user, listen) = await SeedListenAsync(200, DateTime.UtcNow.AddSeconds(-20));
+            var (user, listen) = await SeedListenAsync(200, TestClock.Now.AddSeconds(-20));
 
             await CreateHandler().Handle(
                 new RecordListeningProgressCommand(user.Id, listen.Id, 150), TestContext.Current.CancellationToken);
@@ -94,7 +95,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_MoreThanTrackDuration_IsCappedToDuration()
         {
-            var (user, listen) = await SeedListenAsync(50, DateTime.UtcNow.AddMinutes(-30));
+            var (user, listen) = await SeedListenAsync(50, TestClock.Now.AddMinutes(-30));
 
             await CreateHandler().Handle(
                 new RecordListeningProgressCommand(user.Id, listen.Id, 900), TestContext.Current.CancellationToken);
@@ -105,7 +106,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_OtherUsersListen_ReturnsNotFound()
         {
-            var (_, listen) = await SeedListenAsync(200, DateTime.UtcNow.AddSeconds(-60));
+            var (_, listen) = await SeedListenAsync(200, TestClock.Now.AddSeconds(-60));
 
             var result = await CreateHandler().Handle(
                 new RecordListeningProgressCommand(long.MaxValue, listen.Id, 10), TestContext.Current.CancellationToken);
@@ -120,7 +121,7 @@ namespace Musify.Application.Tests.Tracks
         [InlineData(double.PositiveInfinity)]
         public async Task Handle_InvalidSeconds_ReturnsValidationError(double seconds)
         {
-            var (user, listen) = await SeedListenAsync(200, DateTime.UtcNow.AddSeconds(-60));
+            var (user, listen) = await SeedListenAsync(200, TestClock.Now.AddSeconds(-60));
 
             var result = await CreateHandler().Handle(
                 new RecordListeningProgressCommand(user.Id, listen.Id, seconds), TestContext.Current.CancellationToken);
