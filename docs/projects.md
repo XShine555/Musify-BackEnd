@@ -39,14 +39,14 @@ Use cases (CQRS with Mediator):
 Concrete implementations:
 - `Persistence/` → `Database` (EF Core/Npgsql), migrations.
 - `Services/` → `StorageService` (AWSSDK.S3 against SeaweedFS), `AudioTranscoderService` (ffmpeg → `.m4a`), `PictureService` (SkiaSharp), `StreamTicketService` (RS256 signing).
-- `MassTransit/` → consumers, activities, and routing slips (see [MediaProcessing.md](MediaProcessing.md)).
+- `MassTransit/` → consumers, activities, and routing slips (see [media-processing.md](media-processing.md)).
 - `Jobs/` → `UploadIntentExpirationJob`, `TemporalUploadsCleanUpJob`.
 
 ## Musify.StreamingGateway  (`:8081`)
 
 A reverse proxy (ASP.NET + **YARP**) that serves audio (`.m4a`) from SeaweedFS. Validates the stream ticket (RS256, public key) and, if the requested object falls under the authorized prefix, forwards it to the filer.
 
-**Why a separate project**: it scales with byte traffic independently of the API, has a minimal surface (it only knows how to validate a JWT and proxy), and lets SeaweedFS stay on a private network. See [Streaming.md](Streaming.md).
+**Why a separate project**: it scales with byte traffic independently of the API, has a minimal surface (it only knows how to validate a JWT and proxy), and lets SeaweedFS stay on a private network. See [streaming.md](streaming.md).
 
 ## Musify.Worker
 
@@ -67,11 +67,11 @@ presigned S3 URLs. See the WebApp repository README and documentation.
 `Musify.Domain.Tests`, `Musify.Application.Tests` (in-memory SQLite, no
 Docker), `Musify.Infrastructure.Tests` and `Musify.Api.Tests` (Testcontainers:
 real Postgres + SeaweedFS), and `Musify.StreamingGateway.Tests`. Details in
-[Development.md](Development.md#tests).
+[development.md](development.md#tests).
 
 ## Other folders
 
 - **Deploy repository**: Musify's Docker Compose stacks and release
   configuration. Shared infrastructure (Postgres, Zitadel, SeaweedFS,
   RabbitMQ, Jaeger) is owned by SharedServices.
-- **`Docs/`**: Backend architecture and operational documentation.
+- **`docs/`**: Backend architecture and operational documentation.

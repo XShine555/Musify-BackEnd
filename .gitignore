@@ -17,8 +17,8 @@ DesignSettings.json
 !.env.*.example
 
 # Local planning archive
-/Docs/Plans/
+/docs/plans/
 
 # Personal documentation and scripts
-/Docs/Personal/
-/Scripts/Personal/
+/docs/personal/
+/scripts/personal/

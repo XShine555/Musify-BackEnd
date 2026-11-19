@@ -53,9 +53,13 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 
 ### Paths
 
-Every folder and file name is PascalCase with a lowercase extension: `Docs/Architecture.md`, `Scripts/Verify.sh`, `Musify.Api.Tests/PlaylistServiceTests.cs`. No hyphens, underscores, or spaces. A dot separates parts (`Api.Tests`).
+Follow the standard .NET and Microsoft conventions, which are the ones the wider ecosystem uses. No spaces in any name. Extensions are lowercase.
 
-Exceptions: names a tool requires (`README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile`, `compose.yml`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, leading-dot names, `bin`, `obj`) and generated files. Rename with `git mv`; on Windows a case-only rename takes two steps.
+- .NET code and projects use PascalCase, and a dot separates parts: `Musify.Api.Tests`, `Core/Musify.Domain`, `Tracks/GetTrackQuery.cs`. A C# file is named after its top-level type, and a folder matches its namespace segment.
+- Non-code files and folders (documentation, scripts, configuration, assets) use lowercase `kebab-case`: `docs/message-queue-review.md`, `scripts/wsl-docker-bridge.py`. This is the standard in the wider ecosystem and in Microsoft documentation.
+- Names a tool or convention requires keep their form: `README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile` (and `Musify.Api.Dockerfile`), `compose.yml`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, `Directory.Packages.props`, `Musify.slnx`, leading-dot names, `bin`, `obj`, and generated files such as EF migrations.
+- Rename with `git mv`; on Windows a case-only rename takes two steps.
+- Existing files that do not follow this are renamed only when the task touches them, not in a repository-wide rename.
 
 ### Naming
 
@@ -251,10 +255,7 @@ return Result.Success;
 
 ## Verification
 
-- Run `bash Scripts/Verify.sh` before finishing. It runs, and reports every failed step at the end:
-  - `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Musify.slnx`.
-  - `dotnet build Musify.slnx`.
-  - `dotnet test --solution Musify.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers and run only when `docker info` succeeds; the skipped ones are listed.
+- Before finishing, run `dotnet format whitespace --verify-no-changes`, `dotnet format style --severity warn --verify-no-changes`, `dotnet build Musify.slnx` and `dotnet test --solution Musify.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers and need Docker running.
 - Update OpenAPI and operational docs when routes, configuration, migrations, ports, or health behavior change.
 - Document required runtime configuration without real credentials.
 

@@ -60,7 +60,7 @@ project: it has the `IDesignTimeDbContextFactory` and the `EFCore.Design`
 package. The connection string is read from its user-secrets, or from the
 `Database__ConnectionString` environment variable if there are no
 user-secrets (which is how the `migrate` container uses it, see
-`Docker/Musify.Migrator.Dockerfile` in the Backend repository).
+`docker/Musify.Migrator.Dockerfile` in the Backend repository).
 
 ## Stream tickets (RS256 keys)
 

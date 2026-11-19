@@ -1,6 +1,6 @@
 # Message queue refactoring report
 
-Completed on 2026-11-09. The investigation and prioritized plan were written before implementation in [MessageQueueReview.md](MessageQueueReview.md). That document now contains the completed phase tracker, all 32 findings with paths, reasons, priorities, proposed resolutions and statuses, and an individual inventory of 222 original/final files and dependencies.
+Completed on 2026-11-09. The investigation and prioritized plan were written before implementation in [message-queue-review.md](message-queue-review.md). That document now contains the completed phase tracker, all 32 findings with paths, reasons, priorities, proposed resolutions and statuses, and an individual inventory of 222 original/final files and dependencies.
 
 ## Result and scope
 
@@ -113,7 +113,7 @@ ffmpeg timeout now includes stdin copying. Cancellation stops the process tree a
 
 Existing message names/fields, saga schema, routing variables and activity queue names remain. New `IsFolder` and prior-status log fields are additive and have compatibility defaults. Existing application event records were not changed. No OpenAPI/client regeneration or migration is necessary.
 
-Creation consumer queues are intentionally retired. **Deployment requires draining workflows and the three old create-consumer queues, stopping old workers, removing the drained obsolete queues/bindings, then starting the new workers.** Overlapping old/new workers would duplicate dispatch; retaining obsolete bound queues would accumulate events. The exact procedure is in [MediaProcessing.md](MediaProcessing.md). No live deployment/topology change was performed.
+Creation consumer queues are intentionally retired. **Deployment requires draining workflows and the three old create-consumer queues, stopping old workers, removing the drained obsolete queues/bindings, then starting the new workers.** Overlapping old/new workers would duplicate dispatch; retaining obsolete bound queues would accumulate events. The exact procedure is in [media-processing.md](media-processing.md). No live deployment/topology change was performed.
 
 ## Executed builds and tests
 
@@ -242,10 +242,10 @@ The following inventory is generated from the final working tree. It excludes th
 | `Core/Musify.Infrastructure/Services/AudioTranscoderService.cs` | Modified | Audio Transcoder Service |
 | `Core/Musify.Infrastructure/Services/ServicesDependencyInjection.cs` | Modified | Services Dependency Injection |
 | `Core/Musify.Infrastructure/Services/StorageService.cs` | Modified | Storage Service |
-| `Docs/MediaProcessing.md` | Modified | Review, verification or operational documentation |
-| `Docs/MessageQueueRefactoringReport.md` | Created | Review, verification or operational documentation |
-| `Docs/MessageQueueReview.md` | Created | Review, verification or operational documentation |
-| `Docs/README.md` | Modified | Documentation index |
+| `docs/media-processing.md` | Modified | Review, verification or operational documentation |
+| `docs/message-queue-refactoring-report.md` | Created | Review, verification or operational documentation |
+| `docs/message-queue-review.md` | Created | Review, verification or operational documentation |
+| `docs/README.md` | Modified | Documentation index |
 | `Hosts/Musify.Worker/Program.cs` | Modified | Program |
 | `Tests/Musify.Application.Tests/Albums/CreateAlbumCancellationTests.cs` | Created | Cancels publication at the application boundary and verifies that no album is persisted |
 | `Tests/Musify.Infrastructure.Tests/Infrastructure.Tests.csproj` | Modified | Verification: Infrastructure. |

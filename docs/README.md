@@ -11,17 +11,17 @@ Repository development rules live in [AGENTS.md](../AGENTS.md).
 
 ## Index
 
-- [Architecture.md](Architecture.md): overview, components, how they fit together, and the main flows.
-- [PlayBackFingerprints.md](PlayBackFingerprints.md): canonical command fingerprint format, retry identity, and fixed hash fixtures.
-- [Projects.md](Projects.md): what each project/solution is and what it's for.
-- [Authentication.md](Authentication.md): Zitadel (OIDC), JWT validation, user provisioning/sync.
-- [Storage.md](Storage.md): SeaweedFS (S3), key layout, presigned URLs, what's public vs. private.
-- [Streaming.md](Streaming.md): audio streaming (`.m4a` over HTTP range) with stream tickets (RS256) and the reverse proxy (StreamingGateway).
-- [MediaProcessing.md](MediaProcessing.md): the worker and its MassTransit workflows (audio transcoding, thumbnails).
-- [MessageQueueReview.md](MessageQueueReview.md): investigated queue architecture, complete findings, file inventory and completed refactoring plan.
-- [MessageQueueRefactoringReport.md](MessageQueueRefactoringReport.md): implemented changes, verification evidence, rollout requirements and remaining limitations.
-- [EnumValidationReview.md](EnumValidationReview.md): decisions and verification for removing redundant enum validation while retaining input-boundary checks.
-- [Development.md](Development.md): running everything locally, containers, ports, commands.
+- [architecture.md](architecture.md): overview, components, how they fit together, and the main flows.
+- [playback-fingerprints.md](playback-fingerprints.md): canonical command fingerprint format, retry identity, and fixed hash fixtures.
+- [projects.md](projects.md): what each project/solution is and what it's for.
+- [authentication.md](authentication.md): Zitadel (OIDC), JWT validation, user provisioning/sync.
+- [storage.md](storage.md): SeaweedFS (S3), key layout, presigned URLs, what's public vs. private.
+- [streaming.md](streaming.md): audio streaming (`.m4a` over HTTP range) with stream tickets (RS256) and the reverse proxy (StreamingGateway).
+- [media-processing.md](media-processing.md): the worker and its MassTransit workflows (audio transcoding, thumbnails).
+- [message-queue-review.md](message-queue-review.md): investigated queue architecture, complete findings, file inventory and completed refactoring plan.
+- [message-queue-refactoring-report.md](message-queue-refactoring-report.md): implemented changes, verification evidence, rollout requirements and remaining limitations.
+- [enum-validation-review.md](enum-validation-review.md): decisions and verification for removing redundant enum validation while retaining input-boundary checks.
+- [development.md](development.md): running everything locally, containers, ports, commands.
 - Deployment is owned by the independent Deploy repository. Use its README for Compose, release, and production operations.
 
 Planning documents are kept locally in `Plans/` and excluded from version control. This index lists the current project documentation.

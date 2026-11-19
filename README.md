@@ -10,7 +10,7 @@ SeaweedFS, RabbitMQ, and Jaeger are owned by SharedServices.
 - `Core/`: Domain, Application, and Infrastructure.
 - `Hosts/`: API, Worker, and StreamingGateway.
 - `Tests/`: xUnit projects for the hosts and core layers.
-- `Docs/`: architecture, authentication, storage, streaming, media processing,
+- `docs/`: architecture, authentication, storage, streaming, media processing,
   and development guidance.
 
 The solution and central .NET configuration are kept at this repository root.
@@ -26,9 +26,5 @@ dotnet build Musify.slnx --no-restore -c Release
 dotnet test Musify.slnx --no-build -c Release
 ```
 
-See [backend documentation](Docs/README.md) for project responsibilities and
+See [backend documentation](docs/README.md) for project responsibilities and
 local development details. See [AGENTS.md](AGENTS.md) for repository rules.
-
-## Verification
-
-Run `bash Scripts/Verify.sh` from the repository root before finishing a change. See `AGENTS.md` for the list of steps.
