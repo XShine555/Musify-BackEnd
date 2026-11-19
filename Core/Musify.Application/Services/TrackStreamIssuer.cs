@@ -32,7 +32,7 @@ namespace Musify.Application.Services
                 streamGatewayConfiguration.AudioFileName);
 
             Guid? listenId = null;
-            if (userId != null)
+            if (userId.HasValue)
             {
                 var newListeningHistory = new ListeningHistory
                 {
@@ -46,7 +46,7 @@ namespace Musify.Application.Services
             }
 
             int? previewDurationSeconds = null;
-            if (userId == null && playbackConfiguration.AnonymousFragmentSeconds > 0)
+            if (!userId.HasValue && playbackConfiguration.AnonymousFragmentSeconds > 0)
             {
                 previewDurationSeconds = playbackConfiguration.AnonymousFragmentSeconds;
             }

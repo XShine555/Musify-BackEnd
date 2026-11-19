@@ -89,6 +89,7 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 - Forbidden patterns: `is null`, `is not null`, `or` and `not` combinators, property patterns, and constant and relational patterns.
 - For type checks, use a type pattern that declares the variable. Use `is T` or `is not T` without a variable only when you just need the check.
 - Never use `as` plus a null check for a type check.
+- For a nullable struct (`T?` where `T` is a struct), check presence with `HasValue`, never with `== null` or `!= null`.
 
 ### Statements and blocks
 
@@ -131,6 +132,7 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 - Names: `<Operation>Command` / `<Operation>Query`, `<Operation>CommandHandler` / `<Operation>QueryHandler`.
 - Commands implement `ICommand<ErrorOr<T>>`, queries `IQuery<ErrorOr<T>>`, handlers `ICommandHandler` / `IQueryHandler`. `Handle` returns `ValueTask<ErrorOr<T>>`.
 - Handlers use primary-constructor injection. They depend on Application contracts and validated configuration classes, never on Infrastructure types.
+- In Application commands, queries, and responses, do not give parameters or positional record members a default value. Callers pass every value explicitly. Add a default only when it is necessary or clearly the ideal choice, and document the reason next to it.
 - Return expected failures as errors, never throw.
 - Handler order: load, check existence, check ownership, apply changes, save.
 - Wrap `SaveChangesAsync` and event publishing in `try` / `catch (Exception exception) when (!cancellationToken.IsCancellationRequested)`. Log the exception and return `Error.Failure(...)`.
