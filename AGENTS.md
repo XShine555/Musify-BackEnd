@@ -235,7 +235,7 @@ return Result.Success;
 - Use `currentUser.RequiredId` on authenticated routes and `Id` only when anonymous access is allowed.
 - Mappers in `Mappers` are static classes with `ToResponse` overloads. User ids become invariant decimal strings. Pages map with `PageResponse<T>.FromApplication`.
 - Enums serialize as strings (`JsonStringEnumConverter`). The playback SignalR hub, request readers, and consumers are in `Hosts/Musify.Api/PlayBack`.
-- Routes and every route segment are PascalCase. Keep existing routes compatible; give an unavoidable breaking change a migration or compatibility path.
+- Routes and every route segment are lowercase `kebab-case` (`/playback/queue/commands`, `/users/{id}/listening-history`). Route parameters are camelCase. Keep existing routes compatible; give an unavoidable breaking change a migration or compatibility path.
 - Hosts call `UseExceptionHandler()` and `AddProblemDetails()`. OpenTelemetry comes from `AddObservability`.
 
 ## Asynchronous processing

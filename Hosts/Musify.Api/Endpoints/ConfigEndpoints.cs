@@ -11,7 +11,7 @@ namespace Musify.Api.Endpoints
             var group = app.MapGroup("/config")
                 .WithTags("Config");
 
-            group.MapGet("/playBack", GetPlayBackPublicConfig)
+            group.MapGet("/playback", GetPlayBackPublicConfig)
                 .WithName("GetPlayBackPublicConfig")
                 .WithSummary("Get The Public PlayBack Configuration (Whether Anonymous Listening Is Allowed). Works Anonymously.")
                 .Produces<PlayBackPublicConfigResponse>();

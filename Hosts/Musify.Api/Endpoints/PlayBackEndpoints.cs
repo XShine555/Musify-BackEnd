@@ -14,35 +14,35 @@ namespace Musify.Api.Endpoints
     {
         public static IEndpointRouteBuilder MapPlayBackEndpoints(this IEndpointRouteBuilder app)
         {
-            var group = app.MapGroup("/PlayBack")
+            var group = app.MapGroup("/playback")
                 .WithTags("PlayBack")
                 .RequireAuthorization();
 
-            group.MapGet("/Queue", GetQueue)
+            group.MapGet("/queue", GetQueue)
                 .WithName("GetPlayBackQueue")
                 .Produces<PlayBackSnapshotResponse>();
 
-            group.MapPost("/Queue/Commands", ExecuteCommand)
+            group.MapPost("/queue/commands", ExecuteCommand)
                 .WithName("ExecutePlayBackCommand")
                 .Accepts<PlayBackCommandRequest>("application/json")
                 .Produces<PlayBackSnapshotResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status409Conflict);
 
-            group.MapPost("/Queue/Checkpoint", SaveCheckpoint)
+            group.MapPost("/queue/checkpoint", SaveCheckpoint)
                 .WithName("SavePlayBackCheckpoint")
                 .Accepts<PlayBackCommandRequest>("application/json")
                 .Produces(StatusCodes.Status204NoContent)
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status409Conflict);
 
-            group.MapGet("/Devices", GetDevices)
+            group.MapGet("/devices", GetDevices)
                 .WithName("GetPlayBackDevices")
                 .WithSummary("Get The Online Playback Devices Of The Current User.")
                 .WithDescription("Lists devices whose presence heartbeat is within the configured window, with the session's active device flagged.")
                 .Produces<IReadOnlyList<PlayBackDeviceResponse>>();
 
-            app.MapHub<PlayBackHub>("/PlayBack/Hub")
+            app.MapHub<PlayBackHub>("/playback/hub")
                 .RequireAuthorization();
 
             return app;

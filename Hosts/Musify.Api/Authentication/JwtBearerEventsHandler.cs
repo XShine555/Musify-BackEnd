@@ -22,7 +22,7 @@ namespace Musify.Api.Authentication
         {
             // SignalR transports the bearer token in the query string for WebSocket/SSE
             // connections. Restrict query-string token handling to the playback hub.
-            if (context.Request.Path.StartsWithSegments("/PlayBack/Hub")
+            if (context.Request.Path.StartsWithSegments("/playback/hub")
                 && context.Request.Query.TryGetValue("access_token", out var accessToken))
             {
                 context.Token = accessToken;

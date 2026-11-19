@@ -100,12 +100,12 @@ namespace Musify.Api.Tests.Endpoints
             AssertId(await GetJsonAsync(client, $"/users/{expected}/last-listened-track"), "ownerUserId", expected);
             AssertId((await GetJsonAsync(client, "/albums/recent"))[0], "ownerUserId", expected);
 
-            using var start = await client.PostAsJsonAsync("/PlayBack/Queue/Commands",
+            using var start = await client.PostAsJsonAsync("/playback/queue/commands",
                 new PlayBackCommandRequest(Guid.NewGuid(), 0, Guid.NewGuid(), new StartPlayBackOperationRequest(
                     new TrackPlayBackContextDto(track.Id), new BeginningPlayBackStartRequest())), Token);
             start.EnsureSuccessStatusCode();
             AssertId((await start.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("tracks")[0], "artistUserId", expected);
-            AssertId((await GetJsonAsync(client, "/PlayBack/Queue")).GetProperty("tracks")[0], "artistUserId", expected);
+            AssertId((await GetJsonAsync(client, "/playback/queue")).GetProperty("tracks")[0], "artistUserId", expected);
         }
     }
 }

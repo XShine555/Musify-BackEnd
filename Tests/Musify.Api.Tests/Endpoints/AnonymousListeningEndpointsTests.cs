@@ -72,7 +72,7 @@ namespace Musify.Api.Tests.Endpoints
             Assert.False(await database.ListeningHistories.AnyAsync(listen => listen.TrackId == track.Id, token));
             Assert.False(await database.PlayBackSessions.AnyAsync(session => session.UserId == owner.Id, token));
             Assert.False(await database.PlayBackQueueEntries.AnyAsync(entry => entry.TrackId == track.Id, token));
-            using var queue = await client.GetAsync("/PlayBack/Queue", token);
+            using var queue = await client.GetAsync("/playback/queue", token);
             Assert.Equal(HttpStatusCode.Unauthorized, queue.StatusCode);
         }
     }

@@ -50,10 +50,10 @@ namespace Musify.Api.Tests.Endpoints
         public async Task Anonymous_QueueAndCommands_RequireAuthentication()
         {
             using var client = fixture.CreateAnonymousClient();
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/PlayBack/Queue", Token)).StatusCode);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/PlayBack/Hub", Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/playback/queue", Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/playback/hub", Token)).StatusCode);
             var command = new PlayBackCommandRequest(Guid.NewGuid(), 0, Guid.NewGuid(), new TakeOverPlayBackOperationRequest());
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/PlayBack/Queue/Commands", command, Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/playback/queue/commands", command, Token)).StatusCode);
         }
 
         async Task SeedDeviceAsync(long userId, Guid deviceId, string name, int secondsSinceLastSeen = 0)
@@ -85,8 +85,8 @@ namespace Musify.Api.Tests.Endpoints
             using var anonymous = fixture.CreateAnonymousClient();
             using var client = fixture.CreateAuthenticatedClient(userId);
 
-            var unauthorized = await anonymous.GetAsync("/PlayBack/Devices", Token);
-            var devices = await client.GetFromJsonAsync<List<PlayBackDeviceResponse>>("/PlayBack/Devices", Token);
+            var unauthorized = await anonymous.GetAsync("/playback/devices", Token);
+            var devices = await client.GetFromJsonAsync<List<PlayBackDeviceResponse>>("/playback/devices", Token);
 
             Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
             var device = Assert.Single(devices!);
@@ -106,14 +106,14 @@ namespace Musify.Api.Tests.Endpoints
             await SeedDeviceAsync(userId, targetDeviceId, "Target");
             await SeedDeviceAsync(userId, offlineDeviceId, "Offline", secondsSinceLastSeen: 3600);
             using var client = fixture.CreateAuthenticatedClient(userId);
-            var started = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", new PlayBackCommandRequest(Guid.NewGuid(), 0, ownerDeviceId,
+            var started = await client.PostAsJsonAsync("/playback/queue/commands", new PlayBackCommandRequest(Guid.NewGuid(), 0, ownerDeviceId,
                 new StartPlayBackOperationRequest(new TrackPlayBackContextDto(trackId), new BeginningPlayBackStartRequest())), Token);
             started.EnsureSuccessStatusCode();
             var snapshot = (await started.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token))!;
 
-            var rejected = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, ownerDeviceId,
+            var rejected = await client.PostAsJsonAsync("/playback/queue/commands", new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, ownerDeviceId,
                 new TransferPlayBackOperationRequest(offlineDeviceId)), Token);
-            var transferred = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, ownerDeviceId,
+            var transferred = await client.PostAsJsonAsync("/playback/queue/commands", new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, ownerDeviceId,
                 new TransferPlayBackOperationRequest(targetDeviceId)), Token);
 
             Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
@@ -121,7 +121,7 @@ namespace Musify.Api.Tests.Endpoints
             var moved = (await transferred.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token))!;
             Assert.Equal(targetDeviceId, moved.State.ActiveDeviceId);
             Assert.True(moved.State.IsPlaying);
-            var devices = (await client.GetFromJsonAsync<List<PlayBackDeviceResponse>>("/PlayBack/Devices", Token))!;
+            var devices = (await client.GetFromJsonAsync<List<PlayBackDeviceResponse>>("/playback/devices", Token))!;
             Assert.Equal(targetDeviceId, Assert.Single(devices, device => device.IsActive).Id);
         }
 
@@ -132,19 +132,19 @@ namespace Musify.Api.Tests.Endpoints
             using var client = fixture.CreateAuthenticatedClient(userId);
             var command = new PlayBackCommandRequest(Guid.NewGuid(), 0, Guid.NewGuid(),
                 new StartPlayBackOperationRequest(new TrackPlayBackContextDto(trackId), new BeginningPlayBackStartRequest()));
-            var response = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", command, Token);
+            var response = await client.PostAsJsonAsync("/playback/queue/commands", command, Token);
             response.EnsureSuccessStatusCode();
             var started = (await response.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token))!;
             Assert.Single(started.State.Items);
-            var retry = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", command, Token);
+            var retry = await client.PostAsJsonAsync("/playback/queue/commands", command, Token);
             retry.EnsureSuccessStatusCode();
             Assert.Equal(started.Version, (await retry.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token))!.Version);
-            var stale = await client.PostAsJsonAsync("/PlayBack/Queue/Commands", command with { CommandId = Guid.NewGuid() }, Token);
+            var stale = await client.PostAsJsonAsync("/playback/queue/commands", command with { CommandId = Guid.NewGuid() }, Token);
             Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
 
             var (otherUser, _) = await SeedAsync();
             using var other = fixture.CreateAuthenticatedClient(otherUser);
-            Assert.Empty((await other.GetFromJsonAsync<PlayBackSnapshotResponse>("/PlayBack/Queue", Token))!.State.Items);
+            Assert.Empty((await other.GetFromJsonAsync<PlayBackSnapshotResponse>("/playback/queue", Token))!.State.Items);
         }
 
         [Fact]
@@ -157,7 +157,7 @@ namespace Musify.Api.Tests.Endpoints
             var remoteDeviceId = Guid.NewGuid();
             var start = new PlayBackCommandRequest(Guid.NewGuid(), 0, ownerDeviceId,
                 new StartPlayBackOperationRequest(new TrackPlayBackContextDto(trackId), new BeginningPlayBackStartRequest()));
-            var startedResponse = await owner.PostAsJsonAsync("/PlayBack/Queue/Commands", start, Token);
+            var startedResponse = await owner.PostAsJsonAsync("/playback/queue/commands", start, Token);
             startedResponse.EnsureSuccessStatusCode();
             var snapshot = await startedResponse.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token);
             Assert.NotNull(snapshot);
@@ -173,14 +173,14 @@ namespace Musify.Api.Tests.Endpoints
 
             foreach (var operation in operations)
             {
-                var response = await remote.PostAsJsonAsync("/PlayBack/Queue/Commands",
+                var response = await remote.PostAsJsonAsync("/playback/queue/commands",
                     new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, remoteDeviceId, operation), Token);
                 response.EnsureSuccessStatusCode();
                 snapshot = await response.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token);
                 Assert.NotNull(snapshot);
                 Assert.Equal(ownerDeviceId, snapshot.State.ActiveDeviceId);
 
-                var observed = await owner.GetFromJsonAsync<PlayBackSnapshotResponse>("/PlayBack/Queue", Token);
+                var observed = await owner.GetFromJsonAsync<PlayBackSnapshotResponse>("/playback/queue", Token);
                 Assert.NotNull(observed);
                 Assert.Equal(snapshot.Version, observed.Version);
                 Assert.Equal(snapshot.State.IsPlaying, observed.State.IsPlaying);
@@ -192,7 +192,7 @@ namespace Musify.Api.Tests.Endpoints
             Assert.Equal(30, snapshot.State.PositionSeconds);
             Assert.True(snapshot.State.PositionRevision > 0);
 
-            var forbidden = await remote.PostAsJsonAsync("/PlayBack/Queue/Commands",
+            var forbidden = await remote.PostAsJsonAsync("/playback/queue/commands",
                 new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, remoteDeviceId,
                     new EndedPlayBackOperationRequest(entryId)), Token);
             Assert.Equal(HttpStatusCode.Conflict, forbidden.StatusCode);
@@ -206,14 +206,14 @@ namespace Musify.Api.Tests.Endpoints
             var command = new PlayBackCommandRequest(Guid.NewGuid(), 0, Guid.NewGuid(),
                 new StartPlayBackOperationRequest(new TrackPlayBackContextDto(trackId), new BeginningPlayBackStartRequest()));
             var responses = await Task.WhenAll(
-                client.PostAsJsonAsync("/PlayBack/Queue/Commands", command, Token),
-                client.PostAsJsonAsync("/PlayBack/Queue/Commands", command, Token));
+                client.PostAsJsonAsync("/playback/queue/commands", command, Token),
+                client.PostAsJsonAsync("/playback/queue/commands", command, Token));
             foreach (var response in responses)
             {
                 response.EnsureSuccessStatusCode();
             }
 
-            var snapshot = await client.GetFromJsonAsync<PlayBackSnapshotResponse>("/PlayBack/Queue", Token);
+            var snapshot = await client.GetFromJsonAsync<PlayBackSnapshotResponse>("/playback/queue", Token);
             Assert.NotNull(snapshot);
             Assert.Equal(1, snapshot.Version);
             Assert.Single(snapshot.State.Items);
@@ -231,10 +231,10 @@ namespace Musify.Api.Tests.Endpoints
             using var client = fixture.CreateAuthenticatedClient(userId);
             var commands = Enumerable.Range(0, 2).Select(_ => new PlayBackCommandRequest(Guid.NewGuid(), 0, Guid.NewGuid(),
                 new StartPlayBackOperationRequest(new TrackPlayBackContextDto(trackId), new BeginningPlayBackStartRequest())));
-            var responses = await Task.WhenAll(commands.Select(command => client.PostAsJsonAsync("/PlayBack/Queue/Commands", command, Token)));
+            var responses = await Task.WhenAll(commands.Select(command => client.PostAsJsonAsync("/playback/queue/commands", command, Token)));
             Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
             Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
-            Assert.Equal(1, (await client.GetFromJsonAsync<PlayBackSnapshotResponse>("/PlayBack/Queue", Token))!.Version);
+            Assert.Equal(1, (await client.GetFromJsonAsync<PlayBackSnapshotResponse>("/playback/queue", Token))!.Version);
         }
     }
 }
