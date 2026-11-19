@@ -79,7 +79,7 @@ openssl rsa -in ../Deploy/keys/stream-private.pem -pubout -out ../Deploy/keys/st
 ## Tests
 
 ```sh
-dotnet test Musify.slnx
+dotnet test BackEnd.slnx
 ```
 
 `Tests/` (the `/Tests/` folder in the `.slnx`) has five xUnit projects:

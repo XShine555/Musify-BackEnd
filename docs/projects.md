@@ -1,6 +1,6 @@
 # Projects
 
-The Backend repository contains the .NET solution `Musify.slnx`, organized
+The Backend repository contains the .NET solution `BackEnd.slnx`, organized
 into `Core/`, `Hosts/`, and `Tests/`. The WebApp and Deploy are independent
 repositories.
 

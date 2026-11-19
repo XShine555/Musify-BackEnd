@@ -59,7 +59,7 @@ does.
 
 ## Backend layout
 
-The solution is rooted at this repository's `Musify.slnx`. `Core/` contains
+The solution is rooted at this repository's `BackEnd.slnx`. `Core/` contains
 Domain, Application, and Infrastructure; `Hosts/` contains the API, worker,
 and streaming gateway; `Tests/` contains the corresponding test projects.
 Docker build contexts use the Backend repository root so shared NuGet and

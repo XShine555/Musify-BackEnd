@@ -26,7 +26,7 @@ REST API, background worker, and streaming gateway for Musify (.NET 10).
   - Feature helpers stay in the feature. Application-wide `Contracts` and `Services` are only for shared code.
 - Namespaces match folders. When reorganizing, update imports, DI registration, and architecture docs, and keep API and persistence contracts.
 - NuGet versions live in `Directory.Packages.props`, build settings in `Directory.Build.props`.
-- A new project goes in `Musify.slnx` and the matching architecture folder.
+- A new project goes in `BackEnd.slnx` and the matching architecture folder.
 - Docker build contexts stay at the repo root so central build files restore.
 
 Solution layout:
@@ -57,7 +57,7 @@ Follow the standard .NET and Microsoft conventions, which are the ones the wider
 
 - .NET code and projects use PascalCase, and a dot separates parts: `Musify.Api.Tests`, `Core/Musify.Domain`, `Tracks/GetTrackQuery.cs`. A C# file is named after its top-level type, and a folder matches its namespace segment.
 - Non-code files and folders (documentation, scripts, configuration, assets) use lowercase `kebab-case`: `docs/message-queue-review.md`, `scripts/wsl-docker-bridge.py`. This is the standard in the wider ecosystem and in Microsoft documentation.
-- Names a tool or convention requires keep their form: `README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile` (and `Musify.Api.Dockerfile`), `compose.yml`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, `Directory.Packages.props`, `Musify.slnx`, leading-dot names, `bin`, `obj`, and generated files such as EF migrations.
+- Names a tool or convention requires keep their form: `README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile` (and `Musify.Api.Dockerfile`), `compose.yml`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, `Directory.Packages.props`, `BackEnd.slnx`, leading-dot names, `bin`, `obj`, and generated files such as EF migrations.
 - Rename with `git mv`; on Windows a case-only rename takes two steps.
 - Existing files that do not follow this are renamed only when the task touches them, not in a repository-wide rename.
 
@@ -255,7 +255,7 @@ return Result.Success;
 
 ## Verification
 
-- Before finishing, run `dotnet format whitespace --verify-no-changes`, `dotnet format style --severity warn --verify-no-changes`, `dotnet build Musify.slnx` and `dotnet test --solution Musify.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers and need Docker running.
+- Before finishing, run `dotnet format whitespace --verify-no-changes`, `dotnet format style --severity warn --verify-no-changes`, `dotnet build BackEnd.slnx` and `dotnet test --solution BackEnd.slnx`. `Musify.Api.Tests` and `Musify.Infrastructure.Tests` use Testcontainers and need Docker running.
 - Update OpenAPI and operational docs when routes, configuration, migrations, ports, or health behavior change.
 - Document required runtime configuration without real credentials.
 

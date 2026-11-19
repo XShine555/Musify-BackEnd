@@ -21,9 +21,9 @@ Docker build contexts must also use this root.
 Requires the .NET 10 SDK. Run from the repository root:
 
 ```sh
-dotnet restore Musify.slnx
-dotnet build Musify.slnx --no-restore -c Release
-dotnet test Musify.slnx --no-build -c Release
+dotnet restore BackEnd.slnx
+dotnet build BackEnd.slnx --no-restore -c Release
+dotnet test BackEnd.slnx --no-build -c Release
 ```
 
 See [backend documentation](docs/README.md) for project responsibilities and
