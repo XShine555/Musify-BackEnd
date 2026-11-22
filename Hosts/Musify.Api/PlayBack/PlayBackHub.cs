@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
@@ -59,7 +60,8 @@ namespace Musify.Api.PlayBack
             ThrowIfError(result);
         }
 
-        static void ThrowIfError(IAppResult result)
+        static void ThrowIfError<TResult>(TResult result)
+            where TResult : IUnion
         {
             if (result.Value is IAppError error)
                 throw new HubException(error.Description);

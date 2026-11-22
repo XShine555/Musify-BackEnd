@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
-    public union RemoveTrackFromAlbumResult(Success, NotFound, Forbidden) : IAppResult<Success>;
+    public union RemoveTrackFromAlbumResult(Success, NotFound, Forbidden);
 
     public record RemoveTrackFromAlbumCommand(long UserId, Guid AlbumId, Guid TrackId)
         : ICommand<RemoveTrackFromAlbumResult>;

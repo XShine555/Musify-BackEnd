@@ -13,13 +13,15 @@ namespace Musify.Application.PlayLists.Responses
         PlaylistVisibility Visibility,
         DateTime CreatedAt,
         DateTime UpdatedAt,
+        int TrackCount,
         IReadOnlyList<Guid> CoverTrackIds)
     {
         public const int CoverTrackCount = 4;
 
         public static PlayListApplicationResponse FromEntity(
             PlayList playList,
-            IReadOnlyList<Guid>? coverTrackIds = null)
+            int trackCount,
+            IReadOnlyList<Guid> coverTrackIds)
         {
             return new PlayListApplicationResponse(
                 playList.Id,
@@ -31,7 +33,8 @@ namespace Musify.Application.PlayLists.Responses
                 playList.Visibility,
                 playList.CreatedAt,
                 playList.UpdatedAt,
-                coverTrackIds ?? []);
+                trackCount,
+                coverTrackIds);
         }
     }
 }

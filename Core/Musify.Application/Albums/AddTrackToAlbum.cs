@@ -10,7 +10,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public union AddTrackToAlbumResult(Success, NotFound, Forbidden, Conflict) : IAppResult<Success>;
+    public union AddTrackToAlbumResult(Success, NotFound, Forbidden, Conflict);
 
     public record AddTrackToAlbumCommand(long UserId, Guid AlbumId, Guid TrackId)
         : ICommand<AddTrackToAlbumResult>;

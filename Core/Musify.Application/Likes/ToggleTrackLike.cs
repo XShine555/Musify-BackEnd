@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Likes
 {
-    public union ToggleTrackLikeResult(bool, NotFound, Conflict) : IAppResult<bool>;
+    public union ToggleTrackLikeResult(bool, NotFound, Conflict);
 
     public record ToggleTrackLikeCommand(long UserId, Guid TrackId)
         : ICommand<ToggleTrackLikeResult>;

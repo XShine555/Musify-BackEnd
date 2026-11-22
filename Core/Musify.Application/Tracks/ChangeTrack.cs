@@ -10,7 +10,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union ChangeTrackResult(TrackApplicationResponse, NotFound, Forbidden, ValidationFailed, Failure) : IAppResult<TrackApplicationResponse>;
+    public union ChangeTrackResult(TrackApplicationResponse, NotFound, Forbidden, ValidationFailed, Failure);
 
     public record ChangeTrackCommand(
         long UserId,

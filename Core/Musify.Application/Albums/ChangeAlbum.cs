@@ -8,7 +8,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
-    public union ChangeAlbumResult(AlbumApplicationResponse, NotFound, Forbidden, Failure) : IAppResult<AlbumApplicationResponse>;
+    public union ChangeAlbumResult(AlbumApplicationResponse, NotFound, Forbidden, Failure);
 
     public record ChangeAlbumCommand(
         long UserId,

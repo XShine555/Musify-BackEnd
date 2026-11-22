@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumByIdResult(AlbumApplicationResponse, NotFound) : IAppResult<AlbumApplicationResponse>;
+    public union GetAlbumByIdResult(AlbumApplicationResponse, NotFound);
 
     public record GetAlbumByIdQuery(Guid Id)
         : IQuery<GetAlbumByIdResult>;

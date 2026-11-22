@@ -2,6 +2,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
+using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Tests.Shared;
@@ -31,7 +32,7 @@ namespace Musify.Application.Tests.Services
             var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, UploadIntentPurpose.TrackPicture, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(intent.Id, result.AssertSuccess().Id);
+            Assert.Equal(intent.Id, result.AssertSuccess<UploadIntent>().Id);
         }
 
         [Fact]

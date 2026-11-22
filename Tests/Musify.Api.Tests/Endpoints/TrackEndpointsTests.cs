@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Musify.Api.DataTransferObjects.Shared;
 using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
@@ -52,6 +53,34 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
             createResponse.EnsureSuccessStatusCode();
             return (await createResponse.Content.ReadFromJsonAsync<TrackApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken))!;
+        }
+
+        [Fact]
+        public async Task GetUserTracks_AcceptsOptionalFilters()
+        {
+            var userId = await CreateUserAsync();
+            var client = fixture.CreateAuthenticatedClient(userId);
+            var track = await CreateTrackAsync(client);
+            var path = $"/tracks/users/{userId}?search=original&genre=Pop&audioStatus={track.AudioStatus}";
+            using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+
+            response.EnsureSuccessStatusCode();
+            var page = await response.Content.ReadFromJsonAsync<PageResponse<TrackResponse>>(
+                _responseJsonOptions, TestContext.Current.CancellationToken);
+            Assert.NotNull(page);
+            Assert.Equal(1, page.TotalItemCount);
+            Assert.Equal(track.Id, Assert.Single(page.Items).Id);
+        }
+
+        [Theory]
+        [InlineData("genre=99999")]
+        [InlineData("audioStatus=99999")]
+        public async Task GetUserTracks_RejectsUndefinedFilterValues(string filter)
+        {
+            using var response = await fixture.CreateAnonymousClient()
+                .GetAsync($"/tracks/users/1?{filter}", TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         [Fact]

@@ -7,7 +7,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Api.PlayBack
 {
-    public union PlayBackCommandReadResult(PlayBackCommand, ValidationFailed) : IAppResult<PlayBackCommand>;
+    public union PlayBackCommandReadResult(PlayBackCommand, ValidationFailed);
 
     public static class PlayBackCommandReader
     {

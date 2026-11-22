@@ -5,7 +5,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Tracks
 {
-    public union RecordListeningProgressResult(Success, NotFound, ValidationFailed) : IAppResult<Success>;
+    public union RecordListeningProgressResult(Success, NotFound, ValidationFailed);
 
     public record RecordListeningProgressCommand(
         long UserId,

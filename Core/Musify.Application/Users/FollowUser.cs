@@ -7,7 +7,7 @@ using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Users
 {
-    public union FollowUserResult(Success, NotFound, ValidationFailed) : IAppResult<Success>;
+    public union FollowUserResult(Success, NotFound, ValidationFailed);
 
     public record FollowUserCommand(long FollowerId, long FollowedId) : ICommand<FollowUserResult>;
 

@@ -1,4 +1,5 @@
 using Musify.Application.Mixes;
+using Musify.Application.Mixes.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
@@ -23,8 +24,8 @@ namespace Musify.Application.Tests.Mixes
             var result = await CreateHandler().Handle(new GetMixByIdQuery(owner.Id, mix.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("Discovery", result.AssertSuccess().Title);
-            Assert.Equal(["First", "Second"], result.AssertSuccess().Items.Select(item => item.Title));
+            Assert.Equal("Discovery", result.AssertSuccess<MixApplicationResponse>().Title);
+            Assert.Equal(["First", "Second"], result.AssertSuccess<MixApplicationResponse>().Items.Select(item => item.Title));
         }
 
         [Fact]

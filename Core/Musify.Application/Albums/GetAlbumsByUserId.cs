@@ -9,7 +9,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumsByUserIdResult(PaginatedResponse<AlbumApplicationResponse>, NotFound) : IAppResult<PaginatedResponse<AlbumApplicationResponse>>;
+    public union GetAlbumsByUserIdResult(PaginatedResponse<AlbumApplicationResponse>, NotFound);
 
     public record GetAlbumsByUserIdQuery(long UserId, int PageNumber, int PageSize)
         : IQuery<GetAlbumsByUserIdResult>;

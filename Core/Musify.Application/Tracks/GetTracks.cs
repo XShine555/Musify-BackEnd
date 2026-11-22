@@ -9,7 +9,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Tracks
 {
-    public union GetTracksResult(TracksSearchResponse) : IAppResult<TracksSearchResponse>;
+    public union GetTracksResult(TracksSearchResponse);
 
     public record GetTracksQuery(string? Name, int PageNumber, int PageSize, Genre? Genre = null)
         : IQuery<GetTracksResult>;

@@ -3,11 +3,11 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack.Services
 {
-    public union PlayBackOperationResult(Success, ValidationFailed, Conflict, NotFound) : IAppResult<Success>;
+    public union PlayBackOperationResult(Success, ValidationFailed, Conflict, NotFound);
 
-    public union PlayBackEntriesResult(List<QueueEntry>, ValidationFailed, NotFound) : IAppResult<List<QueueEntry>>;
+    public union PlayBackEntriesResult(List<QueueEntry>, ValidationFailed, NotFound);
 
-    public union PlayBackEntryResult(QueueEntry, ValidationFailed) : IAppResult<QueueEntry>;
+    public union PlayBackEntryResult(QueueEntry, ValidationFailed);
 
-    public union PlayBackReceiptResult(bool, Conflict) : IAppResult<bool>;
+    public union PlayBackReceiptResult(bool, Conflict);
 }

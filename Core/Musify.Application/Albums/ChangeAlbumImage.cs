@@ -16,7 +16,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public union ChangeAlbumImageResult(AlbumApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict) : IAppResult<AlbumApplicationResponse>;
+    public union ChangeAlbumImageResult(AlbumApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict);
 
     public record ChangeAlbumImageCommand(
         long UserId,

@@ -16,7 +16,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union ChangePlayListImageResult(PlayListApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict) : IAppResult<PlayListApplicationResponse>;
+    public union ChangePlayListImageResult(PlayListApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict);
 
     public record ChangePlayListImageCommand(
         long UserId,

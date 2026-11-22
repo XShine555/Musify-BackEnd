@@ -1,4 +1,5 @@
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
@@ -24,9 +25,9 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("New Name", result.AssertSuccess().Name);
-            Assert.Equal("New description", result.AssertSuccess().Description);
-            Assert.Equal(PlaylistVisibility.Public, result.AssertSuccess().Visibility);
+            Assert.Equal("New Name", result.AssertSuccess<PlayListApplicationResponse>().Name);
+            Assert.Equal("New description", result.AssertSuccess<PlayListApplicationResponse>().Description);
+            Assert.Equal(PlaylistVisibility.Public, result.AssertSuccess<PlayListApplicationResponse>().Visibility);
 
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
@@ -48,7 +49,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Null(result.AssertSuccess().Description);
+            Assert.Null(result.AssertSuccess<PlayListApplicationResponse>().Description);
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Null(stored.Description);
@@ -66,7 +67,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(PlaylistVisibility.Private, result.AssertSuccess().Visibility);
+            Assert.Equal(PlaylistVisibility.Private, result.AssertSuccess<PlayListApplicationResponse>().Visibility);
         }
 
         [Fact]

@@ -1,4 +1,6 @@
 using Musify.Application.Albums;
+using Musify.Application.Albums.Responses;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
@@ -19,7 +21,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumsByUserIdQuery(owner.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var album = Assert.Single(result.AssertSuccess().Items);
+            var album = Assert.Single(result.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().Items);
             Assert.Equal("Mine", album.Title);
         }
 

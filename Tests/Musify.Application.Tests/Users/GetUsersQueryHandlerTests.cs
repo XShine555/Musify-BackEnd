@@ -1,6 +1,8 @@
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
+using Musify.Application.Users.Responses;
 using Musify.Domain.Entities.Users;
 using Musify.Tests.Shared;
 using Xunit;
@@ -19,7 +21,7 @@ namespace Musify.Application.Tests.Users
             var result = await CreateHandler().Handle(new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess().TotalItemCount);
+            Assert.Equal(2, result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().TotalItemCount);
         }
 
         [Fact]
@@ -30,7 +32,7 @@ namespace Musify.Application.Tests.Users
             var result = await CreateHandler().Handle(new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: "alice"), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var user = Assert.Single(result.AssertSuccess().Items);
+            var user = Assert.Single(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items);
             Assert.Equal(1, user.Id);
         }
 
@@ -44,7 +46,7 @@ namespace Musify.Application.Tests.Users
             var result = await CreateHandler().Handle(new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: null, ViewerId: 1), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.All(result.AssertSuccess().Items, item => Assert.Equal(item.Id == 2, item.IsFollowedByViewer));
+            Assert.All(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items, item => Assert.Equal(item.Id == 2, item.IsFollowedByViewer));
         }
     }
 }

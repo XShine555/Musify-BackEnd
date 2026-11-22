@@ -16,7 +16,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public union CreateAlbumResult(AlbumApplicationResponse, NotFound, Failure, ValidationFailed, Conflict) : IAppResult<AlbumApplicationResponse>;
+    public union CreateAlbumResult(AlbumApplicationResponse, NotFound, Failure, ValidationFailed, Conflict);
 
     public record CreateAlbumCommand(
         long UserId,

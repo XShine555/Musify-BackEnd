@@ -1,6 +1,7 @@
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Responses;
 using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
@@ -46,7 +47,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("new-cover.webp", result.AssertSuccess().SmallImageKeyName);
+            Assert.Equal("new-cover.webp", result.AssertSuccess<PlayListApplicationResponse>().SmallImageKeyName);
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);

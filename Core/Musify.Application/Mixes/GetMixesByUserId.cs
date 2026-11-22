@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Mixes
 {
-    public union GetMixesByUserIdResult(IReadOnlyList<MixApplicationResponse>) : IAppResult<IReadOnlyList<MixApplicationResponse>>;
+    public union GetMixesByUserIdResult(IReadOnlyList<MixApplicationResponse>);
 
     public record GetMixesByUserIdQuery(long UserId)
         : IQuery<GetMixesByUserIdResult>;

@@ -7,7 +7,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union GetTrackByIdResult(TrackApplicationResponse, NotFound) : IAppResult<TrackApplicationResponse>;
+    public union GetTrackByIdResult(TrackApplicationResponse, NotFound);
 
     public record GetTrackByIdQuery(Guid TrackId)
         : IQuery<GetTrackByIdResult>;

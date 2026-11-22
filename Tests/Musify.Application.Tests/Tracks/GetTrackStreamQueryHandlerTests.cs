@@ -5,6 +5,7 @@ using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
@@ -40,14 +41,14 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new GetTrackStreamQuery(track.Id, owner.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("ticket-token", result.AssertSuccess().Ticket);
-            Assert.Equal(60, result.AssertSuccess().ExpiresInSeconds);
-            Assert.Contains("audio-folder", result.AssertSuccess().ManifestUrl);
+            Assert.Equal("ticket-token", result.AssertSuccess<TrackStreamResponse>().Ticket);
+            Assert.Equal(60, result.AssertSuccess<TrackStreamResponse>().ExpiresInSeconds);
+            Assert.Contains("audio-folder", result.AssertSuccess<TrackStreamResponse>().ManifestUrl);
 
             var history = Assert.Single(await Database.ListeningHistories.ToListAsync(TestContext.Current.CancellationToken));
             Assert.Equal(owner.Id, history.UserId);
             Assert.Equal(track.Id, history.TrackId);
-            Assert.Equal(history.Id, result.AssertSuccess().ListenId);
+            Assert.Equal(history.Id, result.AssertSuccess<TrackStreamResponse>().ListenId);
             Assert.False(history.IsCounted);
             Assert.Null(history.PlayedSeconds);
         }
@@ -98,7 +99,7 @@ namespace Musify.Application.Tests.Tracks
             var result = await handler.Handle(new GetTrackStreamQuery(track.Id, UserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("ticket-token", result.AssertSuccess().Ticket);
+            Assert.Equal("ticket-token", result.AssertSuccess<TrackStreamResponse>().Ticket);
             Assert.Empty(await Database.ListeningHistories.ToListAsync(TestContext.Current.CancellationToken));
         }
     }

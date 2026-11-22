@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack
 {
-    public union SavePlayBackCheckpointResult(Success, ValidationFailed, Conflict, NotFound) : IAppResult<Success>;
+    public union SavePlayBackCheckpointResult(Success, ValidationFailed, Conflict, NotFound);
 
     public record SavePlayBackCheckpointCommand(
         long UserId,

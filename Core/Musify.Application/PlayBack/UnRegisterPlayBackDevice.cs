@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack
 {
-    public union UnregisterPlayBackDeviceResult(Success) : IAppResult<Success>;
+    public union UnregisterPlayBackDeviceResult(Success);
 
     public record UnregisterPlayBackDeviceCommand(long UserId, Guid DeviceId)
         : ICommand<UnregisterPlayBackDeviceResult>;

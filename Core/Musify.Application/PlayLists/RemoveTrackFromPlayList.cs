@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayLists
 {
-    public union RemoveTrackFromPlayListResult(Success, NotFound, Forbidden) : IAppResult<Success>;
+    public union RemoveTrackFromPlayListResult(Success, NotFound, Forbidden);
 
     public record RemoveTrackFromPlayListCommand(long UserId, Guid PlayListId, Guid TrackId)
         : ICommand<RemoveTrackFromPlayListResult>;

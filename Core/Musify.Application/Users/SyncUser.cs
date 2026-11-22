@@ -7,7 +7,7 @@ using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Users
 {
-    public union SyncUserResult(Success) : IAppResult<Success>;
+    public union SyncUserResult(Success);
 
     public record SyncUserCommand(
         long Id,

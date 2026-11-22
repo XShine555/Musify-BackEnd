@@ -10,6 +10,7 @@ using Musify.Application.Albums;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 
 namespace Musify.Api.Endpoints
@@ -138,7 +139,10 @@ namespace Musify.Api.Endpoints
             int pageSize = 10)
         {
             var result = await mediator.Send(new GetAlbumsQuery(title, pageNumber, pageSize), cancellationToken);
-            return result.ToHttpResult(AlbumResponseMapper.ToResponse);
+            return result switch
+            {
+                AlbumsSearchResponse value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+            };
         }
 
         static async Task<IResult> GetAlbumById(
@@ -147,7 +151,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetAlbumByIdQuery(id), cancellationToken);
-            return result.ToHttpResult(AlbumResponseMapper.ToResponse);
+            return result switch
+            {
+                AlbumApplicationResponse value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetAlbumsByUserId(
@@ -158,7 +166,11 @@ namespace Musify.Api.Endpoints
             int pageSize = 10)
         {
             var result = await mediator.Send(new GetAlbumsByUserIdQuery(userId, pageNumber, pageSize), cancellationToken);
-            return result.ToHttpResult(AlbumResponseMapper.ToResponse);
+            return result switch
+            {
+                PaginatedResponse<AlbumApplicationResponse> value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetRecentlyListenedAlbums(
@@ -168,7 +180,10 @@ namespace Musify.Api.Endpoints
             int limit = 12)
         {
             var result = await mediator.Send(new GetRecentlyListenedAlbumsQuery(currentUser.RequiredId, limit), cancellationToken);
-            return result.ToHttpResult(AlbumResponseMapper.ToResponse);
+            return result switch
+            {
+                IReadOnlyList<AlbumApplicationResponse> value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+            };
         }
 
         static async Task<IResult> GetAlbumTracks(
@@ -179,7 +194,11 @@ namespace Musify.Api.Endpoints
             int pageSize = 50)
         {
             var result = await mediator.Send(new GetAlbumTracksQuery(albumId, pageNumber, pageSize), cancellationToken);
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            return result switch
+            {
+                PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetAlbumCover(
@@ -191,8 +210,19 @@ namespace Musify.Api.Endpoints
             string size = "medium")
         {
             var result = await mediator.Send(new GetAlbumCoverQuery(id, PictureSizeMapper.ToPictureSize(size)), cancellationToken);
-            if (result.Value is not AlbumCoverLocation location)
-                return Results.NotFound();
+            return result switch
+            {
+                AlbumCoverLocation location => await StreamCoverAsync(storageService, response, location, cancellationToken),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> StreamCoverAsync(
+            IStorageService storageService,
+            HttpResponse response,
+            AlbumCoverLocation location,
+            CancellationToken cancellationToken)
+        {
             var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
             if (stream == null)
                 return Results.NotFound();
@@ -211,7 +241,11 @@ namespace Musify.Api.Endpoints
                 new RequestAlbumPictureUploadCommand(currentUser.RequiredId, request.FileType, request.ContentType, request.ExpectedSizeBytes),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                AlbumPictureUploadResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> CreateAlbum(
@@ -224,7 +258,11 @@ namespace Musify.Api.Endpoints
                 new CreateAlbumCommand(currentUser.RequiredId, request.Title, request.Description, request.ReleaseYear, request.PictureIntentId),
                 cancellationToken);
 
-            return result.ToCreatedResult(AlbumResponseMapper.ToResponse, album => $"/albums/{album.Id}");
+            return result switch
+            {
+                AlbumApplicationResponse value => Results.Created($"/albums/{value.Id}", AlbumResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> ChangeAlbum(
@@ -238,7 +276,11 @@ namespace Musify.Api.Endpoints
                 new ChangeAlbumCommand(currentUser.RequiredId, albumId, request.Title, request.Description, request.ReleaseYear),
                 cancellationToken);
 
-            return result.ToHttpResult(AlbumResponseMapper.ToResponse);
+            return result switch
+            {
+                AlbumApplicationResponse value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> ChangeAlbumImage(
@@ -252,7 +294,11 @@ namespace Musify.Api.Endpoints
                 new ChangeAlbumImageCommand(currentUser.RequiredId, albumId, request.ImageIntentId),
                 cancellationToken);
 
-            return result.ToHttpResult(AlbumResponseMapper.ToResponse);
+            return result switch
+            {
+                AlbumApplicationResponse value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> DeleteAlbum(
@@ -262,7 +308,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new DeleteAlbumCommand(currentUser.RequiredId, albumId), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> AddTrackToAlbum(
@@ -276,7 +326,11 @@ namespace Musify.Api.Endpoints
                 new AddTrackToAlbumCommand(currentUser.RequiredId, albumId, trackId),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> RemoveTrackFromAlbum(
@@ -290,7 +344,11 @@ namespace Musify.Api.Endpoints
                 new RemoveTrackFromAlbumCommand(currentUser.RequiredId, albumId, trackId),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
     }
 }

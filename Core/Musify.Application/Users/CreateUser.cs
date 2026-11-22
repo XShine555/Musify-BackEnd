@@ -8,7 +8,7 @@ using Musify.Domain.Entities.Users;
 
 namespace Musify.Application.Users
 {
-    public union CreateUserResult(UserApplicationResponse, Conflict, Failure) : IAppResult<UserApplicationResponse>;
+    public union CreateUserResult(UserApplicationResponse, Conflict, Failure);
 
     public record CreateUserCommand(long Id,
         string Name,

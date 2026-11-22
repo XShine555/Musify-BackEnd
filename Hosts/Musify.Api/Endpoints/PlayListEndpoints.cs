@@ -131,7 +131,10 @@ namespace Musify.Api.Endpoints
             int pageSize = 10)
         {
             var result = await mediator.Send(new GetPlayListsQuery(pageNumber, pageSize), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(value),
+            };
         }
 
         static async Task<IResult> GetPlayListById(
@@ -141,7 +144,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetPlayListByIdQuery(id, currentUser.Id), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                PlayListApplicationResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetPlayListsByUserId(
@@ -157,7 +164,10 @@ namespace Musify.Api.Endpoints
             var isOwner = currentUser.Id == userId;
             var effectiveOnlyPublic = onlyPublic || !isOwner;
             var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, OnlyPublic: effectiveOnlyPublic), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(value),
+            };
         }
 
         static async Task<IResult> GetPlayListTracks(
@@ -169,7 +179,11 @@ namespace Musify.Api.Endpoints
             int pageSize = 10)
         {
             var result = await mediator.Send(new GetPlayListTracksQuery(playlistId, pageNumber, pageSize, currentUser.Id), cancellationToken);
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            return result switch
+            {
+                PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetPlayListCover(
@@ -182,8 +196,19 @@ namespace Musify.Api.Endpoints
             string size = "medium")
         {
             var result = await mediator.Send(new GetPlayListCoverQuery(id, PictureSizeMapper.ToPictureSize(size), currentUser.Id), cancellationToken);
-            if (result.Value is not PlayListCoverLocation location)
-                return Results.NotFound();
+            return result switch
+            {
+                PlayListCoverLocation location => await StreamCoverAsync(storageService, response, location, cancellationToken),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> StreamCoverAsync(
+            IStorageService storageService,
+            HttpResponse response,
+            PlayListCoverLocation location,
+            CancellationToken cancellationToken)
+        {
             var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
             if (stream == null)
                 return Results.NotFound();
@@ -202,7 +227,11 @@ namespace Musify.Api.Endpoints
                 new CreatePlayListCommand(currentUser.RequiredId, request.Name, request.Description, request.PictureIntentId, request.Visibility),
                 cancellationToken);
 
-            return result.ToCreatedResult(playList => $"/playlists/{playList.Id}");
+            return result switch
+            {
+                PlayListApplicationResponse value => Results.Created($"/playlists/{value.Id}", value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> ChangePlayList(
@@ -216,7 +245,11 @@ namespace Musify.Api.Endpoints
                 new ChangePlayListCommand(currentUser.RequiredId, playlistId, request.Name, request.Description, request.Visibility),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                PlayListApplicationResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> ChangePlayListImage(
@@ -230,7 +263,11 @@ namespace Musify.Api.Endpoints
                 new ChangePlayListImageCommand(currentUser.RequiredId, playlistId, request.ImageIntentId),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                PlayListApplicationResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> DeletePlayList(
@@ -240,7 +277,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new DeletePlayListCommand(currentUser.RequiredId, playlistId), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> RequestPlayListPictureUpload(
@@ -253,7 +294,11 @@ namespace Musify.Api.Endpoints
                 new RequestPlayListPictureUploadCommand(currentUser.RequiredId, request.FileType, request.ContentType, request.ExpectedSizeBytes),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                PlayListPictureUploadResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> AddPlayListTrack(
@@ -266,11 +311,15 @@ namespace Musify.Api.Endpoints
             var addResult = await mediator.Send(
                 new AddTrackToPlayListCommand(currentUser.RequiredId, playlistId, request.TrackId),
                 cancellationToken);
-            if (addResult.Value is IAppError)
-                return addResult.ToHttpResult();
+            if (addResult is IAppError addError)
+                return addError.ToHttpResult();
 
             var trackResult = await mediator.Send(new GetTrackByIdQuery(request.TrackId), cancellationToken);
-            return trackResult.ToCreatedResult(TrackResponseMapper.ToResponse, track => $"/tracks/{track.Id}");
+            return trackResult switch
+            {
+                TrackApplicationResponse track => Results.Created($"/tracks/{track.Id}", TrackResponseMapper.ToResponse(track)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> RemoveTrackFromPlayList(
@@ -284,7 +333,11 @@ namespace Musify.Api.Endpoints
                 new RemoveTrackFromPlayListCommand(currentUser.RequiredId, playlistId, trackId),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
     }
 }

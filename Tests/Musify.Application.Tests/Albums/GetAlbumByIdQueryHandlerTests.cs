@@ -1,4 +1,5 @@
 using Musify.Application.Albums;
+using Musify.Application.Albums.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
@@ -24,9 +25,9 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumByIdQuery(album.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(album.Id, result.AssertSuccess().Id);
-            Assert.Equal(1, result.AssertSuccess().TrackCount);
-            Assert.Equal([track.Id], result.AssertSuccess().CoverTrackIds);
+            Assert.Equal(album.Id, result.AssertSuccess<AlbumApplicationResponse>().Id);
+            Assert.Equal(1, result.AssertSuccess<AlbumApplicationResponse>().TrackCount);
+            Assert.Equal([track.Id], result.AssertSuccess<AlbumApplicationResponse>().CoverTrackIds);
         }
 
         [Fact]

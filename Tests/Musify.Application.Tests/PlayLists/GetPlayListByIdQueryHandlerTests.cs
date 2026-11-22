@@ -1,4 +1,5 @@
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayLists;
@@ -24,8 +25,8 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListByIdQuery(playList.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(playList.Name, result.AssertSuccess().Name);
-            Assert.Equal([track.Id], result.AssertSuccess().CoverTrackIds);
+            Assert.Equal(playList.Name, result.AssertSuccess<PlayListApplicationResponse>().Name);
+            Assert.Equal([track.Id], result.AssertSuccess<PlayListApplicationResponse>().CoverTrackIds);
         }
 
         [Fact]

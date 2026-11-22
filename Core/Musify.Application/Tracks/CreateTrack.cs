@@ -16,7 +16,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union CreateTrackResult(TrackApplicationResponse, NotFound, ValidationFailed, Failure, Conflict) : IAppResult<TrackApplicationResponse>;
+    public union CreateTrackResult(TrackApplicationResponse, NotFound, ValidationFailed, Failure, Conflict);
 
     public record CreateTrackCommand(
         long UserId,

@@ -10,14 +10,17 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Tracks
 {
-    public union GetTracksByUserIdResult(PaginatedResponse<TrackApplicationResponse>) : IAppResult<PaginatedResponse<TrackApplicationResponse>>;
+    public union GetTracksByUserIdResult(PaginatedResponse<TrackApplicationResponse>);
 
     public record GetTracksByUserIdQuery(
         long UserId,
         string? Name,
         int PageNumber,
         int PageSize,
-        long? RequestingUserId = null)
+        long? RequestingUserId,
+        string? Search,
+        Genre? Genre,
+        ProcessingStatus? AudioStatus)
         : IQuery<GetTracksByUserIdResult>;
 
     public class GetTracksByUserIdQueryHandler(IDatabase database)
@@ -28,32 +31,46 @@ namespace Musify.Application.Tracks
             var pageNumber = request.PageNumber < 1 ? 1 : request.PageNumber;
             var pageSize = request.PageSize < 1 ? 10 : request.PageSize;
 
-            var tracksQuery = database.UserHasTracks
+            var tracksQuery = database.Tracks
                 .AsNoTracking()
-                .Include(ut => ut.Track.Owner)
-                .Include(ut => ut.Track.Tags)
-                .Where(p => p.UserId == request.UserId);
+                .Include(track => track.Owner)
+                .Include(track => track.Tags)
+                .Where(track => track.OwnerUserId == request.UserId);
 
             if (request.RequestingUserId == request.UserId)
             {
-                tracksQuery = tracksQuery.Where(p => p.Track.LifeCycleStatus != LifeCycleStatus.Removing);
+                tracksQuery = tracksQuery.Where(track => track.LifeCycleStatus != LifeCycleStatus.Removing);
             }
             else
             {
-                tracksQuery = tracksQuery.Where(p => p.Track.LifeCycleStatus == LifeCycleStatus.Active);
+                tracksQuery = tracksQuery.Where(track => track.LifeCycleStatus == LifeCycleStatus.Active);
             }
 
             if (!string.IsNullOrEmpty(request.Name))
             {
                 var normalizedName = request.Name.Trim().ToUpperInvariant();
-                tracksQuery = tracksQuery.Where(t => t.Track.NormalizedTitle.Contains(normalizedName));
+                tracksQuery = tracksQuery.Where(track => track.NormalizedTitle.Contains(normalizedName));
             }
+
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var search = request.Search.Trim().ToUpperInvariant();
+                tracksQuery = tracksQuery.Where(track =>
+                    (track.NormalizedTitle + " " + track.Owner.NormalizedName).Contains(search));
+            }
+
+            if (request.Genre.HasValue)
+                tracksQuery = tracksQuery.Where(track => track.Tags.Any(tag => tag.Tag == request.Genre.Value));
+
+            if (request.AudioStatus.HasValue)
+                tracksQuery = tracksQuery.Where(track => track.Audio.TranscodeStatus == request.AudioStatus.Value);
 
             var totalCount = await tracksQuery.CountAsync(cancellationToken);
 
             var pagedEntities = await tracksQuery
-                .OrderBy(t => t.Track.CreatedAt)
-                .Select(t => new { t.Track, ListensCount = t.Track.ListeningHistories.Count(l => l.IsCounted) })
+                .OrderBy(track => track.CreatedAt)
+                .ThenBy(track => track.Id)
+                .Select(track => new { Track = track, ListensCount = track.ListeningHistories.Count(l => l.IsCounted) })
                 .ToPagedListAsync(pageNumber, pageSize, totalCount, cancellationToken);
 
             var pagedTracks = new StaticPagedList<TrackApplicationResponse>(

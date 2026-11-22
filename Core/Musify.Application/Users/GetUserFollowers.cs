@@ -8,7 +8,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Users
 {
-    public union GetUserFollowersResult(PaginatedResponse<UserSummaryResponse>, NotFound, Forbidden) : IAppResult<PaginatedResponse<UserSummaryResponse>>;
+    public union GetUserFollowersResult(PaginatedResponse<UserSummaryResponse>, NotFound, Forbidden);
 
     public record GetUserFollowersQuery(long? ViewerId, long UserId, int PageNumber, int PageSize)
         : IQuery<GetUserFollowersResult>;

@@ -1,4 +1,5 @@
 using Musify.Application.Albums;
+using Musify.Application.Albums.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
@@ -32,7 +33,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(["Newer", "Older"], result.AssertSuccess().Select(album => album.Title));
+            Assert.Equal(["Newer", "Older"], result.AssertSuccess<IReadOnlyList<AlbumApplicationResponse>>().Select(album => album.Title));
         }
 
         [Fact]
@@ -44,7 +45,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Empty(result.AssertSuccess());
+            Assert.Empty(result.AssertSuccess<IReadOnlyList<AlbumApplicationResponse>>());
         }
 
         [Fact]
@@ -60,7 +61,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 2), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess().Count);
+            Assert.Equal(2, result.AssertSuccess<IReadOnlyList<AlbumApplicationResponse>>().Count);
         }
 
         [Fact]
@@ -80,7 +81,7 @@ namespace Musify.Application.Tests.Albums
 
             var result = await CreateHandler().Handle(new GetRecentlyListenedAlbumsQuery(owner.Id, Limit: 10), TestContext.Current.CancellationToken);
 
-            Assert.Equal(["Counted album"], result.AssertSuccess().Select(album => album.Title));
+            Assert.Equal(["Counted album"], result.AssertSuccess<IReadOnlyList<AlbumApplicationResponse>>().Select(album => album.Title));
         }
     }
 }

@@ -10,7 +10,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Likes
 {
-    public union GetLikedTracksResult(PaginatedResponse<TrackApplicationResponse>) : IAppResult<PaginatedResponse<TrackApplicationResponse>>;
+    public union GetLikedTracksResult(PaginatedResponse<TrackApplicationResponse>);
 
     public record GetLikedTracksQuery(
         long UserId,

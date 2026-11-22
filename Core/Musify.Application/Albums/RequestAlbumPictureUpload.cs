@@ -13,7 +13,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public union RequestAlbumPictureUploadResult(AlbumPictureUploadResponse, NotFound, Failure, ValidationFailed) : IAppResult<AlbumPictureUploadResponse>;
+    public union RequestAlbumPictureUploadResult(AlbumPictureUploadResponse, NotFound, Failure, ValidationFailed);
 
     public record RequestAlbumPictureUploadCommand(
         long UserId,

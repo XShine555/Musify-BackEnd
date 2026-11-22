@@ -10,7 +10,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.PlayLists
 {
-    public union GetPlayListsByUserIdResult(PaginatedResponse<PlayListApplicationResponse>) : IAppResult<PaginatedResponse<PlayListApplicationResponse>>;
+    public union GetPlayListsByUserIdResult(PaginatedResponse<PlayListApplicationResponse>);
 
     public record GetPlayListsByUserIdQuery(
         long UserId,
@@ -48,6 +48,7 @@ namespace Musify.Application.PlayLists
                 .Select(p => new
                 {
                     PlayList = p,
+                    TrackCount = p.PlayListTracks.Count(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = p.PlayListTracks
                         .OrderBy(plt => plt.Position)
                         .Take(PlayListApplicationResponse.CoverTrackCount)
@@ -57,7 +58,8 @@ namespace Musify.Application.PlayLists
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
             var pagedPlayLists = new StaticPagedList<PlayListApplicationResponse>(
-                pagedEntities.Select(entry => PlayListApplicationResponse.FromEntity(entry.PlayList, entry.CoverTrackIds)),
+                pagedEntities.Select(entry =>
+                    PlayListApplicationResponse.FromEntity(entry.PlayList, entry.TrackCount, entry.CoverTrackIds)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
             return PaginatedResponse<PlayListApplicationResponse>.FromPagedList(pagedPlayLists);

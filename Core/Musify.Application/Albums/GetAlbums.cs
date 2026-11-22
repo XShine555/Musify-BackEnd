@@ -8,7 +8,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumsResult(AlbumsSearchResponse) : IAppResult<AlbumsSearchResponse>;
+    public union GetAlbumsResult(AlbumsSearchResponse);
 
     public record GetAlbumsQuery(string? Title, int PageNumber, int PageSize)
         : IQuery<GetAlbumsResult>;

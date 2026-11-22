@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Mixes
 {
-    public union GenerateMixesForUserResult(Success, Failure) : IAppResult<Success>;
+    public union GenerateMixesForUserResult(Success, Failure);
 
     public record GenerateMixesForUserCommand(long UserId)
         : ICommand<GenerateMixesForUserResult>;

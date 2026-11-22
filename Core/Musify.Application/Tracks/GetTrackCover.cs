@@ -7,7 +7,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union GetTrackCoverResult(TrackCoverLocation, NotFound, ValidationFailed) : IAppResult<TrackCoverLocation>;
+    public union GetTrackCoverResult(TrackCoverLocation, NotFound, ValidationFailed);
 
     public record GetTrackCoverQuery(Guid TrackId, PictureSize Size)
         : IQuery<GetTrackCoverResult>;

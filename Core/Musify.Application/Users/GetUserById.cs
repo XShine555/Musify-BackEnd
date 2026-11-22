@@ -6,7 +6,7 @@ using Musify.Application.Users.Responses;
 
 namespace Musify.Application.Users
 {
-    public union GetUserByIdResult(UserApplicationResponse, NotFound) : IAppResult<UserApplicationResponse>;
+    public union GetUserByIdResult(UserApplicationResponse, NotFound);
 
     public record GetUserByIdQuery(long Id)
         : IQuery<GetUserByIdResult>;

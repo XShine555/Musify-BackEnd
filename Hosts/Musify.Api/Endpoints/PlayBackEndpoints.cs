@@ -7,6 +7,7 @@ using Musify.Application.PlayBack;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
+using Musify.Application.PlayBack.Responses;
 using Musify.Application.Shared.Results;
 
 namespace Musify.Api.Endpoints
@@ -80,14 +81,28 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var command = await PlayBackCommandReader.ReadAsync(request, cancellationToken);
-            if (command.Value is not PlayBackCommand playBackCommand)
-                return command.ToHttpResult();
+            return command switch
+            {
+                PlayBackCommand playBackCommand => await ExecuteCommandAsync(mediator, currentUser, playBackCommand, cancellationToken),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
 
+        static async Task<IResult> ExecuteCommandAsync(
+            IMediator mediator,
+            CurrentUser currentUser,
+            PlayBackCommand playBackCommand,
+            CancellationToken cancellationToken)
+        {
             var result = await mediator.Send(
                 new ExecutePlayBackCommand(currentUser.RequiredId, playBackCommand),
                 cancellationToken);
 
-            return result.ToHttpResult(PlayBackResponseMapper.ToResponse);
+            return result switch
+            {
+                PlayBackSnapShot value => Results.Ok(PlayBackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> SaveCheckpoint(
@@ -97,11 +112,24 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var command = await PlayBackCommandReader.ReadAsync(request, cancellationToken);
-            if (command.Value is not PlayBackCommand playBackCommand)
-                return command.ToHttpResult();
+            return command switch
+            {
+                PlayBackCommand playBackCommand => await SaveCheckpointAsync(mediator, currentUser, playBackCommand, cancellationToken),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
 
+        static async Task<IResult> SaveCheckpointAsync(
+            IMediator mediator,
+            CurrentUser currentUser,
+            PlayBackCommand playBackCommand,
+            CancellationToken cancellationToken)
+        {
             if (playBackCommand.Operation.Type != PlayBackCommandType.Checkpoint)
-                return new ValidationFailed("A checkpoint command is required.").ToHttpResult();
+            {
+                var validationError = new ValidationFailed("A checkpoint command is required.");
+                return validationError.ToHttpResult();
+            }
 
             var result = await mediator.Send(
                 new SavePlayBackCheckpointCommand(
@@ -110,7 +138,11 @@ namespace Musify.Api.Endpoints
                     (CheckpointPlayBackOperation)playBackCommand.Operation),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
     }
 }

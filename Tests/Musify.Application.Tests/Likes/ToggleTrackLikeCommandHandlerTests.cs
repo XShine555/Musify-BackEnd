@@ -25,7 +25,7 @@ namespace Musify.Application.Tests.Likes
                 new ToggleTrackLikeCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.True(result.AssertSuccess());
+            Assert.True(result.AssertSuccess<bool>());
             Assert.Single(await Database.TrackLikes.ToListAsync(TestContext.Current.CancellationToken));
         }
 
@@ -40,7 +40,7 @@ namespace Musify.Application.Tests.Likes
                 new ToggleTrackLikeCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.False(result.AssertSuccess());
+            Assert.False(result.AssertSuccess<bool>());
             Assert.Empty(await Database.TrackLikes.ToListAsync(TestContext.Current.CancellationToken));
         }
 

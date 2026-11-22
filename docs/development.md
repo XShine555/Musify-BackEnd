@@ -22,6 +22,16 @@ npm --prefix ../WebApp run dev                      # :5174
 
 To run the API from the IDE, put the `Authentication` values that `zitadel-init` wrote to `../Deploy/.env` into user-secrets. Database, bucket and credentials come from `../Deploy/.env`.
 
+## Music pagination
+
+`GET /tracks/users/{userId}` lists tracks created by that user. It accepts the optional query parameters `search`,
+`genre` and `audioStatus`. `search` matches the title and artist without case sensitivity. The existing `name`
+parameter searches the title. Genre and audio status use the existing enum values.
+The API applies all filters before calculating the total and orders the results by creation date, then track ID.
+Request successive pages using `pageNumber` and stop when the response's `hasNextPage` is false.
+
+Playlist responses include `trackCount`. It counts the active tracks included in the playlist tracks endpoint.
+
 ## Migrations
 
 The `migrate` job applies them on every `up`. By hand:

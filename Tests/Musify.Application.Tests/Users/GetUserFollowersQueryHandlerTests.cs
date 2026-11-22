@@ -26,7 +26,7 @@ namespace Musify.Application.Tests.Users
             var result = await SendAsync(user.Id, user.Id);
 
             result.AssertSuccess();
-            var item = Assert.Single(result.AssertSuccess().Items);
+            var item = Assert.Single(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items);
             Assert.Equal(follower.Id, item.Id);
             Assert.False(item.IsFollowedByViewer);
         }
@@ -47,8 +47,8 @@ namespace Musify.Application.Tests.Users
             var result = await SendAsync(viewer.Id, user.Id);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess().TotalItemCount);
-            Assert.All(result.AssertSuccess().Items, item => Assert.Equal(item.Id == other.Id, item.IsFollowedByViewer));
+            Assert.Equal(2, result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().TotalItemCount);
+            Assert.All(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items, item => Assert.Equal(item.Id == other.Id, item.IsFollowedByViewer));
         }
 
         [Fact]

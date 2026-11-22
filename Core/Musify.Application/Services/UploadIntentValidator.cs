@@ -9,9 +9,9 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Services
 {
-    public union UploadIntentQuotaResult(Success, ValidationFailed) : IAppResult<Success>;
+    public union UploadIntentQuotaResult(Success, ValidationFailed);
 
-    public union UploadIntentValidationResult(UploadIntent, NotFound, ValidationFailed, Conflict) : IAppResult<UploadIntent>;
+    public union UploadIntentValidationResult(UploadIntent, NotFound, ValidationFailed, Conflict);
 
     public union UploadIntentConcurrencyResult(NotFound, ValidationFailed, Conflict);
 

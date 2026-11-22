@@ -1,6 +1,7 @@
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
+using Musify.Application.Users.Responses;
 using Musify.Domain.Entities.Users;
 using Musify.Tests.Shared;
 using Xunit;
@@ -27,8 +28,8 @@ namespace Musify.Application.Tests.Users
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess().FollowersCount);
-            Assert.Equal(1, result.AssertSuccess().FollowingCount);
+            Assert.Equal(2, result.AssertSuccess<UserProfileResponse>().FollowersCount);
+            Assert.Equal(1, result.AssertSuccess<UserProfileResponse>().FollowingCount);
         }
 
         [Fact]
@@ -43,8 +44,8 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id, viewer.Id), TestContext.Current.CancellationToken);
 
-            Assert.True(result.AssertSuccess().IsFollowing);
-            Assert.True(result.AssertSuccess().CanViewFollowers);
+            Assert.True(result.AssertSuccess<UserProfileResponse>().IsFollowing);
+            Assert.True(result.AssertSuccess<UserProfileResponse>().CanViewFollowers);
         }
 
         [Fact]
@@ -56,8 +57,8 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id, viewer.Id), TestContext.Current.CancellationToken);
 
-            Assert.True(result.AssertSuccess().IsFollowing);
-            Assert.False(result.AssertSuccess().CanViewFollowers);
+            Assert.True(result.AssertSuccess<UserProfileResponse>().IsFollowing);
+            Assert.False(result.AssertSuccess<UserProfileResponse>().CanViewFollowers);
         }
 
         [Fact]
@@ -67,8 +68,8 @@ namespace Musify.Application.Tests.Users
 
             var result = await CreateHandler().Handle(new GetUserProfileQuery(1, 1), TestContext.Current.CancellationToken);
 
-            Assert.False(result.AssertSuccess().IsFollowing);
-            Assert.True(result.AssertSuccess().CanViewFollowers);
+            Assert.False(result.AssertSuccess<UserProfileResponse>().IsFollowing);
+            Assert.True(result.AssertSuccess<UserProfileResponse>().CanViewFollowers);
         }
 
         [Fact]

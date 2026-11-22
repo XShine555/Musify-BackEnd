@@ -10,7 +10,7 @@ using Musify.Application.Tracks.Responses;
 
 namespace Musify.Application.Tracks
 {
-    public union GetTrackStreamResult(TrackStreamResponse, NotFound, Conflict, Unauthorized) : IAppResult<TrackStreamResponse>;
+    public union GetTrackStreamResult(TrackStreamResponse, NotFound, Conflict, Unauthorized);
 
     public record GetTrackStreamQuery(Guid TrackId, long? UserId)
         : IQuery<GetTrackStreamResult>;

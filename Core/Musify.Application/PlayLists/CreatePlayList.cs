@@ -16,7 +16,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union CreatePlayListResult(PlayListApplicationResponse, NotFound, ValidationFailed, Conflict, Failure) : IAppResult<PlayListApplicationResponse>;
+    public union CreatePlayListResult(PlayListApplicationResponse, NotFound, ValidationFailed, Conflict, Failure);
 
     public record CreatePlayListCommand(
         long UserId,
@@ -101,7 +101,7 @@ namespace Musify.Application.PlayLists
             }
 
             logger.LogInformation("Created playlist {PlayListId} for user {UserId}", playList.Id, request.UserId);
-            return PlayListApplicationResponse.FromEntity(playList);
+            return PlayListApplicationResponse.FromEntity(playList, trackCount: 0, coverTrackIds: [] );
         }
 
         union ResolvePlayListPicturesResult(ResolvedPlayListPictures, NotFound, ValidationFailed, Conflict);

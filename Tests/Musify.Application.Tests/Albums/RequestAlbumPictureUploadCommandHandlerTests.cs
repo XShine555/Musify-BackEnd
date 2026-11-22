@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
+using Musify.Application.Albums.Responses;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
@@ -43,7 +44,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("https://storage.musify.test/presigned-upload", result.AssertSuccess().UploadUrl);
+            Assert.Equal("https://storage.musify.test/presigned-upload", result.AssertSuccess<AlbumPictureUploadResponse>().UploadUrl);
             Assert.Single(await Database.UploadIntents.ToListAsync(TestContext.Current.CancellationToken));
         }
 

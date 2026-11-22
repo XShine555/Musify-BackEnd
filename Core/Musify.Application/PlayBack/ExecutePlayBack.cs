@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack
 {
-    public union ExecutePlayBackResult(PlayBackSnapShot, ValidationFailed, Conflict, NotFound) : IAppResult<PlayBackSnapShot>;
+    public union ExecutePlayBackResult(PlayBackSnapShot, ValidationFailed, Conflict, NotFound);
 
     public record ExecutePlayBackCommand(long UserId, PlayBackCommand Command)
         : ICommand<ExecutePlayBackResult>;

@@ -10,7 +10,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.PlayLists
 {
-    public union GetPlayListTracksResult(PaginatedResponse<TrackApplicationResponse>, NotFound) : IAppResult<PaginatedResponse<TrackApplicationResponse>>;
+    public union GetPlayListTracksResult(PaginatedResponse<TrackApplicationResponse>, NotFound);
 
     public record GetPlayListTracksQuery(
         Guid PlayListId,

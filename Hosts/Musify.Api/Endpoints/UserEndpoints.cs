@@ -7,9 +7,14 @@ using Musify.Api.Extensions;
 using Musify.Api.Filters;
 using Musify.Api.Mappers;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Users;
+
+using UserApplicationResponse = Musify.Application.Users.Responses.UserApplicationResponse;
+using UserProfileResult = Musify.Application.Users.Responses.UserProfileResponse;
+using UserSummaryResult = Musify.Application.Users.Responses.UserSummaryResponse;
 
 namespace Musify.Api.Endpoints
 {
@@ -110,7 +115,10 @@ namespace Musify.Api.Endpoints
             int pageSize = 10)
         {
             var result = await mediator.Send(new GetUsersQuery(pageNumber, pageSize, usernameSearch, currentUser.Id), cancellationToken);
-            return result.ToHttpResult(UserResponseMapper.ToResponse);
+            return result switch
+            {
+                PaginatedResponse<UserSummaryResult> value => Results.Ok(UserResponseMapper.ToResponse(value)),
+            };
         }
 
         static async Task<IResult> GetUserById(
@@ -119,7 +127,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetUserByIdQuery(id), cancellationToken);
-            return result.ToHttpResult(UserResponseMapper.ToResponse);
+            return result switch
+            {
+                UserApplicationResponse value => Results.Ok(UserResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IReadOnlyList<TrackResponse>> GetListeningHistory(
@@ -145,7 +157,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetLastTrackListenedByUserIdQuery(id), cancellationToken);
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            return result switch
+            {
+                TrackApplicationResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetUserProfile(
@@ -155,7 +171,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetUserProfileQuery(id, currentUser.Id), cancellationToken);
-            return result.ToHttpResult(UserResponseMapper.ToResponse);
+            return result switch
+            {
+                UserProfileResult value => Results.Ok(UserResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetFollowers(
@@ -167,7 +187,11 @@ namespace Musify.Api.Endpoints
             int pageSize = 20)
         {
             var result = await mediator.Send(new GetUserFollowersQuery(currentUser.Id, id, pageNumber, pageSize), cancellationToken);
-            return result.ToHttpResult(UserResponseMapper.ToResponse);
+            return result switch
+            {
+                PaginatedResponse<UserSummaryResult> value => Results.Ok(UserResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetFollowing(
@@ -179,7 +203,11 @@ namespace Musify.Api.Endpoints
             int pageSize = 20)
         {
             var result = await mediator.Send(new GetUserFollowingQuery(currentUser.Id, id, pageNumber, pageSize), cancellationToken);
-            return result.ToHttpResult(UserResponseMapper.ToResponse);
+            return result switch
+            {
+                PaginatedResponse<UserSummaryResult> value => Results.Ok(UserResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<bool> IsFollowing(
@@ -198,7 +226,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new FollowUserCommand(currentUser.RequiredId, id), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> UnfollowUser(
@@ -208,7 +240,10 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new UnfollowUserCommand(currentUser.RequiredId, id), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+            };
         }
 
         static async Task<IResult> CreateUser(
@@ -220,7 +255,11 @@ namespace Musify.Api.Endpoints
                 new CreateUserCommand(request.Id, request.Name, request.FirstName, request.SecondName),
                 cancellationToken);
 
-            return result.ToCreatedResult(UserResponseMapper.ToResponse, user => $"/users/{user.Id}");
+            return result switch
+            {
+                UserApplicationResponse value => Results.Created($"/users/{value.Id}", UserResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
     }
 }

@@ -6,7 +6,7 @@ using Musify.Application.Tracks.Responses;
 
 namespace Musify.Application.Tracks
 {
-    public union GetLastTrackListenedByUserIdResult(TrackApplicationResponse, NotFound) : IAppResult<TrackApplicationResponse>;
+    public union GetLastTrackListenedByUserIdResult(TrackApplicationResponse, NotFound);
 
     public record GetLastTrackListenedByUserIdQuery(long UserId) : IQuery<GetLastTrackListenedByUserIdResult>;
 

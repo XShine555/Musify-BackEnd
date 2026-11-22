@@ -7,7 +7,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack
 {
-    public union RefreshPlayBackDevicePresenceResult(Success, NotFound) : IAppResult<Success>;
+    public union RefreshPlayBackDevicePresenceResult(Success, NotFound);
 
     public record RefreshPlayBackDevicePresenceCommand(long UserId, Guid DeviceId)
         : ICommand<RefreshPlayBackDevicePresenceResult>;

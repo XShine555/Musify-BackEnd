@@ -8,7 +8,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumCoverResult(AlbumCoverLocation, NotFound, ValidationFailed) : IAppResult<AlbumCoverLocation>;
+    public union GetAlbumCoverResult(AlbumCoverLocation, NotFound, ValidationFailed);
 
     public record GetAlbumCoverQuery(Guid AlbumId, PictureSize Size)
         : IQuery<GetAlbumCoverResult>;

@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
-    public union DeleteAlbumResult(Success, NotFound, Forbidden, Failure) : IAppResult<Success>;
+    public union DeleteAlbumResult(Success, NotFound, Forbidden, Failure);
 
     public record DeleteAlbumCommand(long UserId, Guid AlbumId)
         : ICommand<DeleteAlbumResult>;

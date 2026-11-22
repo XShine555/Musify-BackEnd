@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Users
 {
-    public union UnfollowUserResult(Success) : IAppResult<Success>;
+    public union UnfollowUserResult(Success);
 
     public record UnfollowUserCommand(long FollowerId, long FollowedId) : ICommand<UnfollowUserResult>;
 

@@ -14,7 +14,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union RequestTrackPictureUploadResult(TrackPictureUploadResponse, NotFound, Failure, ValidationFailed) : IAppResult<TrackPictureUploadResponse>;
+    public union RequestTrackPictureUploadResult(TrackPictureUploadResponse, NotFound, Failure, ValidationFailed);
 
     public record RequestTrackPictureUploadCommand(
         long UserId,

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
+using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
 using Musify.Application.Services;
 using Musify.Application.Shared.Results;
@@ -41,13 +42,13 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("My Album", result.AssertSuccess().Title);
-            Assert.Equal("A description", result.AssertSuccess().Description);
-            Assert.Equal(2024, result.AssertSuccess().ReleaseYear);
-            Assert.Equal(owner.Id, result.AssertSuccess().OwnerUserId);
-            Assert.Equal(0, result.AssertSuccess().TrackCount);
+            Assert.Equal("My Album", result.AssertSuccess<AlbumApplicationResponse>().Title);
+            Assert.Equal("A description", result.AssertSuccess<AlbumApplicationResponse>().Description);
+            Assert.Equal(2024, result.AssertSuccess<AlbumApplicationResponse>().ReleaseYear);
+            Assert.Equal(owner.Id, result.AssertSuccess<AlbumApplicationResponse>().OwnerUserId);
+            Assert.Equal(0, result.AssertSuccess<AlbumApplicationResponse>().TrackCount);
 
-            var stored = await Database.Albums.FindAsync([result.AssertSuccess().Id], TestContext.Current.CancellationToken);
+            var stored = await Database.Albums.FindAsync([result.AssertSuccess<AlbumApplicationResponse>().Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("MY ALBUM", stored.NormalizedTitle);
             Assert.Equal("cover.webp", stored.Pictures?.OriginalName);

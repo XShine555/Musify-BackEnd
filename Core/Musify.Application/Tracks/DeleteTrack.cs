@@ -10,7 +10,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union DeleteTrackResult(Success, NotFound, Forbidden, Conflict, Failure) : IAppResult<Success>;
+    public union DeleteTrackResult(Success, NotFound, Forbidden, Conflict, Failure);
 
     public record DeleteTrackCommand(
         long UserId,

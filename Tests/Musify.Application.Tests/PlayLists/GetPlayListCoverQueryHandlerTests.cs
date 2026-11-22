@@ -24,8 +24,8 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, size, owner.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("covers-bucket", result.AssertSuccess().Bucket);
-            Assert.EndsWith(expectedFileName, result.AssertSuccess().Key);
+            Assert.Equal("covers-bucket", result.AssertSuccess<PlayListCoverLocation>().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess<PlayListCoverLocation>().Key);
         }
 
         [Fact]
@@ -50,7 +50,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.True(result.AssertSuccess().IsPublic);
+            Assert.True(result.AssertSuccess<PlayListCoverLocation>().IsPublic);
         }
 
         [Fact]

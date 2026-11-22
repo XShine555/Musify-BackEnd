@@ -24,8 +24,8 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumCoverQuery(album.Id, size), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("covers-bucket", result.AssertSuccess().Bucket);
-            Assert.EndsWith(expectedFileName, result.AssertSuccess().Key);
+            Assert.Equal("covers-bucket", result.AssertSuccess<AlbumCoverLocation>().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess<AlbumCoverLocation>().Key);
         }
 
         [Fact]

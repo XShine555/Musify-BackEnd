@@ -13,7 +13,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union RequestTrackUploadUrlsResult(TrackUploadUrlsResponse, NotFound, Failure, ValidationFailed) : IAppResult<TrackUploadUrlsResponse>;
+    public union RequestTrackUploadUrlsResult(TrackUploadUrlsResponse, NotFound, Failure, ValidationFailed);
 
     public record RequestTrackUploadUrlsCommand(
         long UserId,

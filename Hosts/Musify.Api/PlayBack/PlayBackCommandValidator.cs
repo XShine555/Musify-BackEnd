@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Api.PlayBack
 {
-    public union PlayBackCommandValidationResult(PlayBackCommandRequest, ValidationFailed) : IAppResult<PlayBackCommandRequest>;
+    public union PlayBackCommandValidationResult(PlayBackCommandRequest, ValidationFailed);
 
     static class PlayBackCommandValidator
     {

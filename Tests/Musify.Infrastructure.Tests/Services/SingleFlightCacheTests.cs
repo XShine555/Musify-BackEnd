@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Musify.Infrastructure.Tests.Services
 {
-    public union CounterResult(int, Failure) : IAppResult<int>;
+    public union CounterResult(int, Failure);
 
     public sealed class SingleFlightCacheTests
     {

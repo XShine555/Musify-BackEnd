@@ -1,4 +1,5 @@
 using Musify.Application.Albums;
+using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
@@ -45,7 +46,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("Old Title", result.AssertSuccess().Title);
+            Assert.Equal("Old Title", result.AssertSuccess<AlbumApplicationResponse>().Title);
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);

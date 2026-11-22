@@ -6,7 +6,7 @@ using Musify.Application.Users.Responses;
 
 namespace Musify.Application.Users
 {
-    public union GetUserProfileResult(UserProfileResponse, NotFound) : IAppResult<UserProfileResponse>;
+    public union GetUserProfileResult(UserProfileResponse, NotFound);
 
     public record GetUserProfileQuery(long UserId, long? ViewerId = null) : IQuery<GetUserProfileResult>;
 

@@ -1,6 +1,7 @@
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 using Musify.Tests.Shared;
 using Xunit;
 
@@ -24,7 +25,7 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new GetLastTrackListenedByUserIdQuery(owner.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("Newer listen", result.AssertSuccess().Title);
+            Assert.Equal("Newer listen", result.AssertSuccess<TrackApplicationResponse>().Title);
         }
 
         [Fact]

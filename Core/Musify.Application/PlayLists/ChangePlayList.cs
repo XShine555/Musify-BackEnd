@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union ChangePlayListResult(PlayListApplicationResponse, NotFound, Forbidden, Failure) : IAppResult<PlayListApplicationResponse>;
+    public union ChangePlayListResult(PlayListApplicationResponse, NotFound, Forbidden, Failure);
 
     public record ChangePlayListCommand(
         long UserId,

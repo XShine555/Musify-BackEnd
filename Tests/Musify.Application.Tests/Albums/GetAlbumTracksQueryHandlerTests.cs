@@ -1,6 +1,8 @@
 using Musify.Application.Albums;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
+using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
@@ -28,7 +30,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumTracksQuery(album.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(["First", "Second"], result.AssertSuccess().Items.Select(track => track.Title));
+            Assert.Equal(["First", "Second"], result.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items.Select(track => track.Title));
         }
 
         [Fact]

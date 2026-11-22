@@ -1,4 +1,6 @@
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Responses;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
@@ -24,7 +26,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListsQuery(PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess().TotalItemCount);
+            Assert.Equal(2, result.AssertSuccess<PaginatedResponse<PlayListApplicationResponse>>().TotalItemCount);
         }
 
         [Fact]
@@ -33,7 +35,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListsQuery(PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Empty(result.AssertSuccess().Items);
+            Assert.Empty(result.AssertSuccess<PaginatedResponse<PlayListApplicationResponse>>().Items);
         }
     }
 }

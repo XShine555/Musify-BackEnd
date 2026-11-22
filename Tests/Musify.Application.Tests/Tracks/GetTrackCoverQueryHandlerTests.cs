@@ -24,9 +24,9 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new GetTrackCoverQuery(track.Id, size), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("covers-bucket", result.AssertSuccess().Bucket);
-            Assert.EndsWith(expectedFileName, result.AssertSuccess().Key);
-            Assert.Equal("image/webp", result.AssertSuccess().ContentType);
+            Assert.Equal("covers-bucket", result.AssertSuccess<TrackCoverLocation>().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess<TrackCoverLocation>().Key);
+            Assert.Equal("image/webp", result.AssertSuccess<TrackCoverLocation>().ContentType);
         }
 
         [Fact]

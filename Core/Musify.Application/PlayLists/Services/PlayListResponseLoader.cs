@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
 using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists.Services
 {
@@ -12,15 +13,22 @@ namespace Musify.Application.PlayLists.Services
             PlayList playList,
             CancellationToken cancellationToken)
         {
-            var coverTrackIds = await database.PlayListHasTracks
+            var entry = await database.PlayLists
                 .AsNoTracking()
-                .Where(playListTrack => playListTrack.PlayListId == playList.Id)
-                .OrderBy(playListTrack => playListTrack.Position)
-                .Take(PlayListApplicationResponse.CoverTrackCount)
-                .Select(playListTrack => playListTrack.TrackId)
-                .ToListAsync(cancellationToken);
+                .Where(candidate => candidate.Id == playList.Id)
+                .Select(candidate => new
+                {
+                    TrackCount = candidate.PlayListTracks.Count(track =>
+                        track.Track.LifeCycleStatus == LifeCycleStatus.Active),
+                    CoverTrackIds = candidate.PlayListTracks
+                        .OrderBy(track => track.Position)
+                        .Take(PlayListApplicationResponse.CoverTrackCount)
+                        .Select(track => track.TrackId)
+                        .ToList()
+                })
+                .SingleAsync(cancellationToken);
 
-            return PlayListApplicationResponse.FromEntity(playList, coverTrackIds);
+            return PlayListApplicationResponse.FromEntity(playList, entry.TrackCount, entry.CoverTrackIds);
         }
     }
 }

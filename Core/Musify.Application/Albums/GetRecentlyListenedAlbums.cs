@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
-    public union GetRecentlyListenedAlbumsResult(IReadOnlyList<AlbumApplicationResponse>) : IAppResult<IReadOnlyList<AlbumApplicationResponse>>;
+    public union GetRecentlyListenedAlbumsResult(IReadOnlyList<AlbumApplicationResponse>);
 
     public record GetRecentlyListenedAlbumsQuery(long UserId, int Limit)
         : IQuery<GetRecentlyListenedAlbumsResult>;

@@ -1,6 +1,7 @@
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
+using Musify.Application.Users.Responses;
 using Xunit;
 
 namespace Musify.Application.Tests.Users
@@ -17,8 +18,8 @@ namespace Musify.Application.Tests.Users
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("Jane Doe", result.AssertSuccess().Name);
-            Assert.Equal(1, result.AssertSuccess().Id);
+            Assert.Equal("Jane Doe", result.AssertSuccess<UserApplicationResponse>().Name);
+            Assert.Equal(1, result.AssertSuccess<UserApplicationResponse>().Id);
 
             var stored = await Database.Users.FindAsync([1L], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);

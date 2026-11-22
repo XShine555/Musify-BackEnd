@@ -7,7 +7,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union GetPlayListByIdResult(PlayListApplicationResponse, NotFound) : IAppResult<PlayListApplicationResponse>;
+    public union GetPlayListByIdResult(PlayListApplicationResponse, NotFound);
 
     public record GetPlayListByIdQuery(Guid Id, long? RequestingUserId = null)
         : IQuery<GetPlayListByIdResult>;
@@ -23,6 +23,7 @@ namespace Musify.Application.PlayLists
                 .Select(p => new
                 {
                     PlayList = p,
+                    TrackCount = p.PlayListTracks.Count(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = p.PlayListTracks
                         .OrderBy(plt => plt.Position)
                         .Take(PlayListApplicationResponse.CoverTrackCount)
@@ -41,7 +42,7 @@ namespace Musify.Application.PlayLists
                 && entry.PlayList.UserId != request.RequestingUserId)
                 return new NotFound($"Playlist {request.Id} is private and not owned by user {request.RequestingUserId}");
 
-            return PlayListApplicationResponse.FromEntity(entry.PlayList, entry.CoverTrackIds);
+            return PlayListApplicationResponse.FromEntity(entry.PlayList, entry.TrackCount, entry.CoverTrackIds);
         }
     }
 }

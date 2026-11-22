@@ -8,7 +8,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union DeletePlayListResult(Success, NotFound, Forbidden, Failure) : IAppResult<Success>;
+    public union DeletePlayListResult(Success, NotFound, Forbidden, Failure);
 
     public record DeletePlayListCommand(long UserId, Guid PlayListId)
         : ICommand<DeletePlayListResult>;

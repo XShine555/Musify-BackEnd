@@ -4,6 +4,7 @@ using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 using Musify.Tests.Shared;
 using NSubstitute;
@@ -45,7 +46,7 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("Unchanged Title", result.AssertSuccess().Title);
+            Assert.Equal("Unchanged Title", result.AssertSuccess<TrackApplicationResponse>().Title);
             await _eventBus.Received(1).PublishAsync(
                 Arg.Is<ChangeTrackPictureSourceEvent>(message =>
                     message.TrackId == track.Id

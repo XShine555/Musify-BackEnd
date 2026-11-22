@@ -8,6 +8,7 @@ using Musify.Api.Filters;
 using Musify.Api.Mappers;
 using Musify.Application.Likes;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 
 namespace Musify.Api.Endpoints
@@ -45,7 +46,10 @@ namespace Musify.Api.Endpoints
             int pageSize = 10)
         {
             var result = await mediator.Send(new GetLikedTracksQuery(currentUser.RequiredId, pageNumber, pageSize), cancellationToken);
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            return result switch
+            {
+                PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+            };
         }
 
         static async Task<IResult> ToggleTrackLike(
@@ -58,7 +62,11 @@ namespace Musify.Api.Endpoints
                 new ToggleTrackLikeCommand(currentUser.RequiredId, request.TrackId),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                bool value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
     }
 }

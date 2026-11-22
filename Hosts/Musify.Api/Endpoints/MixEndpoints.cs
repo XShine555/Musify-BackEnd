@@ -3,6 +3,7 @@ using Musify.Api.Authentication;
 using Musify.Api.Extensions;
 using Musify.Application.Mixes;
 using Musify.Application.Mixes.Responses;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Api.Endpoints
 {
@@ -36,7 +37,10 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetMixesByUserIdQuery(currentUser.RequiredId), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                IReadOnlyList<MixApplicationResponse> value => Results.Ok(value),
+            };
         }
 
         static async Task<IResult> GetMixById(
@@ -46,7 +50,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetMixByIdQuery(currentUser.RequiredId, id), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                MixApplicationResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
     }
 }

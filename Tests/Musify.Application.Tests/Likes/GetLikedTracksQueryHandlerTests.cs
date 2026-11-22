@@ -1,6 +1,8 @@
 using Musify.Application.Likes;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
+using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Tests.Shared;
@@ -26,7 +28,7 @@ namespace Musify.Application.Tests.Likes
             var result = await CreateHandler().Handle(new GetLikedTracksQuery(owner.Id, 1, 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(["Newer like", "Older like"], result.AssertSuccess().Items.Select(track => track.Title));
+            Assert.Equal(["Newer like", "Older like"], result.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items.Select(track => track.Title));
         }
 
         [Fact]
@@ -38,7 +40,7 @@ namespace Musify.Application.Tests.Likes
             var result = await CreateHandler().Handle(new GetLikedTracksQuery(owner.Id, 1, 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Empty(result.AssertSuccess().Items);
+            Assert.Empty(result.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items);
         }
 
         [Fact]
@@ -52,7 +54,7 @@ namespace Musify.Application.Tests.Likes
             var result = await CreateHandler().Handle(new GetLikedTracksQuery(owner.Id, 1, 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Empty(result.AssertSuccess().Items);
+            Assert.Empty(result.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items);
         }
     }
 }

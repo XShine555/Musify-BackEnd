@@ -15,7 +15,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union ChangeTrackImageResult(TrackApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict) : IAppResult<TrackApplicationResponse>;
+    public union ChangeTrackImageResult(TrackApplicationResponse, NotFound, Forbidden, Failure, ValidationFailed, Conflict);
 
     public record ChangeTrackImageCommand(
         long UserId,

@@ -10,7 +10,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union AddTrackToPlayListResult(Success, NotFound, Forbidden, Conflict) : IAppResult<Success>;
+    public union AddTrackToPlayListResult(Success, NotFound, Forbidden, Conflict);
 
     public record AddTrackToPlayListCommand(long UserId, Guid PlayListId, Guid TrackId)
         : ICommand<AddTrackToPlayListResult>;

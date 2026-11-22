@@ -1,4 +1,5 @@
 using Musify.Application.Albums;
+using Musify.Application.Albums.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
@@ -18,8 +19,8 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumsQuery(Title: null, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess().TotalItemCount);
-            Assert.All(result.AssertSuccess().Items, item => Assert.NotNull(item.Album));
+            Assert.Equal(2, result.AssertSuccess<AlbumsSearchResponse>().TotalItemCount);
+            Assert.All(result.AssertSuccess<AlbumsSearchResponse>().Items, item => Assert.NotNull(item.Album));
         }
 
         [Fact]
@@ -31,7 +32,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumsQuery(Title: "rock", PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var item = Assert.Single(result.AssertSuccess().Items);
+            var item = Assert.Single(result.AssertSuccess<AlbumsSearchResponse>().Items);
             Assert.Equal("Rock Classics", item.Album.Title);
         }
 
@@ -44,8 +45,8 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumsQuery(Title: null, PageNumber: 1, PageSize: 2), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess().Items.Count);
-            Assert.True(result.AssertSuccess().HasNextPage);
+            Assert.Equal(2, result.AssertSuccess<AlbumsSearchResponse>().Items.Count);
+            Assert.True(result.AssertSuccess<AlbumsSearchResponse>().HasNextPage);
         }
     }
 }

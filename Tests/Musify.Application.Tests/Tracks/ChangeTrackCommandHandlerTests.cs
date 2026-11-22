@@ -1,6 +1,7 @@
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 using Xunit;
 
@@ -41,9 +42,9 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("New Title", result.AssertSuccess().Title);
-            Assert.Equal([Genre.Rock, Genre.Indie], result.AssertSuccess().Tags);
-            Assert.True(result.AssertSuccess().IsExplicit);
+            Assert.Equal("New Title", result.AssertSuccess<TrackApplicationResponse>().Title);
+            Assert.Equal([Genre.Rock, Genre.Indie], result.AssertSuccess<TrackApplicationResponse>().Tags);
+            Assert.True(result.AssertSuccess<TrackApplicationResponse>().IsExplicit);
 
             var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
@@ -65,7 +66,7 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal([Genre.Jazz], result.AssertSuccess().Tags);
+            Assert.Equal([Genre.Jazz], result.AssertSuccess<TrackApplicationResponse>().Tags);
         }
 
         [Fact]

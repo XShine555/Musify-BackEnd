@@ -1,7 +1,12 @@
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Responses;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
+using Musify.Application.Tracks.Responses;
+using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.ValueObjects;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.PlayLists
@@ -9,6 +14,30 @@ namespace Musify.Application.Tests.PlayLists
     public sealed class GetPlayListsByUserIdQueryHandlerTests : HandlerTestBase
     {
         GetPlayListsByUserIdQueryHandler CreateHandler() => new GetPlayListsByUserIdQueryHandler(Database);
+
+        [Fact]
+        public async Task Handle_CountsOnlyTracksVisibleInThePlayList()
+        {
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id);
+            var active = TestEntities.Track(owner, "Active");
+            var removing = TestEntities.Track(owner, "Removing", lifeCycleStatus: LifeCycleStatus.Removing);
+            await SeedAsync(
+                owner, playList, active, removing,
+                new PlayListHasTrack { PlayListId = playList.Id, TrackId = active.Id, Position = 0, AddedAt = TestClock.Now },
+                new PlayListHasTrack { PlayListId = playList.Id, TrackId = removing.Id, Position = 1, AddedAt = TestClock.Now });
+
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var list = (await CreateHandler().Handle(
+                new GetPlayListsByUserIdQuery(owner.Id, null, 1, 10), cancellationToken))
+                .AssertSuccess<PaginatedResponse<PlayListApplicationResponse>>();
+            var tracks = (await new GetPlayListTracksQueryHandler(Database).Handle(
+                new GetPlayListTracksQuery(playList.Id, 1, 1, owner.Id), cancellationToken))
+                .AssertSuccess<PaginatedResponse<TrackApplicationResponse>>();
+
+            Assert.Equal(1, tracks.TotalItemCount);
+            Assert.Equal(tracks.TotalItemCount, Assert.Single(list.Items).TrackCount);
+        }
 
         [Fact]
         public async Task Handle_ReturnsOnlyActivePlayListsForThatUser()
@@ -24,7 +53,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListsByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var playList = Assert.Single(result.AssertSuccess().Items);
+            var playList = Assert.Single(result.AssertSuccess<PaginatedResponse<PlayListApplicationResponse>>().Items);
             Assert.Equal("Mine", playList.Name);
         }
 
@@ -40,7 +69,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListsByUserIdQuery(owner.Id, Name: null, PageNumber: 1, PageSize: 10, OnlyPublic: true), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var playList = Assert.Single(result.AssertSuccess().Items);
+            var playList = Assert.Single(result.AssertSuccess<PaginatedResponse<PlayListApplicationResponse>>().Items);
             Assert.Equal("Public one", playList.Name);
         }
 
@@ -53,7 +82,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListsByUserIdQuery(owner.Id, Name: "road", PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var playList = Assert.Single(result.AssertSuccess().Items);
+            var playList = Assert.Single(result.AssertSuccess<PaginatedResponse<PlayListApplicationResponse>>().Items);
             Assert.Equal("Road Trip", playList.Name);
         }
     }

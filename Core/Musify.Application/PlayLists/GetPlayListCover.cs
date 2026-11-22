@@ -8,7 +8,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union GetPlayListCoverResult(PlayListCoverLocation, NotFound, ValidationFailed) : IAppResult<PlayListCoverLocation>;
+    public union GetPlayListCoverResult(PlayListCoverLocation, NotFound, ValidationFailed);
 
     public record GetPlayListCoverQuery(Guid PlayListId, PictureSize Size, long? RequestingUserId = null)
         : IQuery<GetPlayListCoverResult>;

@@ -53,13 +53,13 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("My Song", result.AssertSuccess().Title);
+            Assert.Equal("My Song", result.AssertSuccess<TrackApplicationResponse>().Title);
             var localResponse = Assert.IsType<TrackApplicationResponse>(result.Value);
             Assert.Equal(user.Id, localResponse.OwnerUserId);
             Assert.Equal([Genre.Pop, Genre.Rock], localResponse.Tags);
             await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreateTrackResourcesEvent>(), Arg.Any<CancellationToken>());
 
-            var stored = await Database.Tracks.FindAsync([result.AssertSuccess().Id], TestContext.Current.CancellationToken);
+            var stored = await Database.Tracks.FindAsync([result.AssertSuccess<TrackApplicationResponse>().Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(ProcessingStatus.Pending, stored.Audio.TranscodeStatus);
         }
@@ -78,8 +78,8 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(isExplicit, result.AssertSuccess().IsExplicit);
-            var stored = await Database.Tracks.FindAsync([result.AssertSuccess().Id], TestContext.Current.CancellationToken);
+            Assert.Equal(isExplicit, result.AssertSuccess<TrackApplicationResponse>().IsExplicit);
+            var stored = await Database.Tracks.FindAsync([result.AssertSuccess<TrackApplicationResponse>().Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(isExplicit, stored.IsExplicit);
         }

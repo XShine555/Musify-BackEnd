@@ -1,6 +1,8 @@
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
+using Musify.Application.Users.Responses;
 using Musify.Domain.Entities.Users;
 using Musify.Tests.Shared;
 using Xunit;
@@ -25,8 +27,8 @@ namespace Musify.Application.Tests.Users
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(null, user.Id, 1, 20), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess().TotalItemCount);
-            Assert.All(result.AssertSuccess().Items, item => Assert.False(item.IsFollowedByViewer));
+            Assert.Equal(2, result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().TotalItemCount);
+            Assert.All(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items, item => Assert.False(item.IsFollowedByViewer));
         }
 
         [Fact]
@@ -45,7 +47,7 @@ namespace Musify.Application.Tests.Users
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(viewer.Id, user.Id, 1, 20), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.All(result.AssertSuccess().Items, item => Assert.Equal(item.Id == followedA.Id, item.IsFollowedByViewer));
+            Assert.All(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items, item => Assert.Equal(item.Id == followedA.Id, item.IsFollowedByViewer));
         }
 
         [Fact]
@@ -60,9 +62,9 @@ namespace Musify.Application.Tests.Users
             var result = await CreateHandler().Handle(new GetUserFollowingQuery(null, 1, 2, 2), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Single(result.AssertSuccess().Items);
-            Assert.Equal(3, result.AssertSuccess().TotalItemCount);
-            Assert.False(result.AssertSuccess().HasNextPage);
+            Assert.Single(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items);
+            Assert.Equal(3, result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().TotalItemCount);
+            Assert.False(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().HasNextPage);
         }
 
         [Fact]

@@ -1,4 +1,5 @@
 using Musify.Application.Albums;
+using Musify.Application.Albums.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
@@ -23,9 +24,9 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("New Title", result.AssertSuccess().Title);
-            Assert.Equal("New description", result.AssertSuccess().Description);
-            Assert.Equal(2025, result.AssertSuccess().ReleaseYear);
+            Assert.Equal("New Title", result.AssertSuccess<AlbumApplicationResponse>().Title);
+            Assert.Equal("New description", result.AssertSuccess<AlbumApplicationResponse>().Description);
+            Assert.Equal(2025, result.AssertSuccess<AlbumApplicationResponse>().ReleaseYear);
 
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
@@ -47,7 +48,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Null(result.AssertSuccess().Description);
+            Assert.Null(result.AssertSuccess<AlbumApplicationResponse>().Description);
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Null(stored.Description);
@@ -65,7 +66,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Null(result.AssertSuccess().ReleaseYear);
+            Assert.Null(result.AssertSuccess<AlbumApplicationResponse>().ReleaseYear);
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Null(stored.ReleaseYear);

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.VisualStudio.Threading;
 using Musify.Application.Shared.Results;
@@ -14,7 +15,7 @@ namespace Musify.Infrastructure.Services
             string key,
             TimeSpan duration,
             Func<Task<TResult>> factory)
-            where TResult : IAppResult
+            where TResult : IUnion
         {
             if (duration <= TimeSpan.Zero)
                 return await factory();

@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack
 {
-    public union RegisterPlayBackDeviceResult(Success, ValidationFailed) : IAppResult<Success>;
+    public union RegisterPlayBackDeviceResult(Success, ValidationFailed);
 
     public record RegisterPlayBackDeviceCommand(
         long UserId,

@@ -7,6 +7,7 @@ using Musify.Api.Filters;
 using Musify.Api.Mappers;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
@@ -55,8 +56,9 @@ namespace Musify.Api.Endpoints
 
             group.MapGet("/users/{userId}", GetTracksByUserId)
                 .WithName("GetTracksByUserId")
-                .WithSummary("Get Paginated Tracks For A User.")
-                .Produces<PageResponse<TrackResponse>>();
+                .WithSummary("Get Paginated Tracks Created By A User With Optional Filters.")
+                .Produces<PageResponse<TrackResponse>>()
+                .ProducesValidationProblem();
 
             group.MapPost("/", CreateTrack)
                 .WithName("CreateTrack")
@@ -151,7 +153,10 @@ namespace Musify.Api.Endpoints
             }
 
             var result = await mediator.Send(new GetTracksQuery(name, pageNumber, pageSize, parsedGenre), cancellationToken);
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            return result switch
+            {
+                TracksSearchResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+            };
         }
 
         static async Task<IResult> GetTrackById(
@@ -160,7 +165,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetTrackByIdQuery(id), cancellationToken);
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            return result switch
+            {
+                TrackApplicationResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetTrackCover(
@@ -172,8 +181,19 @@ namespace Musify.Api.Endpoints
             string size = "medium")
         {
             var result = await mediator.Send(new GetTrackCoverQuery(id, PictureSizeMapper.ToPictureSize(size)), cancellationToken);
-            if (result.Value is not TrackCoverLocation location)
-                return Results.NotFound();
+            return result switch
+            {
+                TrackCoverLocation location => await StreamCoverAsync(storageService, response, location, cancellationToken),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> StreamCoverAsync(
+            IStorageService storageService,
+            HttpResponse response,
+            TrackCoverLocation location,
+            CancellationToken cancellationToken)
+        {
             var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
             if (stream == null)
                 return Results.NotFound();
@@ -189,7 +209,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new GetTrackStreamQuery(id, currentUser.Id), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                TrackStreamResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> RecordListeningProgress(
@@ -202,7 +226,11 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(
                 new RecordListeningProgressCommand(currentUser.RequiredId, listenId, request.PlayedSeconds),
                 cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetTracksByUserId(
@@ -210,12 +238,37 @@ namespace Musify.Api.Endpoints
             CurrentUser currentUser,
             long userId,
             string? name,
+            string? search,
+            Genre? genre,
+            ProcessingStatus? audioStatus,
             CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {
-            var result = await mediator.Send(new GetTracksByUserIdQuery(userId, name, pageNumber, pageSize, currentUser.Id), cancellationToken);
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            if (genre.HasValue && !Enum.IsDefined(genre.Value))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    [nameof(genre)] = ["The genre is not defined."]
+                });
+            }
+
+            if (audioStatus.HasValue && !Enum.IsDefined(audioStatus.Value))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    [nameof(audioStatus)] = ["The audio processing status is not defined."]
+                });
+            }
+
+            var result = await mediator.Send(
+                new GetTracksByUserIdQuery(
+                    userId, name, pageNumber, pageSize, currentUser.Id, search, genre, audioStatus),
+                cancellationToken);
+            return result switch
+            {
+                PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+            };
         }
 
         static async Task<IResult> CreateTrack(
@@ -228,7 +281,11 @@ namespace Musify.Api.Endpoints
                 new CreateTrackCommand(currentUser.RequiredId, request.Title, request.PictureIntentId, request.AudioIntentId, request.Tags, IsExplicit: request.IsExplicit),
                 cancellationToken);
 
-            return result.ToCreatedResult(TrackResponseMapper.ToResponse, track => $"/tracks/{track.Id}");
+            return result switch
+            {
+                TrackApplicationResponse value => Results.Created($"/tracks/{value.Id}", TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> DeleteTrack(
@@ -238,7 +295,11 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var result = await mediator.Send(new DeleteTrackCommand(currentUser.RequiredId, trackId), cancellationToken);
-            return result.ToHttpResult();
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> RequestTrackUploadUrls(
@@ -258,7 +319,11 @@ namespace Musify.Api.Endpoints
                     request.ExpectedAudioSizeBytes),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                TrackUploadUrlsResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> RequestTrackPictureUpload(
@@ -275,7 +340,11 @@ namespace Musify.Api.Endpoints
                     request.ExpectedSizeBytes),
                 cancellationToken);
 
-            return result.ToHttpResult();
+            return result switch
+            {
+                TrackPictureUploadResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> ChangeTrack(
@@ -289,7 +358,11 @@ namespace Musify.Api.Endpoints
                 new ChangeTrackCommand(currentUser.RequiredId, trackId, request.Title, request.Tags),
                 cancellationToken);
 
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            return result switch
+            {
+                TrackApplicationResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> ChangeTrackImage(
@@ -303,7 +376,11 @@ namespace Musify.Api.Endpoints
                 new ChangeTrackImageCommand(currentUser.RequiredId, trackId, request.ImageIntentId),
                 cancellationToken);
 
-            return result.ToHttpResult(TrackResponseMapper.ToResponse);
+            return result switch
+            {
+                TrackApplicationResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
     }
 }

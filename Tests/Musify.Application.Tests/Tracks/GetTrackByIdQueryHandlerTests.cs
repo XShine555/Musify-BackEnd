@@ -20,8 +20,8 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new GetTrackByIdQuery(track.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("My Song", result.AssertSuccess().Title);
-            Assert.Equal(owner.Name, result.AssertSuccess().Artist);
+            Assert.Equal("My Song", result.AssertSuccess<TrackApplicationResponse>().Title);
+            Assert.Equal(owner.Name, result.AssertSuccess<TrackApplicationResponse>().Artist);
             var localResponse = Assert.IsType<TrackApplicationResponse>(result.Value);
             Assert.Equal(owner.Id, localResponse.OwnerUserId);
         }
@@ -47,7 +47,7 @@ namespace Musify.Application.Tests.Tracks
 
             var result = await CreateHandler().Handle(new GetTrackByIdQuery(track.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(2, result.AssertSuccess().ListensCount);
+            Assert.Equal(2, result.AssertSuccess<TrackApplicationResponse>().ListensCount);
         }
     }
 }

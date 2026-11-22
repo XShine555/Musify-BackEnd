@@ -5,6 +5,7 @@ using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 using Musify.Tests.Shared;
 using NSubstitute;
@@ -44,8 +45,8 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("https://storage.musify.test/presigned-upload", result.AssertSuccess().PictureUploadUrl);
-            Assert.Equal("https://storage.musify.test/presigned-upload", result.AssertSuccess().AudioUploadUrl);
+            Assert.Equal("https://storage.musify.test/presigned-upload", result.AssertSuccess<TrackUploadUrlsResponse>().PictureUploadUrl);
+            Assert.Equal("https://storage.musify.test/presigned-upload", result.AssertSuccess<TrackUploadUrlsResponse>().AudioUploadUrl);
 
             var intents = await Database.UploadIntents.Where(intent => intent.UserId == user.Id).ToListAsync(TestContext.Current.CancellationToken);
             Assert.Equal(2, intents.Count);
