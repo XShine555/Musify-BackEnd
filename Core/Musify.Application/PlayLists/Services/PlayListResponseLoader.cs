@@ -11,6 +11,7 @@ namespace Musify.Application.PlayLists.Services
         public static async Task<PlayListApplicationResponse> LoadAsync(
             IDatabase database,
             PlayList playList,
+            long requestingUserId,
             CancellationToken cancellationToken)
         {
             var entry = await database.PlayLists
@@ -28,7 +29,16 @@ namespace Musify.Application.PlayLists.Services
                 })
                 .SingleAsync(cancellationToken);
 
-            return PlayListApplicationResponse.FromEntity(playList, entry.TrackCount, entry.CoverTrackIds);
+            await database.PlayListCoAuthors
+                .Where(coAuthor => coAuthor.PlayListId == playList.Id && coAuthor.Status == CoAuthorStatus.Accepted)
+                .Include(coAuthor => coAuthor.User)
+                .LoadAsync(cancellationToken);
+
+            return PlayListApplicationResponse.FromEntity(
+                playList,
+                entry.TrackCount,
+                entry.CoverTrackIds,
+                requestingUserId);
         }
     }
 }

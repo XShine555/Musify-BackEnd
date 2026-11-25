@@ -1,3 +1,4 @@
+using Musify.Application.Shared;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.ValueObjects;
 
@@ -13,7 +14,8 @@ namespace Musify.Application.Administration.Responses
         ProcessingStatus AudioStatus,
         LifeCycleStatus LifeCycleStatus,
         DateTime CreatedAt,
-        DateTime UpdatedAt)
+        DateTime UpdatedAt,
+        IReadOnlyList<CoAuthorApplicationResponse> CoAuthors)
     {
         public static AdminTrackApplicationResponse FromEntity(Track track) =>
             new AdminTrackApplicationResponse(
@@ -26,6 +28,12 @@ namespace Musify.Application.Administration.Responses
                 track.Audio.TranscodeStatus,
                 track.LifeCycleStatus,
                 track.CreatedAt,
-                track.UpdatedAt);
+                track.UpdatedAt,
+                track.CoAuthors
+                    .Where(coAuthor => coAuthor.Status == CoAuthorStatus.Accepted)
+                    .OrderBy(coAuthor => coAuthor.AcceptedAt)
+                    .ThenBy(coAuthor => coAuthor.UserId)
+                    .Select(coAuthor => new CoAuthorApplicationResponse(coAuthor.UserId, coAuthor.User.Name))
+                    .ToList());
     }
 }

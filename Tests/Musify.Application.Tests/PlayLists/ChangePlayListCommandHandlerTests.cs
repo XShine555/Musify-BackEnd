@@ -1,5 +1,6 @@
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Responses;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
@@ -11,6 +12,7 @@ namespace Musify.Application.Tests.PlayLists
     {
         ChangePlayListCommandHandler CreateHandler() => new ChangePlayListCommandHandler(
             Database,
+            new PlayListAccess(Database),
             NoOpLogger<ChangePlayListCommandHandler>());
 
         [Fact]

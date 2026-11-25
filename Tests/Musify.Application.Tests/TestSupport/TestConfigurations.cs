@@ -15,6 +15,9 @@ namespace Musify.Application.Tests.TestSupport
 
         public static MixConfiguration Mix() => new MixConfiguration();
 
+        public static CoAuthorConfiguration CoAuthor(int maximumPerResource = 10) =>
+            new() { MaximumPerResource = maximumPerResource };
+
         public static UploadIntentConfiguration UploadIntent() => new UploadIntentConfiguration();
 
         public static StreamGatewayConfiguration StreamGateway(string publicBaseUrl = "https://stream.musify.test") =>

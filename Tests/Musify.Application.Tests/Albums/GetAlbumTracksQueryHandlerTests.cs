@@ -27,7 +27,7 @@ namespace Musify.Application.Tests.Albums
                 new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = album.Id, TrackId = second.Id, TrackNumber = 2 },
                 new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = album.Id, TrackId = first.Id, TrackNumber = 1 });
 
-            var result = await CreateHandler().Handle(new GetAlbumTracksQuery(album.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetAlbumTracksQuery(album.Id, PageNumber: 1, PageSize: 10, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.Equal(["First", "Second"], result.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items.Select(track => track.Title));
@@ -36,7 +36,7 @@ namespace Musify.Application.Tests.Albums
         [Fact]
         public async Task Handle_AlbumMissing_ReturnsNotFound()
         {
-            var result = await CreateHandler().Handle(new GetAlbumTracksQuery(Guid.NewGuid(), PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetAlbumTracksQuery(Guid.NewGuid(), PageNumber: 1, PageSize: 10, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }

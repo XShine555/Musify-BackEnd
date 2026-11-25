@@ -78,6 +78,37 @@ namespace Musify.Application.Tests.Administration
             Assert.Equal(AdminResourceKind.PlayList, activity.ResourceKind);
         }
 
+        [Theory]
+        [InlineData(CoAuthorStatus.Accepted)]
+        [InlineData(CoAuthorStatus.Pending)]
+        public async Task Handle_OwnerTransferredToACoAuthorOrInvitee_DeletesThatRowAndKeepsTheOthers(
+            CoAuthorStatus status)
+        {
+            var owner = TestEntities.User(1, "owner");
+            var newOwner = TestEntities.User(2, "new-owner");
+            var remaining = TestEntities.User(3, "remaining");
+            var administrator = TestEntities.User(4, "administrator");
+            var playList = TestEntities.PlayList(owner.Id);
+            await SeedAsync(
+                owner,
+                newOwner,
+                remaining,
+                administrator,
+                playList,
+                TestEntities.PlayListCoAuthor(playList, newOwner, owner, status),
+                TestEntities.PlayListCoAuthor(playList, remaining, owner));
+
+            var result = await CreateHandler().Handle(
+                Command(administrator.Id, playList.Id, newOwner.Id, []),
+                TestContext.Current.CancellationToken);
+
+            var response = result.AssertSuccess<AdminPlayListApplicationResponse>();
+            Assert.Equal(remaining.Id, Assert.Single(response.CoAuthors).UserId);
+            Database.ChangeTracker.Clear();
+            var stored = await Database.PlayListCoAuthors.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(remaining.Id, stored.UserId);
+        }
+
         [Fact]
         public async Task Handle_TrackList_ReplacesTracksKeepingTheGivenOrder()
         {

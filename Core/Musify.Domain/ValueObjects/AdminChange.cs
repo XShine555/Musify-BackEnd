@@ -5,6 +5,7 @@ namespace Musify.Domain.ValueObjects
         Unknown = 0,
         Updated = 1,
         Deleted = 2,
-        OwnerTransferred = 3
+        OwnerTransferred = 3,
+        CoAuthorRemoved = 4
     }
 }

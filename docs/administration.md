@@ -25,15 +25,18 @@ The `administrator` project role of Zitadel makes a user an administrator. See [
 | `POST /admin/tracks/{trackId}/deletion` | Delete a track. |
 | `POST /admin/playlists/{playlistId}/deletion` | Delete a playlist. |
 | `POST /admin/albums/{albumId}/deletion` | Delete an album. |
+| `POST /admin/tracks/{trackId}/co-authors/{userId}/removal` | Remove a co-author or cancel a pending invitation of a track. |
+| `POST /admin/playlists/{playlistId}/co-authors/{userId}/removal` | Remove a co-author or cancel a pending invitation of a playlist. |
 
 - Page size is limited to 100 (invalid paging returns 400). Lists use the same page envelope as the rest of the API, and user ids are decimal strings.
 - A `PUT` carries every editable field, like the owner routes, and `null` clears an optional one. `ownerUserId` in a playlist change accepts a number or a decimal string.
 - Deletion is a `POST` because `DELETE` has no body. The body is `{ "reason": "..." }`. Tracks and playlists are marked `Removing` and the same `DeleteTrackEvent` or `DeletePlayListEvent` as the owner flow is published, carrying the owner id, so the worker removes them as usual. Albums are removed directly, as in the owner flow. A resource that is already being removed returns 409.
-- There is no publication state and no co-author support. Only the owner is exposed and editable.
+- There is no publication state. The owner is editable, and `GET /admin/tracks` and `GET /admin/playlists` also expose the accepted co-authors (`coAuthors`, with `userId` as a decimal string). Administrators can remove co-authors and cancel invitations with a reason, but never add co-authors: that needs the consent of the invitee. See [co-authors.md](co-authors.md).
+- The removal routes take the same `{ "reason": "..." }` body as deletion. Removing an accepted co-author also deletes their library entry of the track and notifies them (`CoAuthorRemoved`, actor is the administrator). Cancelling a pending invitation withdraws the invitation notification. A playlist owner transfer to a user who is a co-author or invitee deletes that user's co-author row in the same save.
 
 ## Reason and activity log
 
-Every mutation requires a `reason` (not blank, at most 500 characters). The handler writes an `AdminActivity` row in the same `SaveChangesAsync` as the change, so a change never exists without its log entry. A row holds the actor, the resource kind and id, a copy of the resource name, the change (`Updated`, `Deleted`, `OwnerTransferred`), the reason and the UTC time. A playlist owner transfer writes an `Updated` row and an `OwnerTransferred` row.
+Every mutation requires a `reason` (not blank, at most 500 characters). The handler writes an `AdminActivity` row in the same `SaveChangesAsync` as the change, so a change never exists without its log entry. A row holds the actor, the resource kind and id, a copy of the resource name, the change (`Updated`, `Deleted`, `OwnerTransferred`, `CoAuthorRemoved`), the reason and the UTC time. A playlist owner transfer writes an `Updated` row and an `OwnerTransferred` row.
 
 ## Track lists
 
@@ -55,4 +58,4 @@ In Docker use `StorageUsage__CapacityBytes` and so on. The Worker also needs the
 
 ## Migrations
 
-`AddUserRole` (additive column, default 0), `AddAdminActivities` and `AddStorageUsageSnapshots` (new tables). Old API and Worker versions ignore the new column and tables, so the rollout order is not critical; apply the migrations before the new Worker starts measuring.
+`AddUserRole` (additive column, default 0), `AddAdminActivities` and `AddStorageUsageSnapshots` (new tables). `AdminChange.CoAuthorRemoved` is a new enum value stored as an integer, so it needs no migration. Old API and Worker versions ignore the new column and tables, so the rollout order is not critical; apply the migrations before the new Worker starts measuring.

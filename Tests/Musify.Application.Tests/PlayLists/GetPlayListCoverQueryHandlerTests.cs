@@ -1,4 +1,5 @@
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
@@ -9,7 +10,7 @@ namespace Musify.Application.Tests.PlayLists
     public sealed class GetPlayListCoverQueryHandlerTests : HandlerTestBase
     {
         GetPlayListCoverQueryHandler CreateHandler() =>
-            new(Database, TestConfigurations.Storage("covers-bucket"), TestConfigurations.PlayList());
+            new(Database, new PlayListAccess(Database), TestConfigurations.Storage("covers-bucket"), TestConfigurations.PlayList());
 
         [Theory]
         [InlineData(PictureSize.Small, "small.webp")]
@@ -35,7 +36,7 @@ namespace Musify.Application.Tests.PlayLists
             var playList = TestEntities.PlayList(owner.Id, visibility: PlaylistVisibility.Private);
             await SeedAsync(owner, playList);
 
-            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }
@@ -47,7 +48,7 @@ namespace Musify.Application.Tests.PlayLists
             var playList = TestEntities.PlayList(owner.Id, visibility: PlaylistVisibility.Public);
             await SeedAsync(owner, playList);
 
-            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.True(result.AssertSuccess<PlayListCoverLocation>().IsPublic);
@@ -68,7 +69,7 @@ namespace Musify.Application.Tests.PlayLists
         [Fact]
         public async Task Handle_PlayListMissing_ReturnsNotFound()
         {
-            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(Guid.NewGuid(), PictureSize.Small), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListCoverQuery(Guid.NewGuid(), PictureSize.Small, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }

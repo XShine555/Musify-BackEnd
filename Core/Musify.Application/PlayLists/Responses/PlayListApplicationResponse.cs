@@ -1,3 +1,5 @@
+using Musify.Application.PlayLists.Services;
+using Musify.Application.Shared;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.ValueObjects;
 
@@ -14,14 +16,17 @@ namespace Musify.Application.PlayLists.Responses
         DateTime CreatedAt,
         DateTime UpdatedAt,
         int TrackCount,
-        IReadOnlyList<Guid> CoverTrackIds)
+        IReadOnlyList<Guid> CoverTrackIds,
+        IReadOnlyList<CoAuthorApplicationResponse> CoAuthors,
+        ResourceRole Role)
     {
         public const int CoverTrackCount = 4;
 
         public static PlayListApplicationResponse FromEntity(
             PlayList playList,
             int trackCount,
-            IReadOnlyList<Guid> coverTrackIds)
+            IReadOnlyList<Guid> coverTrackIds,
+            long? requestingUserId)
         {
             return new PlayListApplicationResponse(
                 playList.Id,
@@ -34,7 +39,14 @@ namespace Musify.Application.PlayLists.Responses
                 playList.CreatedAt,
                 playList.UpdatedAt,
                 trackCount,
-                coverTrackIds);
+                coverTrackIds,
+                playList.CoAuthors
+                    .Where(coAuthor => coAuthor.Status == CoAuthorStatus.Accepted)
+                    .OrderBy(coAuthor => coAuthor.AcceptedAt)
+                    .ThenBy(coAuthor => coAuthor.UserId)
+                    .Select(coAuthor => new CoAuthorApplicationResponse(coAuthor.UserId, coAuthor.User.Name))
+                    .ToList(),
+                PlayListAccess.GetRole(playList, requestingUserId));
         }
     }
 }

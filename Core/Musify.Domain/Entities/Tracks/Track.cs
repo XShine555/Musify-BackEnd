@@ -58,5 +58,7 @@ namespace Musify.Domain.Entities.Tracks
         public ICollection<ListeningHistory> ListeningHistories { get; set; } = new List<ListeningHistory>();
 
         public ICollection<TrackTag> Tags { get; set; } = new List<TrackTag>();
+
+        public ICollection<TrackCoAuthor> CoAuthors { get; set; } = new List<TrackCoAuthor>();
     }
 }

@@ -2,6 +2,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
@@ -10,13 +11,14 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union AddTrackToPlayListResult(Success, NotFound, Forbidden, Conflict);
+    public union AddTrackToPlayListResult(Success, NotFound, Forbidden, Conflict, Failure);
 
     public record AddTrackToPlayListCommand(long UserId, Guid PlayListId, Guid TrackId)
         : ICommand<AddTrackToPlayListResult>;
 
     public class AddTrackToPlayListCommandHandler(
         IDatabase database,
+        PlayListAccess playListAccess,
         ILogger<AddTrackToPlayListCommandHandler> logger,
         TimeProvider timeProvider)
         : ICommandHandler<AddTrackToPlayListCommand, AddTrackToPlayListResult>
@@ -31,10 +33,10 @@ namespace Musify.Application.PlayLists
                 return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
-            if (playList.UserId != request.UserId)
+            if (!await playListAccess.CanEditAsync(playList, request.UserId, cancellationToken))
             {
-                logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
+                logger.LogWarning("User {UserId} is not an owner or co-author of playlist {PlayListId}", request.UserId, request.PlayListId);
+                return new Forbidden($"User {request.UserId} is not an owner or co-author of playlist {request.PlayListId}");
             }
 
             var trackExists = await database.Tracks
@@ -71,7 +73,19 @@ namespace Musify.Application.PlayLists
                 Position = nextPosition
             }, cancellationToken);
 
-            await database.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(
+                    exception,
+                    "Failed to add track {TrackId} to playlist {PlayListId}",
+                    request.TrackId,
+                    request.PlayListId);
+                return new Failure($"Failed to add track {request.TrackId} to playlist {request.PlayListId}");
+            }
 
             logger.LogInformation("Added track {TrackId} to playlist {PlayListId} at position {Position}",
                 request.TrackId, request.PlayListId, nextPosition);

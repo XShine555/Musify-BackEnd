@@ -101,7 +101,11 @@ namespace Musify.Application.PlayLists
             }
 
             logger.LogInformation("Created playlist {PlayListId} for user {UserId}", playList.Id, request.UserId);
-            return PlayListApplicationResponse.FromEntity(playList, trackCount: 0, coverTrackIds: [] );
+            return PlayListApplicationResponse.FromEntity(
+                playList,
+                trackCount: 0,
+                coverTrackIds: [],
+                requestingUserId: request.UserId);
         }
 
         union ResolvePlayListPicturesResult(ResolvedPlayListPictures, NotFound, ValidationFailed, Conflict);

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Administration.Responses;
 using Musify.Application.Administration.Services;
 using Musify.Application.Contracts;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
@@ -29,6 +30,7 @@ namespace Musify.Application.Administration
 
             var playListsQuery = database.PlayLists
                 .AsNoTracking()
+                .IncludeAcceptedCoAuthors()
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(request.Search))

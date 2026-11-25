@@ -11,13 +11,13 @@ namespace Musify.Api.Mappers
         public static AdminTrackResponse ToResponse(AdminTrackApplicationResponse value) => new AdminTrackResponse(
             value.Id, value.Title, value.OwnerUserId.ToString(CultureInfo.InvariantCulture), value.OwnerName,
             value.Tags.ToArray(), value.Duration, value.AudioStatus, value.LifeCycleStatus, value.CreatedAt,
-            value.UpdatedAt);
+            value.UpdatedAt, CoAuthorResponseMapper.ToResponse(value.CoAuthors));
 
         public static AdminPlayListResponse ToResponse(AdminPlayListApplicationResponse value) =>
             new AdminPlayListResponse(
                 value.Id, value.Name, value.Description, value.OwnerUserId.ToString(CultureInfo.InvariantCulture),
                 value.OwnerName, value.Visibility, value.TrackCount, value.LifeCycleStatus, value.CreatedAt,
-                value.UpdatedAt);
+                value.UpdatedAt, CoAuthorResponseMapper.ToResponse(value.CoAuthors));
 
         public static AdminAlbumResponse ToResponse(AdminAlbumApplicationResponse value) => new AdminAlbumResponse(
             value.Id, value.Title, value.Description, value.ReleaseYear,

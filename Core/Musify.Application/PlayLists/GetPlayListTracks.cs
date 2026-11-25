@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
@@ -16,19 +17,17 @@ namespace Musify.Application.PlayLists
         Guid PlayListId,
         int PageNumber,
         int PageSize,
-        long? RequestingUserId = null)
+        long? RequestingUserId)
         : IQuery<GetPlayListTracksResult>;
 
-    public class GetPlayListTracksQueryHandler(IDatabase database)
+    public class GetPlayListTracksQueryHandler(IDatabase database, PlayListAccess playListAccess)
         : IQueryHandler<GetPlayListTracksQuery, GetPlayListTracksResult>
     {
         public async ValueTask<GetPlayListTracksResult> Handle(GetPlayListTracksQuery request, CancellationToken cancellationToken)
         {
             var playList = await database.PlayLists
                 .AsNoTracking()
-                .Where(p => p.Id == request.PlayListId)
-                .Select(p => new { p.UserId, p.Visibility, p.LifeCycleStatus })
-                .SingleOrDefaultAsync(cancellationToken);
+                .SingleOrDefaultAsync(p => p.Id == request.PlayListId, cancellationToken);
 
             if (playList == null)
                 return new NotFound($"Playlist {request.PlayListId} not found");
@@ -36,13 +35,15 @@ namespace Musify.Application.PlayLists
             if (playList.LifeCycleStatus != LifeCycleStatus.Active)
                 return new NotFound($"Playlist {request.PlayListId} not found");
 
-            if (playList.Visibility == PlaylistVisibility.Private && playList.UserId != request.RequestingUserId)
-                return new NotFound($"Playlist {request.PlayListId} is private and not owned by user {request.RequestingUserId}");
+            if (!await playListAccess.CanViewAsync(playList, request.RequestingUserId, cancellationToken))
+                return new NotFound($"Playlist {request.PlayListId} is private and not accessible to user {request.RequestingUserId}");
 
             var tracksQuery = database.PlayListHasTracks
                 .AsNoTracking()
                 .Include(plt => plt.Track.Owner)
                 .Include(plt => plt.Track.Tags)
+                .Include(plt => plt.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
+                .ThenInclude(c => c.User)
                 .Where(plt => plt.PlayListId == request.PlayListId)
                 .Where(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
@@ -54,7 +55,7 @@ namespace Musify.Application.PlayLists
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
             var pagedTracks = new StaticPagedList<TrackApplicationResponse>(
-                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount)),
+                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.RequestingUserId)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
             return PaginatedResponse<TrackApplicationResponse>.FromPagedList(pagedTracks);

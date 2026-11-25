@@ -25,6 +25,7 @@ namespace Musify.Application.Tracks
 
     public class ChangeTrackImageCommandHandler(
         IDatabase database,
+        TrackAccess trackAccess,
         IEventBus eventBus,
         UploadIntentValidator uploadIntentValidator,
         ILogger<ChangeTrackImageCommandHandler> logger,
@@ -47,10 +48,10 @@ namespace Musify.Application.Tracks
                 return new NotFound($"Track {request.TrackId} not found");
             }
 
-            if (track.OwnerUserId != request.UserId)
+            if (!await trackAccess.CanEditAsync(track, request.UserId, cancellationToken))
             {
                 logger.LogWarning("User {UserId} unauthorized to change picture of track {TrackId}", request.UserId, request.TrackId);
-                return new Forbidden($"User {request.UserId} is not the owner of track {request.TrackId}");
+                return new Forbidden($"User {request.UserId} is not an owner or co-author of track {request.TrackId}");
             }
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
@@ -123,7 +124,7 @@ namespace Musify.Application.Tracks
                 return new Failure($"Failed to change picture of track {track.Id}");
             }
 
-            return await TrackResponseLoader.LoadAsync(database, track, cancellationToken);
+            return await TrackResponseLoader.LoadAsync(database, track, request.UserId, cancellationToken);
         }
     }
 }

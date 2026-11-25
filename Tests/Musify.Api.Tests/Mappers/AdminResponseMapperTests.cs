@@ -16,7 +16,7 @@ namespace Musify.Api.Tests.Mappers
         {
             var value = new AdminTrackApplicationResponse(
                 Guid.NewGuid(), "Title", LargeUserId, "owner", [Genre.Pop], 12.5, ProcessingStatus.Completed,
-                LifeCycleStatus.Active, TestClock.Now, TestClock.Now);
+                LifeCycleStatus.Active, TestClock.Now, TestClock.Now, []);
 
             var response = AdminResponseMapper.ToResponse(value);
 
@@ -44,7 +44,7 @@ namespace Musify.Api.Tests.Mappers
         {
             var playList = AdminResponseMapper.ToResponse(new AdminPlayListApplicationResponse(
                 Guid.NewGuid(), "Name", null, LargeUserId, "owner", PlaylistVisibility.Private, 3,
-                LifeCycleStatus.Active, TestClock.Now, TestClock.Now));
+                LifeCycleStatus.Active, TestClock.Now, TestClock.Now, []));
             var album = AdminResponseMapper.ToResponse(new AdminAlbumApplicationResponse(
                 Guid.NewGuid(), "Title", null, 2020, LargeUserId, "owner", 4,
                 LifeCycleStatus.Active, TestClock.Now, TestClock.Now));

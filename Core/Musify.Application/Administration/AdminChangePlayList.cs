@@ -44,6 +44,8 @@ namespace Musify.Application.Administration
                 return reasonError;
 
             var playList = await database.PlayLists
+                .Include(item => item.CoAuthors)
+                .ThenInclude(coAuthor => coAuthor.User)
                 .SingleOrDefaultAsync(item => item.Id == request.PlayListId, cancellationToken);
             if (playList == null)
             {
@@ -68,6 +70,10 @@ namespace Musify.Application.Administration
 
             var ownerChanged = playList.UserId != owner.Id;
             playList.UserId = owner.Id;
+            var transferredCoAuthors = playList.CoAuthors
+                .Where(coAuthor => coAuthor.UserId == owner.Id)
+                .ToList();
+            database.PlayListCoAuthors.RemoveRange(transferredCoAuthors);
             PlayListChangeService.ApplyDetails(playList, request.Name, request.Description, request.Visibility);
 
             var tracksError = await PlayListChangeService.ReplaceTracksAsync(

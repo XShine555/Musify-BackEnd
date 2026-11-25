@@ -1,3 +1,4 @@
+using Musify.Api.DataTransferObjects.CoAuthors;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Api.DataTransferObjects.Tracks
@@ -13,5 +14,7 @@ namespace Musify.Api.DataTransferObjects.Tracks
         DateTime UpdatedAt,
         string OwnerUserId,
         IReadOnlyCollection<Genre> Tags,
-        bool IsExplicit);
+        bool IsExplicit,
+        IReadOnlyList<CoAuthorResponse> CoAuthors,
+        ResourceRole Role);
 }

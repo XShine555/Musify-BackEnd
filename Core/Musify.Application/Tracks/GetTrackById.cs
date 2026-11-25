@@ -9,7 +9,7 @@ namespace Musify.Application.Tracks
 {
     public union GetTrackByIdResult(TrackApplicationResponse, NotFound);
 
-    public record GetTrackByIdQuery(Guid TrackId)
+    public record GetTrackByIdQuery(Guid TrackId, long? RequestingUserId)
         : IQuery<GetTrackByIdResult>;
 
     public class GetTrackByIdQueryHandler(IDatabase database)
@@ -20,6 +20,8 @@ namespace Musify.Application.Tracks
             var entity = await database.Tracks.AsNoTracking()
                 .Include(t => t.Owner)
                 .Include(t => t.Tags)
+                .Include(t => t.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
+                .ThenInclude(c => c.User)
                 .Where(t => t.Id == request.TrackId && t.LifeCycleStatus == LifeCycleStatus.Active)
                 .Select(t => new { Track = t, ListensCount = t.ListeningHistories.Count(l => l.IsCounted) })
                 .SingleOrDefaultAsync(cancellationToken);
@@ -27,7 +29,7 @@ namespace Musify.Application.Tracks
             if (entity == null)
                 return new NotFound($"Track {request.TrackId} not found");
 
-            return TrackApplicationResponse.FromEntity(entity.Track, entity.ListensCount);
+            return TrackApplicationResponse.FromEntity(entity.Track, entity.ListensCount, request.RequestingUserId);
         }
     }
 }

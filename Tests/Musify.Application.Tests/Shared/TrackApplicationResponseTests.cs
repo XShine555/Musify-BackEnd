@@ -12,7 +12,7 @@ namespace Musify.Application.Tests.Shared
             var owner = TestEntities.User(1, "The Owner");
             var track = TestEntities.Track(owner);
 
-            var response = TrackApplicationResponse.FromEntity(track, listensCount: 3);
+            var response = TrackApplicationResponse.FromEntity(track, listensCount: 3, requestingUserId: null);
 
             Assert.Equal("The Owner", response.Artist);
             Assert.Equal(owner.Id, response.OwnerUserId);
@@ -25,7 +25,7 @@ namespace Musify.Application.Tests.Shared
         {
             var track = TestEntities.Track(TestEntities.User(), isExplicit: true);
 
-            var response = TrackApplicationResponse.FromEntity(track, listensCount: 0);
+            var response = TrackApplicationResponse.FromEntity(track, listensCount: 0, requestingUserId: null);
 
             Assert.True(response.IsExplicit);
         }

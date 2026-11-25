@@ -41,6 +41,10 @@ See [media-processing.md](media-processing.md) and [storage.md](storage.md).
 
 `/admin` routes (`AdminEndpoints`, `Administrator` policy) list content across users, edit it and delete it. Use cases live in `Application/Administration`; the shared change rules live in each feature's `Services` (`TrackChangeService`, `PlayListChangeService`, `AlbumChangeService`) so owner and admin changes cannot drift. Every mutation requires a reason and writes an `AdminActivity` row in the same save. Storage usage comes from `StorageUsageJob` snapshots, never from a request. See [administration.md](administration.md).
 
+### Co-authors and notifications
+
+Tracks and playlists can have co-authors who join through an invitation. The permission rules are centralized in `TrackAccess` and `PlayListAccess`, and every step of the invitation flow adds a notification to the same save as the change through `NotificationPublisher`. See [co-authors.md](co-authors.md) and [notifications.md](notifications.md).
+
 ### Playback
 
 1. `GET /tracks/{id}/stream` returns the audio URL and an RS256 ticket scoped to the track's folder.

@@ -11,6 +11,8 @@ Repository rules are in [AGENTS.md](../AGENTS.md). Deployment belongs to the Dep
 - [development.md](development.md): running and testing locally.
 - [authentication.md](authentication.md): Zitadel, JWT validation, roles and user sync.
 - [administration.md](administration.md): the `/admin` routes, the activity log and storage usage.
+- [co-authors.md](co-authors.md): co-authors of tracks and playlists, invitations and permissions.
+- [notifications.md](notifications.md): the notification model, publisher and routes.
 - [storage.md](storage.md): SeaweedFS, key layout, presigned URLs.
 - [streaming.md](streaming.md): stream tickets and the gateway.
 - [media-processing.md](media-processing.md): the worker and its MassTransit workflows.

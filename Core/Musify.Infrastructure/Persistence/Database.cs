@@ -6,6 +6,7 @@ using Musify.Domain.Entities.Administration;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Mixes;
+using Musify.Domain.Entities.Notifications;
 using Musify.Domain.Entities.PlayBack;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
@@ -165,6 +166,56 @@ namespace Musify.Infrastructure.Persistence
                 .HasIndex(follow => new { follow.FollowerId, follow.FollowedId })
                 .IsUnique();
 
+            modelBuilder.Entity<TrackCoAuthor>()
+                .HasOne(coAuthor => coAuthor.Track)
+                .WithMany(track => track.CoAuthors)
+                .HasForeignKey(coAuthor => coAuthor.TrackId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<TrackCoAuthor>()
+                .HasOne(coAuthor => coAuthor.User)
+                .WithMany()
+                .HasForeignKey(coAuthor => coAuthor.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<TrackCoAuthor>()
+                .HasOne(coAuthor => coAuthor.InvitedByUser)
+                .WithMany()
+                .HasForeignKey(coAuthor => coAuthor.InvitedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<TrackCoAuthor>()
+                .HasIndex(coAuthor => new { coAuthor.TrackId, coAuthor.UserId })
+                .IsUnique();
+
+            modelBuilder.Entity<TrackCoAuthor>()
+                .HasIndex(coAuthor => new { coAuthor.UserId, coAuthor.Status });
+
+            modelBuilder.Entity<PlayListCoAuthor>()
+                .HasOne(coAuthor => coAuthor.PlayList)
+                .WithMany(playList => playList.CoAuthors)
+                .HasForeignKey(coAuthor => coAuthor.PlayListId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlayListCoAuthor>()
+                .HasOne(coAuthor => coAuthor.User)
+                .WithMany()
+                .HasForeignKey(coAuthor => coAuthor.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PlayListCoAuthor>()
+                .HasOne(coAuthor => coAuthor.InvitedByUser)
+                .WithMany()
+                .HasForeignKey(coAuthor => coAuthor.InvitedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PlayListCoAuthor>()
+                .HasIndex(coAuthor => new { coAuthor.PlayListId, coAuthor.UserId })
+                .IsUnique();
+
+            modelBuilder.Entity<PlayListCoAuthor>()
+                .HasIndex(coAuthor => new { coAuthor.UserId, coAuthor.Status });
+
             var playListProcessing = modelBuilder.Entity<PlayListProcessingState>();
             playListProcessing.HasKey(state => state.CorrelationId);
             playListProcessing.Property(state => state.CorrelationId).ValueGeneratedNever();
@@ -189,6 +240,21 @@ namespace Musify.Infrastructure.Persistence
 
             modelBuilder.Entity<StorageUsageSnapshot>()
                 .HasIndex(snapshot => snapshot.MeasuredAt);
+
+            modelBuilder.Entity<Notification>()
+                .HasOne(notification => notification.Recipient)
+                .WithMany()
+                .HasForeignKey(notification => notification.RecipientUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Notification>()
+                .HasOne(notification => notification.Actor)
+                .WithMany()
+                .HasForeignKey(notification => notification.ActorUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Notification>()
+                .HasIndex(notification => new { notification.RecipientUserId, notification.CreatedAt });
 
             modelBuilder.Entity<PlayBackCommandReceipt>()
                 .HasIndex(receipt => receipt.CreatedAt);
@@ -279,6 +345,12 @@ namespace Musify.Infrastructure.Persistence
         public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
 
         public DbSet<StorageUsageSnapshot> StorageUsageSnapshots => Set<StorageUsageSnapshot>();
+
+        public DbSet<TrackCoAuthor> TrackCoAuthors => Set<TrackCoAuthor>();
+
+        public DbSet<PlayListCoAuthor> PlayListCoAuthors => Set<PlayListCoAuthor>();
+
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         public async Task<IDatabaseTransaction> BeginTransactionAsync(System.Data.IsolationLevel isolationLevel, CancellationToken cancellationToken)
         {

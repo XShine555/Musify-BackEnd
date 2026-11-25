@@ -1,6 +1,7 @@
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Mixes;
+using Musify.Domain.Entities.Notifications;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Uploads;
@@ -182,6 +183,56 @@ namespace Musify.Application.Tests.TestSupport
                 MixId = mixId,
                 Position = position,
                 TrackId = trackId
+            };
+
+        public static TrackCoAuthor TrackCoAuthor(
+            Track track,
+            User user,
+            User invitedBy,
+            CoAuthorStatus status = CoAuthorStatus.Accepted) =>
+            new()
+            {
+                TrackId = track.Id,
+                UserId = user.Id,
+                InvitedByUserId = invitedBy.Id,
+                Status = status,
+                InvitedAt = TestClock.Now,
+                AcceptedAt = status == CoAuthorStatus.Accepted ? TestClock.Now : null
+            };
+
+        public static PlayListCoAuthor PlayListCoAuthor(
+            PlayList playList,
+            User user,
+            User invitedBy,
+            CoAuthorStatus status = CoAuthorStatus.Accepted) =>
+            new()
+            {
+                PlayListId = playList.Id,
+                UserId = user.Id,
+                InvitedByUserId = invitedBy.Id,
+                Status = status,
+                InvitedAt = TestClock.Now,
+                AcceptedAt = status == CoAuthorStatus.Accepted ? TestClock.Now : null
+            };
+
+        public static Notification Notification(
+            User recipient,
+            User actor,
+            NotificationType type = NotificationType.CoAuthorInvitationReceived,
+            NotificationResourceKind resourceKind = NotificationResourceKind.Track,
+            string resourceName = "Test Track",
+            DateTime? createdAt = null,
+            DateTime? readAt = null) =>
+            new()
+            {
+                RecipientUserId = recipient.Id,
+                Type = type,
+                ActorUserId = actor.Id,
+                ResourceKind = resourceKind,
+                ResourceId = Guid.NewGuid(),
+                ResourceName = resourceName,
+                CreatedAt = createdAt ?? TestClock.Now,
+                ReadAt = readAt
             };
 
         public static ListeningHistory ListeningHistory(

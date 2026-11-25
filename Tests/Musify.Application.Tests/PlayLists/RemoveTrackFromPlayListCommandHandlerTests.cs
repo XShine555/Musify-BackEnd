@@ -1,4 +1,5 @@
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayLists;
@@ -11,7 +12,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class RemoveTrackFromPlayListCommandHandlerTests : HandlerTestBase
     {
-        RemoveTrackFromPlayListCommandHandler CreateHandler() => new RemoveTrackFromPlayListCommandHandler(Database, NoOpLogger<RemoveTrackFromPlayListCommandHandler>());
+        RemoveTrackFromPlayListCommandHandler CreateHandler() => new RemoveTrackFromPlayListCommandHandler(Database, new PlayListAccess(Database), NoOpLogger<RemoveTrackFromPlayListCommandHandler>());
 
         [Fact]
         public async Task Handle_TrackInPlayList_RemovesTheLink()

@@ -44,6 +44,7 @@ app
     .MapGenreEndpoints()
     .MapLikeEndpoints()
     .MapMixEndpoints()
+    .MapNotificationEndpoints()
     .MapPlayBackEndpoints()
     .MapPlayListEndpoints()
     .MapTrackEndpoints()

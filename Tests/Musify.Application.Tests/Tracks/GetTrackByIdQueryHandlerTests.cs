@@ -17,7 +17,7 @@ namespace Musify.Application.Tests.Tracks
             var track = TestEntities.Track(owner, "My Song");
             await SeedAsync(owner, track);
 
-            var result = await CreateHandler().Handle(new GetTrackByIdQuery(track.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetTrackByIdQuery(track.Id, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.Equal("My Song", result.AssertSuccess<TrackApplicationResponse>().Title);
@@ -29,7 +29,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_TrackMissing_ReturnsNotFound()
         {
-            var result = await CreateHandler().Handle(new GetTrackByIdQuery(Guid.NewGuid()), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetTrackByIdQuery(Guid.NewGuid(), RequestingUserId: null), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }
@@ -45,7 +45,7 @@ namespace Musify.Application.Tests.Tracks
                 TestEntities.ListeningHistory(owner.Id, track.Id, playedSeconds: 100),
                 TestEntities.ListeningHistory(owner.Id, track.Id, playedSeconds: 1, isCounted: false));
 
-            var result = await CreateHandler().Handle(new GetTrackByIdQuery(track.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetTrackByIdQuery(track.Id, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             Assert.Equal(2, result.AssertSuccess<TrackApplicationResponse>().ListensCount);
         }

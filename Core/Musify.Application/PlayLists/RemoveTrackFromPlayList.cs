@@ -2,17 +2,19 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayLists
 {
-    public union RemoveTrackFromPlayListResult(Success, NotFound, Forbidden);
+    public union RemoveTrackFromPlayListResult(Success, NotFound, Forbidden, Failure);
 
     public record RemoveTrackFromPlayListCommand(long UserId, Guid PlayListId, Guid TrackId)
         : ICommand<RemoveTrackFromPlayListResult>;
 
     public class RemoveTrackFromPlayListCommandHandler(
         IDatabase database,
+        PlayListAccess playListAccess,
         ILogger<RemoveTrackFromPlayListCommandHandler> logger)
         : ICommandHandler<RemoveTrackFromPlayListCommand, RemoveTrackFromPlayListResult>
     {
@@ -26,10 +28,10 @@ namespace Musify.Application.PlayLists
                 return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
-            if (playList.UserId != request.UserId)
+            if (!await playListAccess.CanEditAsync(playList, request.UserId, cancellationToken))
             {
-                logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
+                logger.LogWarning("User {UserId} is not an owner or co-author of playlist {PlayListId}", request.UserId, request.PlayListId);
+                return new Forbidden($"User {request.UserId} is not an owner or co-author of playlist {request.PlayListId}");
             }
 
             var link = await database.PlayListHasTracks
@@ -41,7 +43,20 @@ namespace Musify.Application.PlayLists
             }
 
             database.PlayListHasTracks.Remove(link);
-            await database.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(
+                    exception,
+                    "Failed to remove track {TrackId} from playlist {PlayListId}",
+                    request.TrackId,
+                    request.PlayListId);
+                return new Failure($"Failed to remove track {request.TrackId} from playlist {request.PlayListId}");
+            }
 
             logger.LogInformation("Removed track {TrackId} from playlist {PlayListId}", request.TrackId, request.PlayListId);
 

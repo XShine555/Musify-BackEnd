@@ -188,12 +188,13 @@ namespace Musify.Api.Endpoints
 
         static async Task<IResult> GetAlbumTracks(
             IMediator mediator,
+            CurrentUser currentUser,
             Guid albumId,
             CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 50)
         {
-            var result = await mediator.Send(new GetAlbumTracksQuery(albumId, pageNumber, pageSize), cancellationToken);
+            var result = await mediator.Send(new GetAlbumTracksQuery(albumId, pageNumber, pageSize, currentUser.Id), cancellationToken);
             return result switch
             {
                 PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),

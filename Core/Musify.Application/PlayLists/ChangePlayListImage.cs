@@ -27,6 +27,7 @@ namespace Musify.Application.PlayLists
     public class ChangePlayListImageCommandHandler(
         IEventBus eventBus,
         IDatabase database,
+        PlayListAccess playListAccess,
         UploadIntentValidator uploadIntentValidator,
         ILogger<ChangePlayListImageCommandHandler> logger,
         ApplicationStorageConfiguration storageConfiguration,
@@ -43,10 +44,10 @@ namespace Musify.Application.PlayLists
                 return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
-            if (playListEntity.UserId != request.UserId)
+            if (!await playListAccess.CanEditAsync(playListEntity, request.UserId, cancellationToken))
             {
-                logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
+                logger.LogWarning("User {UserId} is not an owner or co-author of playlist {PlayListId}", request.UserId, request.PlayListId);
+                return new Forbidden($"User {request.UserId} is not an owner or co-author of playlist {request.PlayListId}");
             }
 
             var validation = await uploadIntentValidator.ValidateAndLoadAsync(
@@ -71,7 +72,9 @@ namespace Musify.Application.PlayLists
                 MediumName = pictureIntent.ObjectName,
                 LargeName = pictureIntent.ObjectName
             };
-            var finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(request.UserId, pictureIntent.ObjectName);
+            var finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(
+                playListEntity.UserId,
+                pictureIntent.ObjectName);
 
             var publishResult = await PublishChangePlayListPictureSourceEventAsync(
                 playListEntity.Id, pictureIntent, finalPictureKey, cancellationToken);
@@ -100,7 +103,7 @@ namespace Musify.Application.PlayLists
             }
 
             logger.LogInformation("Changed picture of playlist {PlayListId}", playListEntity.Id);
-            return await PlayListResponseLoader.LoadAsync(database, playListEntity, cancellationToken);
+            return await PlayListResponseLoader.LoadAsync(database, playListEntity, request.UserId, cancellationToken);
         }
 
         async Task<Failure?> PublishChangePlayListPictureSourceEventAsync(

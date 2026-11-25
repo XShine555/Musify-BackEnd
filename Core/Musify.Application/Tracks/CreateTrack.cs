@@ -199,7 +199,7 @@ namespace Musify.Application.Tracks
                 return new Failure($"Failed to create track for {title}");
             }
 
-            return TrackApplicationResponse.FromEntity(trackEntity, listensCount: 0);
+            return TrackApplicationResponse.FromEntity(trackEntity, listensCount: 0, requestingUserId: request.UserId);
         }
     }
 }

@@ -3,6 +3,7 @@ using Musify.Domain.Entities.Administration;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Mixes;
+using Musify.Domain.Entities.Notifications;
 using Musify.Domain.Entities.PlayBack;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
@@ -56,6 +57,12 @@ namespace Musify.Application.Contracts
         DbSet<AdminActivity> AdminActivities { get; }
 
         DbSet<StorageUsageSnapshot> StorageUsageSnapshots { get; }
+
+        DbSet<TrackCoAuthor> TrackCoAuthors { get; }
+
+        DbSet<PlayListCoAuthor> PlayListCoAuthors { get; }
+
+        DbSet<Notification> Notifications { get; }
 
         Task<IDatabaseTransaction> BeginTransactionAsync(System.Data.IsolationLevel isolationLevel, CancellationToken cancellationToken);
 

@@ -2,6 +2,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Tracks.Responses;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
@@ -28,13 +29,15 @@ namespace Musify.Application.Tracks
                 .AsNoTracking()
                 .Include(t => t.Owner)
                 .Include(t => t.Tags)
+                .Include(t => t.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
+                .ThenInclude(c => c.User)
                 .Where(t => recentTrackIds.Contains(t.Id))
                 .Select(t => new { t.Id, Track = t, ListensCount = t.ListeningHistories.Count(l => l.IsCounted) })
                 .ToDictionaryAsync(t => t.Id, cancellationToken);
 
             return recentTrackIds
                 .Select(id => tracksById[id])
-                .Select(t => TrackApplicationResponse.FromEntity(t.Track, t.ListensCount));
+                .Select(t => TrackApplicationResponse.FromEntity(t.Track, t.ListensCount, query.UserId));
         }
     }
 }

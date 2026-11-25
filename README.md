@@ -34,6 +34,8 @@ dotnet test BackEnd.slnx --no-build -c Release
 | What each project is for | [docs/projects.md](docs/projects.md) |
 | Running everything locally | [docs/development.md](docs/development.md) |
 | Sign-in and JWT validation | [docs/authentication.md](docs/authentication.md) |
+| Co-authors and invitations | [docs/co-authors.md](docs/co-authors.md) |
+| Notifications | [docs/notifications.md](docs/notifications.md) |
 | Storage and presigned URLs | [docs/storage.md](docs/storage.md) |
 | Streaming and stream tickets | [docs/streaming.md](docs/streaming.md) |
 | Worker and media processing | [docs/media-processing.md](docs/media-processing.md) |

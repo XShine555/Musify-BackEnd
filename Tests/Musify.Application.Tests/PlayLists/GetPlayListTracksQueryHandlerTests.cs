@@ -1,4 +1,5 @@
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
@@ -14,7 +15,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class GetPlayListTracksQueryHandlerTests : HandlerTestBase
     {
-        GetPlayListTracksQueryHandler CreateHandler() => new GetPlayListTracksQueryHandler(Database);
+        GetPlayListTracksQueryHandler CreateHandler() => new GetPlayListTracksQueryHandler(Database, new PlayListAccess(Database));
 
         [Fact]
         public async Task Handle_TracksOrderedByPosition_ReturnsThemInOrder()
@@ -41,7 +42,7 @@ namespace Musify.Application.Tests.PlayLists
             var playList = TestEntities.PlayList(owner.Id, visibility: PlaylistVisibility.Private);
             await SeedAsync(owner, playList);
 
-            var anonymous = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var anonymous = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: null), TestContext.Current.CancellationToken);
             var stranger = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id + 1), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(anonymous.Value);
@@ -61,7 +62,7 @@ namespace Musify.Application.Tests.PlayLists
                 new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = active.Id, Position = 0 },
                 new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = removing.Id, Position = 1 });
 
-            var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.Equal(["Active"], result.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items.Select(track => track.Title));
@@ -70,7 +71,7 @@ namespace Musify.Application.Tests.PlayLists
         [Fact]
         public async Task Handle_PlayListMissing_ReturnsNotFound()
         {
-            var result = await CreateHandler().Handle(new GetPlayListTracksQuery(Guid.NewGuid(), PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListTracksQuery(Guid.NewGuid(), PageNumber: 1, PageSize: 10, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }

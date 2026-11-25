@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.PlayLists;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayLists;
@@ -12,7 +13,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class AddTrackToPlayListCommandHandlerTests : HandlerTestBase
     {
-        AddTrackToPlayListCommandHandler CreateHandler() => new AddTrackToPlayListCommandHandler(Database, NoOpLogger<AddTrackToPlayListCommandHandler>(), TestClock.Create());
+        AddTrackToPlayListCommandHandler CreateHandler() => new AddTrackToPlayListCommandHandler(Database, new PlayListAccess(Database), NoOpLogger<AddTrackToPlayListCommandHandler>(), TestClock.Create());
 
         [Fact]
         public async Task Handle_FirstTrack_AddsItAtPositionZero()

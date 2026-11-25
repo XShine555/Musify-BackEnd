@@ -1,3 +1,4 @@
+using Musify.Api.DataTransferObjects.CoAuthors;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Api.DataTransferObjects.Administration
@@ -12,5 +13,6 @@ namespace Musify.Api.DataTransferObjects.Administration
         int TrackCount,
         LifeCycleStatus LifeCycleStatus,
         DateTime CreatedAt,
-        DateTime UpdatedAt);
+        DateTime UpdatedAt,
+        IReadOnlyList<CoAuthorResponse> CoAuthors);
 }

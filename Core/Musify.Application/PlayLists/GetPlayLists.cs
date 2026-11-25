@@ -2,6 +2,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
@@ -12,7 +13,7 @@ namespace Musify.Application.PlayLists
 {
     public union GetPlayListsResult(PaginatedResponse<PlayListApplicationResponse>);
 
-    public record GetPlayListsQuery(int PageNumber, int PageSize)
+    public record GetPlayListsQuery(int PageNumber, int PageSize, long? RequestingUserId)
         : IQuery<GetPlayListsResult>;
 
     public class GetPlayListsQueryHandler(IDatabase database)
@@ -22,6 +23,7 @@ namespace Musify.Application.PlayLists
         {
             var playListsQuery = database.PlayLists
                 .AsNoTracking()
+                .IncludeAcceptedCoAuthors()
                 .Where(p => p.Visibility == PlaylistVisibility.Public)
                 .Where(p => p.LifeCycleStatus == LifeCycleStatus.Active);
 
@@ -43,7 +45,11 @@ namespace Musify.Application.PlayLists
 
             var pagedPlayLists = new StaticPagedList<PlayListApplicationResponse>(
                 pagedEntities.Select(entry =>
-                    PlayListApplicationResponse.FromEntity(entry.PlayList, entry.TrackCount, entry.CoverTrackIds)),
+                    PlayListApplicationResponse.FromEntity(
+                        entry.PlayList,
+                        entry.TrackCount,
+                        entry.CoverTrackIds,
+                        request.RequestingUserId)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
             return PaginatedResponse<PlayListApplicationResponse>.FromPagedList(pagedPlayLists);

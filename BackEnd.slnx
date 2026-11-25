@@ -40,11 +40,13 @@
     <File Path="docs/administration.md" />
     <File Path="docs/architecture.md" />
     <File Path="docs/authentication.md" />
+    <File Path="docs/co-authors.md" />
     <File Path="docs/development.md" />
     <File Path="docs/enum-validation-review.md" />
     <File Path="docs/media-processing.md" />
     <File Path="docs/message-queue-refactoring-report.md" />
     <File Path="docs/message-queue-review.md" />
+    <File Path="docs/notifications.md" />
     <File Path="docs/playback-fingerprints.md" />
     <File Path="docs/playback-queue.md" />
     <File Path="docs/projects.md" />

@@ -1,5 +1,6 @@
 using Mediator;
 using Musify.Api.Authentication;
+using Musify.Api.DataTransferObjects.CoAuthors;
 using Musify.Api.DataTransferObjects.PlayLists;
 using Musify.Api.DataTransferObjects.Shared;
 using Musify.Api.DataTransferObjects.Tracks;
@@ -121,16 +122,65 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
+            group.MapGet("/{playlistId}/co-authors", GetPlayListCoAuthors)
+                .WithName("GetPlayListCoAuthors")
+                .WithSummary("Get The Co-Authors And Pending Invitations Of A PlayList.")
+                .RequireAuthorization()
+                .Produces<CoAuthorMembersResponse>()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound);
+
+            group.MapPost("/{playlistId}/co-authors", InvitePlayListCoAuthor)
+                .WithName("InvitePlayListCoAuthor")
+                .WithSummary("Invite A User To Co-Author A PlayList.")
+                .AddEndpointFilter<ValidationFilter<InviteCoAuthorRequest>>()
+                .RequireAuthorization()
+                .Produces<CoAuthorMemberResponse>(StatusCodes.Status201Created)
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
+            group.MapDelete("/{playlistId}/co-authors/{userId}", RemovePlayListCoAuthor)
+                .WithName("RemovePlayListCoAuthor")
+                .WithSummary("Cancel An Invitation, Remove A Co-Author Or Leave A PlayList.")
+                .RequireAuthorization()
+                .Produces(StatusCodes.Status204NoContent)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound);
+
+            group.MapPost("/{playlistId}/co-author-invitation/accept", AcceptPlayListCoAuthorInvitation)
+                .WithName("AcceptPlayListCoAuthorInvitation")
+                .WithSummary("Accept Your Invitation To Co-Author A PlayList.")
+                .RequireAuthorization()
+                .Produces<CoAuthorMemberResponse>()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
+            group.MapPost("/{playlistId}/co-author-invitation/reject", RejectPlayListCoAuthorInvitation)
+                .WithName("RejectPlayListCoAuthorInvitation")
+                .WithSummary("Reject Your Invitation To Co-Author A PlayList.")
+                .RequireAuthorization()
+                .Produces(StatusCodes.Status204NoContent)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
             return app;
         }
 
         static async Task<IResult> GetPlayLists(
             IMediator mediator,
+            CurrentUser currentUser,
             CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {
-            var result = await mediator.Send(new GetPlayListsQuery(pageNumber, pageSize), cancellationToken);
+            var result = await mediator.Send(new GetPlayListsQuery(pageNumber, pageSize, currentUser.Id), cancellationToken);
             return result switch
             {
                 PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(value),
@@ -163,7 +213,7 @@ namespace Musify.Api.Endpoints
         {
             var isOwner = currentUser.Id == userId;
             var effectiveOnlyPublic = onlyPublic || !isOwner;
-            var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, OnlyPublic: effectiveOnlyPublic), cancellationToken);
+            var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, effectiveOnlyPublic, currentUser.Id), cancellationToken);
             return result switch
             {
                 PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(value),
@@ -314,7 +364,7 @@ namespace Musify.Api.Endpoints
             if (addResult is IAppError addError)
                 return addError.ToHttpResult();
 
-            var trackResult = await mediator.Send(new GetTrackByIdQuery(request.TrackId), cancellationToken);
+            var trackResult = await mediator.Send(new GetTrackByIdQuery(request.TrackId, currentUser.Id), cancellationToken);
             return trackResult switch
             {
                 TrackApplicationResponse track => Results.Created($"/tracks/{track.Id}", TrackResponseMapper.ToResponse(track)),
@@ -333,6 +383,89 @@ namespace Musify.Api.Endpoints
                 new RemoveTrackFromPlayListCommand(currentUser.RequiredId, playlistId, trackId),
                 cancellationToken);
 
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> GetPlayListCoAuthors(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid playlistId,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new GetPlayListCoAuthorsQuery(currentUser.RequiredId, playlistId),
+                cancellationToken);
+            return result switch
+            {
+                CoAuthorMembersApplicationResponse value => Results.Ok(CoAuthorResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> InvitePlayListCoAuthor(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid playlistId,
+            InviteCoAuthorRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new InvitePlayListCoAuthorCommand(currentUser.RequiredId, playlistId, request.UserId),
+                cancellationToken);
+            return result switch
+            {
+                CoAuthorMemberApplicationResponse value =>
+                    Results.Created($"/playlists/{playlistId}/co-authors", CoAuthorResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> RemovePlayListCoAuthor(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid playlistId,
+            long userId,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new RemovePlayListCoAuthorCommand(currentUser.RequiredId, playlistId, userId),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> AcceptPlayListCoAuthorInvitation(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid playlistId,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new AcceptPlayListCoAuthorInvitationCommand(currentUser.RequiredId, playlistId),
+                cancellationToken);
+            return result switch
+            {
+                CoAuthorMemberApplicationResponse value => Results.Ok(CoAuthorResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> RejectPlayListCoAuthorInvitation(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid playlistId,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new RejectPlayListCoAuthorInvitationCommand(currentUser.RequiredId, playlistId),
+                cancellationToken);
             return result switch
             {
                 Success => Results.NoContent(),

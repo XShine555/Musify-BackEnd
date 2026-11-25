@@ -1,5 +1,6 @@
 using Mediator;
 using Musify.Api.Authentication;
+using Musify.Api.DataTransferObjects.CoAuthors;
 using Musify.Api.DataTransferObjects.Shared;
 using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.Extensions;
@@ -127,11 +128,60 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status404NotFound)
                 .Produces(StatusCodes.Status409Conflict);
 
+            group.MapGet("/{trackId}/co-authors", GetTrackCoAuthors)
+                .WithName("GetTrackCoAuthors")
+                .WithSummary("Get The Co-Authors And Pending Invitations Of A Track.")
+                .RequireAuthorization()
+                .Produces<CoAuthorMembersResponse>()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound);
+
+            group.MapPost("/{trackId}/co-authors", InviteTrackCoAuthor)
+                .WithName("InviteTrackCoAuthor")
+                .WithSummary("Invite A User To Co-Author A Track.")
+                .AddEndpointFilter<ValidationFilter<InviteCoAuthorRequest>>()
+                .RequireAuthorization()
+                .Produces<CoAuthorMemberResponse>(StatusCodes.Status201Created)
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
+            group.MapDelete("/{trackId}/co-authors/{userId}", RemoveTrackCoAuthor)
+                .WithName("RemoveTrackCoAuthor")
+                .WithSummary("Cancel An Invitation, Remove A Co-Author Or Leave A Track.")
+                .RequireAuthorization()
+                .Produces(StatusCodes.Status204NoContent)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound);
+
+            group.MapPost("/{trackId}/co-author-invitation/accept", AcceptTrackCoAuthorInvitation)
+                .WithName("AcceptTrackCoAuthorInvitation")
+                .WithSummary("Accept Your Invitation To Co-Author A Track.")
+                .RequireAuthorization()
+                .Produces<CoAuthorMemberResponse>()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
+            group.MapPost("/{trackId}/co-author-invitation/reject", RejectTrackCoAuthorInvitation)
+                .WithName("RejectTrackCoAuthorInvitation")
+                .WithSummary("Reject Your Invitation To Co-Author A Track.")
+                .RequireAuthorization()
+                .Produces(StatusCodes.Status204NoContent)
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
             return app;
         }
 
         static async Task<IResult> GetTracks(
             IMediator mediator,
+            CurrentUser currentUser,
             string? name,
             string? genre,
             CancellationToken cancellationToken,
@@ -152,7 +202,7 @@ namespace Musify.Api.Endpoints
                 parsedGenre = value;
             }
 
-            var result = await mediator.Send(new GetTracksQuery(name, pageNumber, pageSize, parsedGenre), cancellationToken);
+            var result = await mediator.Send(new GetTracksQuery(name, pageNumber, pageSize, currentUser.Id, parsedGenre), cancellationToken);
             return result switch
             {
                 TracksSearchResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
@@ -161,10 +211,11 @@ namespace Musify.Api.Endpoints
 
         static async Task<IResult> GetTrackById(
             IMediator mediator,
+            CurrentUser currentUser,
             Guid id,
             CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new GetTrackByIdQuery(id), cancellationToken);
+            var result = await mediator.Send(new GetTrackByIdQuery(id, currentUser.Id), cancellationToken);
             return result switch
             {
                 TrackApplicationResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
@@ -379,6 +430,89 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 TrackApplicationResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> GetTrackCoAuthors(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid trackId,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new GetTrackCoAuthorsQuery(currentUser.RequiredId, trackId),
+                cancellationToken);
+            return result switch
+            {
+                CoAuthorMembersApplicationResponse value => Results.Ok(CoAuthorResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> InviteTrackCoAuthor(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid trackId,
+            InviteCoAuthorRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new InviteTrackCoAuthorCommand(currentUser.RequiredId, trackId, request.UserId),
+                cancellationToken);
+            return result switch
+            {
+                CoAuthorMemberApplicationResponse value =>
+                    Results.Created($"/tracks/{trackId}/co-authors", CoAuthorResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> RemoveTrackCoAuthor(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid trackId,
+            long userId,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new RemoveTrackCoAuthorCommand(currentUser.RequiredId, trackId, userId),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> AcceptTrackCoAuthorInvitation(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid trackId,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new AcceptTrackCoAuthorInvitationCommand(currentUser.RequiredId, trackId),
+                cancellationToken);
+            return result switch
+            {
+                CoAuthorMemberApplicationResponse value => Results.Ok(CoAuthorResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> RejectTrackCoAuthorInvitation(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid trackId,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new RejectTrackCoAuthorInvitationCommand(currentUser.RequiredId, trackId),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
                 IAppError error => error.ToHttpResult(),
             };
         }

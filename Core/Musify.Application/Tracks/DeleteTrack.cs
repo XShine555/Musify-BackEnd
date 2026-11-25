@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Shared.Results;
+using Musify.Application.Tracks.Services;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
@@ -32,7 +33,7 @@ namespace Musify.Application.Tracks
                 return new NotFound($"Track {request.TrackId} not found");
             }
 
-            if (track.OwnerUserId != request.UserId)
+            if (!TrackAccess.IsOwner(track, request.UserId))
             {
                 logger.LogWarning("User {UserId} unauthorized to delete track {TrackId}", request.UserId, request.TrackId);
                 return new Forbidden($"User {request.UserId} is not the owner of track {request.TrackId}");

@@ -21,6 +21,7 @@ namespace Musify.Application.PlayLists
 
     public class ChangePlayListCommandHandler(
         IDatabase database,
+        PlayListAccess playListAccess,
         ILogger<ChangePlayListCommandHandler> logger)
         : ICommandHandler<ChangePlayListCommand, ChangePlayListResult>
     {
@@ -33,10 +34,17 @@ namespace Musify.Application.PlayLists
                 return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
-            if (playListEntity.UserId != request.UserId)
+            if (!await playListAccess.CanEditAsync(playListEntity, request.UserId, cancellationToken))
             {
-                logger.LogWarning("User {UserId} is not the owner of playlist {PlayListId}", request.UserId, request.PlayListId);
-                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
+                logger.LogWarning("User {UserId} is not an owner or co-author of playlist {PlayListId}", request.UserId, request.PlayListId);
+                return new Forbidden($"User {request.UserId} is not an owner or co-author of playlist {request.PlayListId}");
+            }
+
+            var isVisibilityChange = request.Visibility != playListEntity.Visibility;
+            if (isVisibilityChange && !PlayListAccess.IsOwner(playListEntity, request.UserId))
+            {
+                logger.LogWarning("User {UserId} cannot change the visibility of playlist {PlayListId}", request.UserId, request.PlayListId);
+                return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId} and cannot change its visibility");
             }
 
             PlayListChangeService.ApplyDetails(playListEntity, request.Name, request.Description, request.Visibility);
@@ -52,7 +60,7 @@ namespace Musify.Application.PlayLists
             }
 
             logger.LogInformation("Changed playlist {PlayListId}", playListEntity.Id);
-            return await PlayListResponseLoader.LoadAsync(database, playListEntity, cancellationToken);
+            return await PlayListResponseLoader.LoadAsync(database, playListEntity, request.UserId, cancellationToken);
         }
     }
 }

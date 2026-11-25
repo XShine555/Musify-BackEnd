@@ -41,6 +41,7 @@ namespace Musify.Application.Administration
             var track = await database.Tracks
                 .Include(item => item.Owner)
                 .Include(item => item.Tags)
+                .IncludeAcceptedCoAuthors()
                 .SingleOrDefaultAsync(item => item.Id == request.TrackId, cancellationToken);
             if (track == null)
             {

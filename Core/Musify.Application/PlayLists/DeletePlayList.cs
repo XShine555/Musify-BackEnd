@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
@@ -28,7 +29,7 @@ namespace Musify.Application.PlayLists
                 return new NotFound($"Playlist {request.PlayListId} not found");
             }
 
-            if (playList.UserId != request.UserId)
+            if (!PlayListAccess.IsOwner(playList, request.UserId))
             {
                 logger.LogWarning("Playlist {PlayListId} does not belong to user {UserId}", request.PlayListId, request.UserId);
                 return new Forbidden($"Playlist {request.PlayListId} does not belong to user {request.UserId}");

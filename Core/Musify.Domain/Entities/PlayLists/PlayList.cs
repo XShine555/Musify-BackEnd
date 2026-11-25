@@ -45,5 +45,7 @@ namespace Musify.Domain.Entities.PlayLists
         public User User { get; set; }
 
         public ICollection<PlayListHasTrack> PlayListTracks { get; set; } = new List<PlayListHasTrack>();
+
+        public ICollection<PlayListCoAuthor> CoAuthors { get; set; } = new List<PlayListCoAuthor>();
     }
 }

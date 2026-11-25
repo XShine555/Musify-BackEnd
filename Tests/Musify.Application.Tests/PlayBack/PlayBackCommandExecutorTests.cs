@@ -10,6 +10,7 @@ using Musify.Application.PlayBack.Models.Settings;
 using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Responses;
 using Musify.Application.PlayBack.Services;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayBack;
@@ -40,7 +41,7 @@ namespace Musify.Application.Tests.PlayBack
 
         PlayBackCommandExecutor CommandExecutor => new PlayBackCommandExecutor(
             Database,
-            new PlayBackContextResolver(Database, TestConfigurations.PlayBack()),
+            new PlayBackContextResolver(Database, new PlayListAccess(Database), TestConfigurations.PlayBack()),
             _queue,
             _eventBus,
             StateStore,
@@ -225,7 +226,7 @@ namespace Musify.Application.Tests.PlayBack
         [Fact]
         public async Task ResolveSelection_RejectsMoreThanTheConfiguredLimit()
         {
-            var resolver = new PlayBackContextResolver(Database, TestConfigurations.PlayBack(maximumItems: 1));
+            var resolver = new PlayBackContextResolver(Database, new PlayListAccess(Database), TestConfigurations.PlayBack(maximumItems: 1));
             var context = new SelectionPlayBackContext([Guid.NewGuid(), Guid.NewGuid()]);
 
             var result = await resolver.ResolveAsync(1, context, Token);

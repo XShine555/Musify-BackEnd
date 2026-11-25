@@ -156,6 +156,26 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
+            group.MapPost("/tracks/{trackId}/co-authors/{userId}/removal", AdminRemoveTrackCoAuthor)
+                .WithName("AdminRemoveTrackCoAuthor")
+                .WithSummary("Cancel An Invitation Or Remove A Co-Author Of A Track As An Administrator.")
+                .AddEndpointFilter<ValidationFilter<AdminDeletionRequest>>()
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound);
+
+            group.MapPost("/playlists/{playlistId}/co-authors/{userId}/removal", AdminRemovePlayListCoAuthor)
+                .WithName("AdminRemovePlayListCoAuthor")
+                .WithSummary("Cancel An Invitation Or Remove A Co-Author Of A PlayList As An Administrator.")
+                .AddEndpointFilter<ValidationFilter<AdminDeletionRequest>>()
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound);
+
             return app;
         }
 
@@ -405,6 +425,42 @@ namespace Musify.Api.Endpoints
         {
             var result = await mediator.Send(
                 new AdminDeleteAlbumCommand(currentUser.RequiredId, albumId, request.Reason),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> AdminRemoveTrackCoAuthor(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid trackId,
+            long userId,
+            AdminDeletionRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new AdminRemoveTrackCoAuthorCommand(currentUser.RequiredId, trackId, userId, request.Reason),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> AdminRemovePlayListCoAuthor(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid playlistId,
+            long userId,
+            AdminDeletionRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new AdminRemovePlayListCoAuthorCommand(currentUser.RequiredId, playlistId, userId, request.Reason),
                 cancellationToken);
             return result switch
             {

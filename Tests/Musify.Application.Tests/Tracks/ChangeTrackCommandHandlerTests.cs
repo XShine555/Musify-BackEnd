@@ -2,6 +2,7 @@ using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks.Services;
 using Musify.Domain.ValueObjects;
 using Xunit;
 
@@ -11,6 +12,7 @@ namespace Musify.Application.Tests.Tracks
     {
         ChangeTrackCommandHandler CreateHandler() => new ChangeTrackCommandHandler(
             Database,
+            new TrackAccess(Database),
             NoOpLogger<ChangeTrackCommandHandler>());
 
         [Theory]

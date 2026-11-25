@@ -1,5 +1,6 @@
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Responses;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayLists;
@@ -12,7 +13,7 @@ namespace Musify.Application.Tests.PlayLists
 {
     public sealed class GetPlayListByIdQueryHandlerTests : HandlerTestBase
     {
-        GetPlayListByIdQueryHandler CreateHandler() => new GetPlayListByIdQueryHandler(Database);
+        GetPlayListByIdQueryHandler CreateHandler() => new GetPlayListByIdQueryHandler(Database, new PlayListAccess(Database));
 
         [Fact]
         public async Task Handle_ExistingPlayList_ReturnsItWithCoverTrackIds()
@@ -22,7 +23,7 @@ namespace Musify.Application.Tests.PlayLists
             var track = TestEntities.Track(owner);
             await SeedAsync(owner, playList, track, new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = track.Id, Position = 0 });
 
-            var result = await CreateHandler().Handle(new GetPlayListByIdQuery(playList.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListByIdQuery(playList.Id, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.Equal(playList.Name, result.AssertSuccess<PlayListApplicationResponse>().Name);
@@ -32,7 +33,7 @@ namespace Musify.Application.Tests.PlayLists
         [Fact]
         public async Task Handle_PlayListMissing_ReturnsNotFound()
         {
-            var result = await CreateHandler().Handle(new GetPlayListByIdQuery(Guid.NewGuid()), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetPlayListByIdQuery(Guid.NewGuid(), RequestingUserId: null), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }

@@ -5,6 +5,7 @@ using Musify.Application.Administration.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
+using Musify.Application.Tracks.Services;
 using X.PagedList;
 using X.PagedList.EF;
 
@@ -28,6 +29,7 @@ namespace Musify.Application.Administration
                 .AsNoTracking()
                 .Include(track => track.Owner)
                 .Include(track => track.Tags)
+                .IncludeAcceptedCoAuthors()
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(request.Search))

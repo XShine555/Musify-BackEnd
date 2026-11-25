@@ -2,6 +2,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Responses;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
@@ -21,6 +22,7 @@ namespace Musify.Application.Tests.PlayLists
         ChangePlayListImageCommandHandler CreateHandler() => new ChangePlayListImageCommandHandler(
             _eventBus,
             Database,
+            new PlayListAccess(Database),
             new UploadIntentValidator(Database, _storageService, TestClock.Create()),
             NoOpLogger<ChangePlayListImageCommandHandler>(),
             TestConfigurations.Storage(),

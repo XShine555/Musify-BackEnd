@@ -27,6 +27,8 @@ namespace Musify.Application.Likes
                 .AsNoTracking()
                 .Include(like => like.Track.Owner)
                 .Include(like => like.Track.Tags)
+                .Include(like => like.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
+                .ThenInclude(c => c.User)
                 .Where(like => like.UserId == request.UserId && like.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
             var totalCount = await likesQuery.CountAsync(cancellationToken);
@@ -37,7 +39,7 @@ namespace Musify.Application.Likes
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
             var pagedTracks = new StaticPagedList<TrackApplicationResponse>(
-                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount)),
+                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.UserId)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
             return PaginatedResponse<TrackApplicationResponse>.FromPagedList(pagedTracks);

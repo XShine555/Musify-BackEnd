@@ -8,6 +8,7 @@ using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Responses;
 using Musify.Application.PlayBack.Services;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.PlayBack;
@@ -40,7 +41,7 @@ namespace Musify.Application.Tests.PlayBack
 
         PlayBackCommandExecutor CommandExecutor => new PlayBackCommandExecutor(
             Database,
-            new PlayBackContextResolver(Database, TestConfigurations.PlayBack()),
+            new PlayBackContextResolver(Database, new PlayListAccess(Database), TestConfigurations.PlayBack()),
             _queue,
             _eventBus,
             StateStore,

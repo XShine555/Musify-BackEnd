@@ -24,7 +24,7 @@ namespace Musify.Application.Tests.Tracks
                 new UserHasTrack { UserId = owner.Id, TrackId = trackA.Id },
                 new UserHasTrack { UserId = owner.Id, TrackId = trackB.Id });
 
-            var result = await CreateHandler().Handle(new GetTracksQuery(Name: null, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetTracksQuery(Name: null, PageNumber: 1, PageSize: 10, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.Equal(2, result.AssertSuccess<TracksSearchResponse>().TotalItemCount);
@@ -42,7 +42,7 @@ namespace Musify.Application.Tests.Tracks
                 new UserHasTrack { UserId = owner.Id, TrackId = match.Id },
                 new UserHasTrack { UserId = owner.Id, TrackId = other.Id });
 
-            var result = await CreateHandler().Handle(new GetTracksQuery(Name: "rhapsody", PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetTracksQuery(Name: "rhapsody", PageNumber: 1, PageSize: 10, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             var item = Assert.Single(result.AssertSuccess<TracksSearchResponse>().Items);
@@ -60,7 +60,7 @@ namespace Musify.Application.Tests.Tracks
                 new UserHasTrack { UserId = owner.Id, TrackId = rock.Id },
                 new UserHasTrack { UserId = owner.Id, TrackId = jazz.Id });
 
-            var result = await CreateHandler().Handle(new GetTracksQuery(null, 1, 10, Genre.Indie), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetTracksQuery(null, 1, 10, null, Genre.Indie), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             var item = Assert.Single(result.AssertSuccess<TracksSearchResponse>().Items);

@@ -15,7 +15,8 @@ namespace Musify.Application.Albums
     public record GetAlbumTracksQuery(
         Guid AlbumId,
         int PageNumber,
-        int PageSize)
+        int PageSize,
+        long? RequestingUserId)
         : IQuery<GetAlbumTracksResult>;
 
     public class GetAlbumTracksQueryHandler(IDatabase database)
@@ -33,6 +34,8 @@ namespace Musify.Application.Albums
                 .AsNoTracking()
                 .Include(albumTrack => albumTrack.Track.Owner)
                 .Include(albumTrack => albumTrack.Track.Tags)
+                .Include(albumTrack => albumTrack.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
+                .ThenInclude(c => c.User)
                 .Where(albumTrack => albumTrack.AlbumId == request.AlbumId)
                 .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
@@ -44,7 +47,7 @@ namespace Musify.Application.Albums
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
             var pagedTracks = new StaticPagedList<TrackApplicationResponse>(
-                pagedEntities.Select(entry => TrackApplicationResponse.FromEntity(entry.Track, entry.ListensCount)),
+                pagedEntities.Select(entry => TrackApplicationResponse.FromEntity(entry.Track, entry.ListensCount, request.RequestingUserId)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
             return PaginatedResponse<TrackApplicationResponse>.FromPagedList(pagedTracks);

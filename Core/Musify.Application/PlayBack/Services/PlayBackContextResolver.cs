@@ -4,13 +4,17 @@ using Musify.Application.Contracts;
 using Musify.Application.PlayBack.Extensions;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Contexts;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Services
 {
-    public sealed class PlayBackContextResolver(IDatabase database, PlayBackConfiguration configuration)
+    public sealed class PlayBackContextResolver(
+        IDatabase database,
+        PlayListAccess playListAccess,
+        PlayBackConfiguration configuration)
     {
         public async Task<PlayBackEntriesResult> ResolveAsync(
             long userId,
@@ -53,13 +57,15 @@ namespace Musify.Application.PlayBack.Services
             Guid playlistId,
             CancellationToken cancellationToken)
         {
-            var isAccessible = await database.PlayLists.AnyAsync(playlist =>
-                playlist.Id == playlistId
-                && playlist.LifeCycleStatus == LifeCycleStatus.Active
-                && (playlist.UserId == userId || playlist.Visibility == PlaylistVisibility.Public),
-                cancellationToken);
+            var playList = await database.PlayLists
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    candidate => candidate.Id == playlistId && candidate.LifeCycleStatus == LifeCycleStatus.Active,
+                    cancellationToken);
+            if (playList == null)
+                return new NotFound("PlayList is not accessible.");
 
-            if (!isAccessible)
+            if (!await playListAccess.CanViewAsync(playList, userId, cancellationToken))
                 return new NotFound("PlayList is not accessible.");
 
             return await database.PlayListHasTracks

@@ -4,6 +4,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks.Services;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
@@ -35,7 +36,10 @@ namespace Musify.Application.Tracks
                 .AsNoTracking()
                 .Include(track => track.Owner)
                 .Include(track => track.Tags)
-                .Where(track => track.OwnerUserId == request.UserId);
+                .IncludeAcceptedCoAuthors()
+                .Where(track => track.OwnerUserId == request.UserId
+                    || track.CoAuthors.Any(coAuthor =>
+                        coAuthor.UserId == request.UserId && coAuthor.Status == CoAuthorStatus.Accepted));
 
             if (request.RequestingUserId == request.UserId)
             {
@@ -74,7 +78,7 @@ namespace Musify.Application.Tracks
                 .ToPagedListAsync(pageNumber, pageSize, totalCount, cancellationToken);
 
             var pagedTracks = new StaticPagedList<TrackApplicationResponse>(
-                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount)),
+                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.RequestingUserId)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
             return PaginatedResponse<TrackApplicationResponse>.FromPagedList(pagedTracks);

@@ -2,6 +2,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
@@ -9,16 +10,17 @@ namespace Musify.Application.PlayLists
 {
     public union GetPlayListByIdResult(PlayListApplicationResponse, NotFound);
 
-    public record GetPlayListByIdQuery(Guid Id, long? RequestingUserId = null)
+    public record GetPlayListByIdQuery(Guid Id, long? RequestingUserId)
         : IQuery<GetPlayListByIdResult>;
 
-    public class GetPlayListByIdQueryHandler(IDatabase database)
+    public class GetPlayListByIdQueryHandler(IDatabase database, PlayListAccess playListAccess)
         : IQueryHandler<GetPlayListByIdQuery, GetPlayListByIdResult>
     {
         public async ValueTask<GetPlayListByIdResult> Handle(GetPlayListByIdQuery request, CancellationToken cancellationToken)
         {
             var entry = await database.PlayLists
                 .AsNoTracking()
+                .IncludeAcceptedCoAuthors()
                 .Where(p => p.Id == request.Id)
                 .Select(p => new
                 {
@@ -38,11 +40,14 @@ namespace Musify.Application.PlayLists
             if (entry.PlayList.LifeCycleStatus != LifeCycleStatus.Active)
                 return new NotFound($"Playlist {request.Id} not found");
 
-            if (entry.PlayList.Visibility == PlaylistVisibility.Private
-                && entry.PlayList.UserId != request.RequestingUserId)
-                return new NotFound($"Playlist {request.Id} is private and not owned by user {request.RequestingUserId}");
+            if (!await playListAccess.CanViewAsync(entry.PlayList, request.RequestingUserId, cancellationToken))
+                return new NotFound($"Playlist {request.Id} is private and not accessible to user {request.RequestingUserId}");
 
-            return PlayListApplicationResponse.FromEntity(entry.PlayList, entry.TrackCount, entry.CoverTrackIds);
+            return PlayListApplicationResponse.FromEntity(
+                entry.PlayList,
+                entry.TrackCount,
+                entry.CoverTrackIds,
+                request.RequestingUserId);
         }
     }
 }

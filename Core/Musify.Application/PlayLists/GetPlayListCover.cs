@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MimeMapping;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
+using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
@@ -10,11 +11,12 @@ namespace Musify.Application.PlayLists
 {
     public union GetPlayListCoverResult(PlayListCoverLocation, NotFound, ValidationFailed);
 
-    public record GetPlayListCoverQuery(Guid PlayListId, PictureSize Size, long? RequestingUserId = null)
+    public record GetPlayListCoverQuery(Guid PlayListId, PictureSize Size, long? RequestingUserId)
         : IQuery<GetPlayListCoverResult>;
 
     public class GetPlayListCoverQueryHandler(
         IDatabase database,
+        PlayListAccess playListAccess,
         ApplicationStorageConfiguration storageConfiguration,
         PlayListConfiguration playListConfiguration)
         : IQueryHandler<GetPlayListCoverQuery, GetPlayListCoverResult>
@@ -24,10 +26,9 @@ namespace Musify.Application.PlayLists
             if (!Enum.IsDefined(request.Size))
                 return new ValidationFailed("Unsupported picture size.");
 
-            var playList = await database.PlayLists.AsNoTracking()
-                .Where(p => p.Id == request.PlayListId)
-                .Select(p => new { p.Pictures, p.UserId, p.Visibility, p.LifeCycleStatus })
-                .SingleOrDefaultAsync(cancellationToken);
+            var playList = await database.PlayLists
+                .AsNoTracking()
+                .SingleOrDefaultAsync(p => p.Id == request.PlayListId, cancellationToken);
 
             if (playList == null)
                 return new NotFound($"Playlist {request.PlayListId} not found");
@@ -35,8 +36,8 @@ namespace Musify.Application.PlayLists
             if (playList.LifeCycleStatus != LifeCycleStatus.Active)
                 return new NotFound($"Playlist {request.PlayListId} not found");
 
-            if (playList.Visibility == PlaylistVisibility.Private && playList.UserId != request.RequestingUserId)
-                return new NotFound($"Playlist {request.PlayListId} is private and not owned by user {request.RequestingUserId}");
+            if (!await playListAccess.CanViewAsync(playList, request.RequestingUserId, cancellationToken))
+                return new NotFound($"Playlist {request.PlayListId} is private and not accessible to user {request.RequestingUserId}");
 
             var pictures = playList.Pictures;
             if (pictures == null)
