@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Musify.Api.Authentication;
 
 namespace Musify.Api.Tests.TestSupport
 {
@@ -16,6 +17,8 @@ namespace Musify.Api.Tests.TestSupport
 
         public const string UserIdHeader = "X-Test-User-Id";
 
+        public const string UserRoleHeader = "X-Test-User-Role";
+
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             if (!Request.Headers.TryGetValue(UserIdHeader, out var userId) || string.IsNullOrEmpty(userId))
@@ -23,13 +26,20 @@ namespace Musify.Api.Tests.TestSupport
                 return Task.FromResult(AuthenticateResult.NoResult());
             }
 
-            var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId!) };
+            var claims = new List<Claim> { new(OidcClaimTypes.Subject, userId!) };
             if (Request.Headers.TryGetValue("X-Test-User-Name", out var userName) && !string.IsNullOrEmpty(userName))
             {
-                claims.Add(new Claim(ClaimTypes.Name, userName!));
+                claims.Add(new Claim(OidcClaimTypes.Name, userName!));
             }
 
-            var identity = new ClaimsIdentity(claims, SchemeName);
+            if (Request.Headers.TryGetValue(UserRoleHeader, out var userRole) && !string.IsNullOrEmpty(userRole))
+            {
+                claims.Add(new Claim(
+                    ZitadelRoleClaims.ClaimType,
+                    $$$"""{"{{{userRole}}}":{"1":"musify.test"}}"""));
+            }
+
+            var identity = new ClaimsIdentity(claims, SchemeName, OidcClaimTypes.Name, OidcClaimTypes.Role);
             var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
             return Task.FromResult(AuthenticateResult.Success(ticket));
         }

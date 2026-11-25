@@ -5,7 +5,25 @@ Zitadel (OIDC) handles login and issues tokens. The API is a resource server: it
 ## Zitadel application requirements
 
 - Auth Token Type must be **JWT**. With an opaque token every protected route returns 401.
-- Enable **User Info inside Token** if the access token should carry profile claims (`name`, `email`, `picture`). Otherwise those arrive empty and the profile picture stays `null`.
+- Enable **Add user roles to the access token** so the API receives the roles (see below).
+
+## Claims
+
+Inbound claim mapping is off (`MapInboundClaims = false`), so the principal keeps the OIDC claim names Zitadel issues (`sub`, `name`, `given_name`, `family_name`, `picture`), plus the `role` claims that `ZitadelRolesClaimsTransformation` adds. They are named in `OidcClaimTypes`. Never read the long `ClaimTypes.*` URIs: they are not present.
+
+Zitadel access tokens carry no profile claims; its user info assertion only covers the ID token. The user sync therefore reads the profile from the `/oidc/v1/userinfo` endpoint, once per cache period, and falls back to any profile claims in the token.
+
+## Roles
+
+The administrator role comes from a Zitadel project role named `administrator`. For the roles to reach the API:
+
+- In the Zitadel project, enable **Assert Roles on Authentication** so the access token carries the `urn:zitadel:iam:org:project:roles` claim.
+- The claim is a JSON object whose keys are the role names, for example `{"administrator":{"<orgId>":"<orgDomain>"}}`. Only the keys matter.
+- Grant the `administrator` role to the user in the project (a user grant).
+
+ASP.NET Core cannot read roles from a JSON object, and Zitadel has no setting to flatten them. `ZitadelRolesClaimsTransformation` (an `IClaimsTransformation`) reads the claim with `ZitadelRoleClaims` and adds one `role` claim per key, so `[Authorize(Roles = ...)]`, `CurrentUser.IsAdministrator` and the `Administrator` policy (`AuthorizationPolicies.Administrator`, which requires the `role` claim `administrator`) work on the authenticated principal. If Zitadel ever emits a flat `role` array (for example through an Actions v2 `preaccesstoken` target), this transformation can be removed. A malformed roles claim is logged and ignored: the user has no roles, never more. Without the claim every user is a regular user and `/admin` returns 403.
+
+The role is also synced to `User.Role`: `Administrator` when the role is present, otherwise `Listener`. The sync cache key includes the role, so a granted or revoked role is stored on the next request instead of after the 15-minute cache. Authorization always uses the claims of the current token, not the stored role. See [administration.md](administration.md).
 
 ## User ids
 
@@ -13,7 +31,7 @@ Zitadel's `sub` is a 64-bit integer, not a GUID, so user ids and every user fore
 
 ## User sync
 
-On every validated token the API upserts the local user (name and picture from the claims). It writes only when something changed, because this runs on every request. A sync failure is logged and never fails authentication.
+On every validated token the API upserts the local user (name, picture and role from the claims). It writes only when something changed, because this runs on every request. A sync failure is logged and never fails authentication.
 
 ## Audience in deployment
 

@@ -71,6 +71,16 @@ namespace Musify.Infrastructure.Services
             return serviceDescriptors;
         }
 
+        public static IServiceCollection AddStorageUsageJob(this IServiceCollection serviceDescriptors, IConfiguration configuration)
+        {
+            serviceDescriptors.AddValidatedOptions<StorageUsageConfiguration>(configuration, StorageUsageConfiguration.SectionName);
+            serviceDescriptors.AddValidatedOptions<AlbumConfiguration>(configuration, AlbumConfiguration.SectionName);
+
+            serviceDescriptors.AddHostedService<StorageUsageJob>();
+
+            return serviceDescriptors;
+        }
+
         public static IServiceCollection AddDailyMixGenerationJob(this IServiceCollection serviceDescriptors, IConfiguration configuration)
         {
             serviceDescriptors.AddHangfire((serviceProvider, hangfireConfiguration) =>

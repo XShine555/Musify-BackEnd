@@ -5,7 +5,6 @@ using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
-using Musify.Domain.Entities.Tracks;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
@@ -44,37 +43,11 @@ namespace Musify.Application.Tracks
                 return new Forbidden($"User {request.UserId} is not the owner of track {request.TrackId}");
             }
 
-            if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 200)
-            {
-                return new ValidationFailed("A title of up to 200 characters is required.");
-            }
+            var validationError = TrackChangeService.Validate(request.Title, request.Tags);
+            if (validationError != null)
+                return validationError;
 
-            if (request.Tags == null || request.Tags.Any(tag => !Enum.IsDefined(tag)))
-            {
-                return new ValidationFailed("Valid genres are required.");
-            }
-
-            var tags = request.Tags.Distinct().ToList();
-            if (tags.Count == 0)
-                return new ValidationFailed("At least one tag is required.");
-
-            var conflicts = GenreCompatibility.FindConflicts(tags);
-            if (conflicts.Count > 0)
-            {
-                var conflict = conflicts.First();
-                return new ValidationFailed($"Tags '{conflict.First}' and '{conflict.Second}' are not compatible.");
-            }
-
-            var title = request.Title.Trim();
-            track.Title = title;
-            track.NormalizedTitle = title.ToUpperInvariant();
-            database.TrackTags.RemoveRange(track.Tags);
-            track.Tags.Clear();
-            foreach (var tag in tags)
-            {
-                var trackTag = new TrackTag { TrackId = track.Id, Tag = tag };
-                await database.TrackTags.AddAsync(trackTag, cancellationToken);
-            }
+            await TrackChangeService.ApplyAsync(database, track, request.Title, request.Tags, cancellationToken);
 
             try
             {

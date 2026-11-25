@@ -10,13 +10,14 @@ namespace Musify.Api.Authentication
             Principal = principal;
             IsAuthenticated = principal.Identity?.IsAuthenticated ?? false;
 
-            var rawId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            var rawId = principal.FindFirstValue(OidcClaimTypes.Subject);
             if (long.TryParse(rawId, out var id) && id != 0)
                 Id = id;
 
-            Username = principal.FindFirstValue(ClaimTypes.Name);
-            FirstName = principal.FindFirstValue(ClaimTypes.GivenName);
-            LastName = principal.FindFirstValue(ClaimTypes.Surname);
+            Username = principal.FindFirstValue(OidcClaimTypes.Name);
+            FirstName = principal.FindFirstValue(OidcClaimTypes.GivenName);
+            LastName = principal.FindFirstValue(OidcClaimTypes.FamilyName);
+            IsAdministrator = principal.HasClaim(OidcClaimTypes.Role, RoleNames.Administrator);
         }
 
         public ClaimsPrincipal Principal { get; }
@@ -30,6 +31,8 @@ namespace Musify.Api.Authentication
         public string? FirstName { get; }
 
         public string? LastName { get; }
+
+        public bool IsAdministrator { get; }
 
         public long RequiredId => Id ?? throw new InvalidOperationException("User Id claim is missing or invalid.");
 

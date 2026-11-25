@@ -37,6 +37,10 @@ See [media-processing.md](media-processing.md) and [storage.md](storage.md).
 - The picture is not part of that replacement. `PATCH /<resource>/{id}/image` takes `imageIntentId` from a picture-only upload URL and starts the picture workflow in the worker.
 - Track audio is not editable.
 
+### Administration
+
+`/admin` routes (`AdminEndpoints`, `Administrator` policy) list content across users, edit it and delete it. Use cases live in `Application/Administration`; the shared change rules live in each feature's `Services` (`TrackChangeService`, `PlayListChangeService`, `AlbumChangeService`) so owner and admin changes cannot drift. Every mutation requires a reason and writes an `AdminActivity` row in the same save. Storage usage comes from `StorageUsageJob` snapshots, never from a request. See [administration.md](administration.md).
+
 ### Playback
 
 1. `GET /tracks/{id}/stream` returns the audio URL and an RS256 ticket scoped to the track's folder.

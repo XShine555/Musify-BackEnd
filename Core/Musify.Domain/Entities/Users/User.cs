@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using Musify.Domain.Abstractions;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Domain.Entities.Users
 {
@@ -29,6 +30,9 @@ namespace Musify.Domain.Entities.Users
 
         [MaxLength(UserFieldLimits.ProfilePictureUrlMaxLength)]
         public string? ProfilePictureUrl { get; set; }
+
+        [Required]
+        public UserRole Role { get; set; } = UserRole.Unknown;
 
         [Required]
         public DateTime CreatedAt { get; set; }

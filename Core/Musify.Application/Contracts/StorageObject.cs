@@ -1,4 +1,4 @@
 namespace Musify.Application.Contracts
 {
-    public record StorageObject(string Key, DateTime LastModifiedUtc);
+    public record StorageObject(string Key, DateTime LastModifiedUtc, long SizeBytes);
 }

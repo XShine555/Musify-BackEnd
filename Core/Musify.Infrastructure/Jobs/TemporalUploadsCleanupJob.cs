@@ -49,7 +49,7 @@ namespace Musify.Infrastructure.Jobs
             var deleted = 0;
             var errors = 0;
 
-            await foreach (var (key, lastModified) in storageService.ListObjectsAsync(
+            await foreach (var (key, lastModified, _) in storageService.ListObjectsAsync(
                 storageConfiguration.Bucket,
                 uploadIntentConfiguration.TemporalRootPrefix,
                 cancellationToken))

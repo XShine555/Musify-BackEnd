@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 
@@ -20,13 +21,18 @@ namespace Musify.Api.Authentication
             services.AddMemoryCache();
             services.AddHttpClient();
             services.AddScoped<JwtBearerEventsHandler>();
+            services.AddTransient<IClaimsTransformation, ZitadelRolesClaimsTransformation>();
             services.ConfigureOptions<JwtBearerOptionsSetup>();
 
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer();
 
-            services.AddAuthorization();
+            services
+                .AddAuthorizationBuilder()
+                .AddPolicy(
+                    AuthorizationPolicies.Administrator,
+                    policy => policy.RequireClaim(OidcClaimTypes.Role, RoleNames.Administrator));
 
             return services;
         }

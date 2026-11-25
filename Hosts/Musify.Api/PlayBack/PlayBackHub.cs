@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
+using Musify.Api.Authentication;
 using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Application.PlayBack;
 using Musify.Application.Shared.Results;
@@ -69,7 +70,7 @@ namespace Musify.Api.PlayBack
 
         long GetRequiredUserId()
         {
-            var rawUserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var rawUserId = Context.User?.FindFirstValue(OidcClaimTypes.Subject);
 
             if (long.TryParse(rawUserId, out var userId) && userId != 0)
                 return userId;

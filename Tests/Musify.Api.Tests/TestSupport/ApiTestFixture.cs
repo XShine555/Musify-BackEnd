@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Musify.Api.Authentication;
 using Musify.Application.Contracts;
 using NSubstitute;
 using Testcontainers.PostgreSql;
@@ -50,6 +51,13 @@ namespace Musify.Api.Tests.TestSupport
             var client = CreateClient();
             client.DefaultRequestHeaders.Add(FakeAuthenticationHandler.UserIdHeader, userId.ToString(CultureInfo.InvariantCulture));
             client.DefaultRequestHeaders.Add("X-Test-User-Name", userName);
+            return client;
+        }
+
+        public HttpClient CreateAdministratorClient(long userId, string userName = "test-admin")
+        {
+            var client = CreateAuthenticatedClient(userId, userName);
+            client.DefaultRequestHeaders.Add(FakeAuthenticationHandler.UserRoleHeader, RoleNames.Administrator);
             return client;
         }
 

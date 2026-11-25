@@ -39,12 +39,7 @@ namespace Musify.Application.Albums
                 return new Forbidden($"Album {request.AlbumId} does not belong to user {request.UserId}");
             }
 
-            var title = request.Title.Trim();
-
-            album.Title = title;
-            album.NormalizedTitle = title.ToUpperInvariant();
-            album.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-            album.ReleaseYear = request.ReleaseYear;
+            AlbumChangeService.ApplyDetails(album, request.Title, request.Description, request.ReleaseYear);
 
             try
             {

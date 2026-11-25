@@ -100,10 +100,15 @@ namespace Musify.Infrastructure.Tests.Services
             await _service.UploadFileAsync(new MemoryStream("b"u8.ToArray()), "text/plain", InfrastructureTestFixture.S3Bucket, $"{prefix}/b.txt", TestContext.Current.CancellationToken);
 
             var keys = new List<string>();
+            var sizes = new List<long>();
             await foreach (var item in _service.ListObjectsAsync(InfrastructureTestFixture.S3Bucket, prefix, TestContext.Current.CancellationToken))
+            {
                 keys.Add(item.Key);
+                sizes.Add(item.SizeBytes);
+            }
 
             Assert.Equal([$"{prefix}/a.txt", $"{prefix}/b.txt"], keys.Order());
+            Assert.Equal([1L, 1L], sizes);
         }
 
         [Fact]

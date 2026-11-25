@@ -21,10 +21,10 @@ namespace Musify.Api.Tests.Authentication
         public async Task BindAsync_AuthenticatedPrincipalWithValidClaims_PopulatesEveryField()
         {
             var principal = AuthenticatedPrincipal(
-                new Claim(ClaimTypes.NameIdentifier, "42"),
-                new Claim(ClaimTypes.Name, "jdoe"),
-                new Claim(ClaimTypes.GivenName, "Jane"),
-                new Claim(ClaimTypes.Surname, "Doe"));
+                new Claim(OidcClaimTypes.Subject, "42"),
+                new Claim(OidcClaimTypes.Name, "jdoe"),
+                new Claim(OidcClaimTypes.GivenName, "Jane"),
+                new Claim(OidcClaimTypes.FamilyName, "Doe"));
 
             var user = await BindAsync(principal);
 
@@ -49,9 +49,9 @@ namespace Musify.Api.Tests.Authentication
         [InlineData("not-a-number")]
         [InlineData("0")]
         [InlineData("")]
-        public async Task BindAsync_NonNumericOrZeroNameIdentifier_LeavesIdNull(string rawId)
+        public async Task BindAsync_NonNumericOrZeroSubject_LeavesIdNull(string rawId)
         {
-            var user = await BindAsync(AuthenticatedPrincipal(new Claim(ClaimTypes.NameIdentifier, rawId)));
+            var user = await BindAsync(AuthenticatedPrincipal(new Claim(OidcClaimTypes.Subject, rawId)));
 
             Assert.Null(user.Id);
         }

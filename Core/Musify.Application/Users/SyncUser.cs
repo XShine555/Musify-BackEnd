@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Users;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Users
 {
@@ -14,7 +15,8 @@ namespace Musify.Application.Users
         string Name,
         string? FirstName,
         string? SecondName,
-        string? ProfilePictureUrl)
+        string? ProfilePictureUrl,
+        UserRole Role)
         : ICommand<SyncUserResult>;
 
     public class SyncUserCommandHandler(IDatabase database, ILogger<SyncUserCommandHandler> logger)
@@ -40,7 +42,8 @@ namespace Musify.Application.Users
                     NormalizedName = normalizedName,
                     FirstName = firstName,
                     SecondName = secondName,
-                    ProfilePictureUrl = profilePictureUrl
+                    ProfilePictureUrl = profilePictureUrl,
+                    Role = request.Role
                 };
 
                 await database.Users.AddAsync(newUser, cancellationToken);
@@ -66,6 +69,7 @@ namespace Musify.Application.Users
             user.FirstName = firstName;
             user.SecondName = secondName;
             user.ProfilePictureUrl = profilePictureUrl;
+            user.Role = request.Role;
 
             var written = await database.SaveChangesAsync(cancellationToken);
             if (written > 0)

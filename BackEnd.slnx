@@ -37,6 +37,7 @@
     <File Path="docker/Musify.Worker.Dockerfile" />
   </Folder>
   <Folder Name="/Solution Items/docs/">
+    <File Path="docs/administration.md" />
     <File Path="docs/architecture.md" />
     <File Path="docs/authentication.md" />
     <File Path="docs/development.md" />

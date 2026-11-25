@@ -240,7 +240,10 @@ namespace Musify.Infrastructure.Services
                 listResponse = await amazonS3.ListObjectsV2Async(listRequest, cancellationToken);
                 foreach (var s3Object in listResponse.S3Objects ?? [])
                 {
-                    yield return new StorageObject(s3Object.Key, (s3Object.LastModified ?? timeProvider.GetUtcNow().UtcDateTime).ToUniversalTime());
+                    yield return new StorageObject(
+                        s3Object.Key,
+                        (s3Object.LastModified ?? timeProvider.GetUtcNow().UtcDateTime).ToUniversalTime(),
+                        s3Object.Size ?? 0);
                 }
 
                 listRequest.ContinuationToken = listResponse.NextContinuationToken;

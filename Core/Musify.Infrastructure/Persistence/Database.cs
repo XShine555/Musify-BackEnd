@@ -2,6 +2,7 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Musify.Application.Contracts;
+using Musify.Domain.Entities.Administration;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Mixes;
@@ -174,6 +175,21 @@ namespace Musify.Infrastructure.Persistence
             albumProcessing.Property(state => state.CorrelationId).ValueGeneratedNever();
             albumProcessing.Property(state => state.CurrentState).HasMaxLength(64);
 
+            modelBuilder.Entity<AdminActivity>()
+                .HasOne(activity => activity.Actor)
+                .WithMany()
+                .HasForeignKey(activity => activity.ActorUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AdminActivity>()
+                .HasIndex(activity => activity.OccurredAt);
+
+            modelBuilder.Entity<AdminActivity>()
+                .HasIndex(activity => new { activity.ResourceKind, activity.ResourceId });
+
+            modelBuilder.Entity<StorageUsageSnapshot>()
+                .HasIndex(snapshot => snapshot.MeasuredAt);
+
             modelBuilder.Entity<PlayBackCommandReceipt>()
                 .HasIndex(receipt => receipt.CreatedAt);
 
@@ -259,6 +275,10 @@ namespace Musify.Infrastructure.Persistence
         public DbSet<TrackTag> TrackTags => Set<TrackTag>();
 
         public DbSet<UserFollow> UserFollows => Set<UserFollow>();
+
+        public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
+
+        public DbSet<StorageUsageSnapshot> StorageUsageSnapshots => Set<StorageUsageSnapshot>();
 
         public async Task<IDatabaseTransaction> BeginTransactionAsync(System.Data.IsolationLevel isolationLevel, CancellationToken cancellationToken)
         {

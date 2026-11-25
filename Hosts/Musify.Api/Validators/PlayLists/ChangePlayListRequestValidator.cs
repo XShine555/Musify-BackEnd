@@ -7,16 +7,11 @@ namespace Musify.Api.Validators.PlayLists
     {
         public ChangePlayListRequestValidator()
         {
-            RuleFor(x => x.Name)
-                .NotEmpty()
-                .MaximumLength(50);
+            RuleFor(x => x.Name).PlayListName();
 
-            RuleFor(x => x.Description)
-                .MaximumLength(256);
+            RuleFor(x => x.Description).PlayListDescription();
 
-            RuleFor(x => x.Visibility)
-                .Must(visibility => Enum.IsDefined(visibility))
-                .WithMessage("A valid visibility is required.");
+            RuleFor(x => x.Visibility).PlayListVisibility();
         }
     }
 }

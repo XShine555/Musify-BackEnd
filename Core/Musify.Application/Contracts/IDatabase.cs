@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Musify.Domain.Entities.Administration;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Mixes;
@@ -51,6 +52,10 @@ namespace Musify.Application.Contracts
         DbSet<TrackTag> TrackTags { get; }
 
         DbSet<UserFollow> UserFollows { get; }
+
+        DbSet<AdminActivity> AdminActivities { get; }
+
+        DbSet<StorageUsageSnapshot> StorageUsageSnapshots { get; }
 
         Task<IDatabaseTransaction> BeginTransactionAsync(System.Data.IsolationLevel isolationLevel, CancellationToken cancellationToken);
 

@@ -39,12 +39,7 @@ namespace Musify.Application.PlayLists
                 return new Forbidden($"User {request.UserId} is not the owner of playlist {request.PlayListId}");
             }
 
-            var name = request.Name.Trim();
-
-            playListEntity.Name = name;
-            playListEntity.NormalizedName = name.ToUpperInvariant();
-            playListEntity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-            playListEntity.Visibility = request.Visibility;
+            PlayListChangeService.ApplyDetails(playListEntity, request.Name, request.Description, request.Visibility);
 
             try
             {

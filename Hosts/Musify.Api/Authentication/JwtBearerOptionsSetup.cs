@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -23,12 +22,13 @@ namespace Musify.Api.Authentication
             options.MetadataAddress = _configuration.MetadataAddress;
             options.RequireHttpsMetadata = _configuration.RequireHttpsMetadata;
             options.Audience = _configuration.AudienceAddress;
+            options.MapInboundClaims = false;
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidIssuer = _configuration.IssuerAddress,
                 ValidAudience = _configuration.AudienceAddress,
-                RoleClaimType = ClaimTypes.Role,
-                NameClaimType = ClaimTypes.Name,
+                RoleClaimType = OidcClaimTypes.Role,
+                NameClaimType = OidcClaimTypes.Name,
             };
             options.EventsType = typeof(JwtBearerEventsHandler);
         }

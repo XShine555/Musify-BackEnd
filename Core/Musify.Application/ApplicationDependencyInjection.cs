@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Musify.Application.Administration.Services;
 using Musify.Application.Configuration;
 using Musify.Application.PlayBack.Services;
 using Musify.Application.Services;
@@ -13,6 +14,7 @@ namespace Musify.Application
         {
             services.AddMediator();
             services.TryAddSingleton(TimeProvider.System);
+            services.AddScoped<AdminActivityRecorder>();
             services.AddScoped<UploadIntentValidator>();
             services.AddScoped<TrackStreamIssuer>();
             services.AddScoped<PlayBackCommandExecutor>();
@@ -30,6 +32,7 @@ namespace Musify.Application
             services.AddValidatedOptions<StreamGatewayConfiguration>(configuration, StreamGatewayConfiguration.SectionName);
             services.AddValidatedOptions<UploadIntentConfiguration>(configuration, UploadIntentConfiguration.SectionName);
             services.AddValidatedOptions<PlayBackConfiguration>(configuration, PlayBackConfiguration.SectionName);
+            services.AddValidatedOptions<StorageUsageConfiguration>(configuration, StorageUsageConfiguration.SectionName);
 
             return services;
         }

@@ -37,7 +37,7 @@ The creation sagas replaced three independent create consumers. Deploy with a co
 
 ## Worker configuration
 
-The Worker needs the same bucket as the API and these sections: `PlayList`, `Track`, `MassTransit`, `AudioTranscoder`, `UploadIntent`, `Workers` (temporary directory), `InfrastructureStorage`, `Database`.
+The Worker needs the same bucket as the API and these sections: `PlayList`, `Album`, `Track`, `MassTransit`, `AudioTranscoder`, `UploadIntent`, `StorageUsage`, `Workers` (temporary directory), `InfrastructureStorage`, `Database`.
 
 ## Jobs
 
@@ -45,3 +45,5 @@ The Worker needs the same bucket as the API and these sections: `PlayList`, `Tra
 - `TemporalUploadsCleanUpJob` removes old temporary uploads.
 
 Both run in the Worker. Without them stale intents are never cleaned up.
+
+- `StorageUsageJob` measures the bucket per category (audio, images, metadata) and stores a snapshot for the administration area. It needs the `StorageUsage` and `Album` configuration sections, see [storage.md](storage.md).

@@ -10,6 +10,16 @@ SeaweedFS holds the uploaded originals and their derivatives, through its S3 API
 
 Keys are always built with `StorageKey.Combine`. In the filer, objects live under `/buckets/{bucket}/{key}`, so the gateway rewrites `/media/{key}` to that path.
 
+## Usage measurement
+
+`StorageUsageJob` (Worker) measures the bucket periodically and stores the result in `StorageUsageSnapshots`; the API only reads the latest row (`GET /admin/storage`). It lists these roots with `ListObjectsAsync`: the track, playlist and album parent folders (`Tracks`, `PlayLists`, `Albums` by default) and the uploads folder (`uploads`). Each object is counted once, by its key:
+
+- Audio: any key with a segment equal to `Track:Routes:OriginalAudiosFolder` or `Track:Routes:ProcessedAudioFolder`. This includes the consumed originals under `uploads/{userId}/Tracks/OriginalAudios` and everything under `Tracks/ProcessedAudios`.
+- Images: keys with an image extension (`.webp`, `.jpg`, `.jpeg`, `.png`, `.gif`, `.avif`) that are not audio.
+- Metadata: any other object under those roots.
+
+`temp/...` is excluded because it is transient. Configuration is in the `StorageUsage` section, see [administration.md](administration.md). The job lists the whole bucket content, so keep the interval long (hourly by default).
+
 ## Presigned URLs
 
 The client talks to S3 directly with short-lived signed URLs, so large files never pass through the API:

@@ -6,6 +6,7 @@ using Mediator;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Caching.Memory;
 using Musify.Application.Users;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Api.Authentication
 {
@@ -45,14 +46,18 @@ namespace Musify.Api.Authentication
             if (principal == null)
                 throw new InvalidOperationException("The validated token has no principal.");
 
-            var rawId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (rawId == null || !long.TryParse(rawId, out var userId))
+            var subject = principal.FindFirstValue(OidcClaimTypes.Subject);
+            if (subject == null || !long.TryParse(subject, out var userId))
             {
-                logger.LogWarning("Token subject '{Subject}' is not a numeric id; skipping user provisioning", rawId);
+                logger.LogWarning("Token subject '{Subject}' is not a numeric id; skipping user provisioning", subject);
                 return;
             }
 
-            var cacheKey = $"user-synced:{userId}";
+            var isAdministrator = ZitadelRoleClaims.TryReadRoleNames(principal, out var roleNames)
+                && roleNames.Contains(RoleNames.Administrator);
+            var role = isAdministrator ? UserRole.Administrator : UserRole.Listener;
+
+            var cacheKey = $"user-synced:{userId}:{role}";
             if (cache.TryGetValue(cacheKey, out _))
                 return;
 
@@ -60,26 +65,19 @@ namespace Musify.Api.Authentication
 
             var username = userInfo?.Name
                 ?? userInfo?.PreferredUsername
-                ?? principal.FindFirstValue("name")
-                ?? principal.FindFirstValue(ClaimTypes.Name)
-                ?? principal.FindFirstValue("preferred_username")
                 ?? userInfo?.Email
-                ?? principal.FindFirstValue("email")
-                ?? principal.FindFirstValue(ClaimTypes.Email)
-                ?? rawId;
-
-            var firstName = userInfo?.GivenName
-                ?? principal.FindFirstValue("given_name")
-                ?? principal.FindFirstValue(ClaimTypes.GivenName);
-            var lastName = userInfo?.FamilyName
-                ?? principal.FindFirstValue("family_name")
-                ?? principal.FindFirstValue(ClaimTypes.Surname);
-            var profilePictureUrl = userInfo?.Picture ?? principal.FindFirstValue("picture");
+                ?? principal.FindFirstValue(OidcClaimTypes.Name)
+                ?? principal.FindFirstValue(OidcClaimTypes.PreferredUsername)
+                ?? principal.FindFirstValue(OidcClaimTypes.Email)
+                ?? subject;
+            var firstName = userInfo?.GivenName ?? principal.FindFirstValue(OidcClaimTypes.GivenName);
+            var lastName = userInfo?.FamilyName ?? principal.FindFirstValue(OidcClaimTypes.FamilyName);
+            var profilePictureUrl = userInfo?.Picture ?? principal.FindFirstValue(OidcClaimTypes.Picture);
 
             try
             {
                 await mediator.Send(
-                    new SyncUserCommand(userId, username, firstName, lastName, profilePictureUrl),
+                    new SyncUserCommand(userId, username, firstName, lastName, profilePictureUrl, role),
                     tokenValidatedContext.HttpContext.RequestAborted);
 
                 cache.Set(cacheKey, value: true, _userSyncCacheTtl);

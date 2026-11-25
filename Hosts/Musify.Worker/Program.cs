@@ -30,6 +30,7 @@ services.AddDatabase(configuration);
 services.AddMassTransitConsumers(configuration);
 services.AddObservability(configuration);
 services.AddUploadIntentJobs(configuration);
+services.AddStorageUsageJob(configuration);
 services.AddMediator();
 services.AddDailyMixGenerationJob(configuration);
 services.AddScoped<PlayBackReceiptCleanupJob>();
