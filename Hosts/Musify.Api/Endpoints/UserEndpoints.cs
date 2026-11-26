@@ -39,7 +39,7 @@ namespace Musify.Api.Endpoints
             group.MapGet("/{id}/listening-history", GetListeningHistory)
                 .WithName("GetListeningHistory")
                 .WithSummary("Get A User'S Listening History.")
-                .Produces<IEnumerable<TrackResponse>>()
+                .Produces<IReadOnlyList<TrackResponse>>()
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapGet("/{id}/listening-stats", GetListeningStats)

@@ -8,7 +8,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0
 WORKDIR /src
 
-COPY Directory.Build.props Directory.Packages.props nuget.config ./
+COPY .editorconfig Directory.Build.props Directory.Packages.props nuget.config ./
 COPY Core/Musify.Domain/Domain.csproj                 Core/Musify.Domain/
 COPY Core/Musify.Application/Application.csproj        Core/Musify.Application/
 COPY Core/Musify.Infrastructure/Infrastructure.csproj Core/Musify.Infrastructure/
