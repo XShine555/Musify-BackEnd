@@ -14,8 +14,8 @@ namespace Musify.Domain.ValueObjects
                 pairs.Add(new GenreConflict(b, a));
             }
 
-            var intense = new[] { Genre.Metal, Genre.Punk, Genre.Dubstep, Genre.DrumAndBass };
-            var mellow = new[] { Genre.Classical, Genre.Ambient, Genre.Lofi };
+            var intense = new[] { Genre.Metal, Genre.Punk, Genre.PunkRock, Genre.Dubstep, Genre.DrumAndBass };
+            var mellow = new[] { Genre.Classical, Genre.Orchestral, Genre.Ambient, Genre.DarkAmbient, Genre.Lofi };
 
             foreach (var intenseGenre in intense)
             {

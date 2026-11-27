@@ -42,6 +42,8 @@ dotnet ef database update --project Core/Musify.Infrastructure --startup-project
 
 The connection string comes from user-secrets or `Database__ConnectionString`.
 
+`ExpandGenreCatalog` adds the classifier's styles to the PostgreSQL `genre` enum. Apply the migration before deploying the API and Worker that use the expanded catalog. Regenerate and update client-side genre validation before switching clients to the expanded API. To roll back, first retag any tracks that use the new values. PostgreSQL rejects the rollback if any of those values remain in use.
+
 ## Stream tickets
 
 The API signs with the private key and the gateway verifies with the public one. `keys-init` generates both in `../Deploy/keys/`. Configure `StreamTicket:PrivateKeyPath` (API) and `StreamTicket:PublicKeyPath` (gateway).
