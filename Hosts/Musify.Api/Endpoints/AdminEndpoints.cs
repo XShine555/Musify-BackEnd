@@ -6,9 +6,11 @@ using Musify.Api.Extensions;
 using Musify.Api.Filters;
 using Musify.Api.Mappers;
 using Musify.Application.Administration;
+using Musify.Application.Administration.Models;
 using Musify.Application.Administration.Responses;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Api.Endpoints
 {
@@ -195,13 +197,15 @@ namespace Musify.Api.Endpoints
         static async Task<IResult> GetAdminTracks(
             IMediator mediator,
             string? search,
-            long? ownerUserId,
+            long[]? ownerUserId,
+            Genre? genre,
+            AdminTrackPublicationStatus? status,
             CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {
             var result = await mediator.Send(
-                new GetAdminTracksQuery(search, ownerUserId, pageNumber, pageSize),
+                new GetAdminTracksQuery(search, ownerUserId, genre, status, pageNumber, pageSize),
                 cancellationToken);
             return result switch
             {

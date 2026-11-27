@@ -1,4 +1,5 @@
 using Musify.Application.Administration;
+using Musify.Application.Administration.Models;
 using Musify.Application.Administration.Responses;
 using Musify.Application.Configuration;
 using Musify.Application.Shared;
@@ -43,7 +44,7 @@ namespace Musify.Application.Tests.Administration
                 TestEntities.Track(second, "Beta", lifeCycleStatus: LifeCycleStatus.Removing));
 
             var result = await new GetAdminTracksQueryHandler(Database).Handle(
-                new GetAdminTracksQuery(null, null, 1, 10),
+                new GetAdminTracksQuery(null, null, null, null, 1, 10),
                 TestContext.Current.CancellationToken);
 
             var page = result.AssertSuccess<PaginatedResponse<AdminTrackApplicationResponse>>();
@@ -65,7 +66,7 @@ namespace Musify.Application.Tests.Administration
                 TestEntities.Track(second, "Unrelated"));
 
             var result = await new GetAdminTracksQueryHandler(Database).Handle(
-                new GetAdminTracksQuery("  melody ", null, 1, 10),
+                new GetAdminTracksQuery("  melody ", null, null, null, 1, 10),
                 TestContext.Current.CancellationToken);
 
             var page = result.AssertSuccess<PaginatedResponse<AdminTrackApplicationResponse>>();
@@ -73,18 +74,80 @@ namespace Musify.Application.Tests.Administration
         }
 
         [Fact]
-        public async Task GetAdminTracks_OwnerFilterKeepsOnlyThatOwner()
+        public async Task GetAdminTracks_OwnerFilterKeepsOnlyThoseOwners()
         {
             var first = TestEntities.User(1, "first");
             var second = TestEntities.User(2, "second");
-            await SeedAsync(first, second, TestEntities.Track(first, "Alpha"), TestEntities.Track(second, "Beta"));
+            var third = TestEntities.User(3, "third");
+            await SeedAsync(
+                first,
+                second,
+                third,
+                TestEntities.Track(first, "Alpha"),
+                TestEntities.Track(second, "Beta"),
+                TestEntities.Track(third, "Gamma"));
 
             var result = await new GetAdminTracksQueryHandler(Database).Handle(
-                new GetAdminTracksQuery(null, second.Id, 1, 10),
+                new GetAdminTracksQuery(null, [second.Id, third.Id], null, null, 1, 10),
                 TestContext.Current.CancellationToken);
 
             var page = result.AssertSuccess<PaginatedResponse<AdminTrackApplicationResponse>>();
-            Assert.Equal("Beta", Assert.Single(page.Items).Title);
+            Assert.Equal(["Beta", "Gamma"], page.Items.Select(item => item.Title).Order());
+        }
+
+        [Fact]
+        public async Task GetAdminTracks_TooManyOwners_ReturnsValidationFailed()
+        {
+            var ownerUserIds = Enumerable
+                .Range(1, GetAdminTracksQueryHandler.MaximumOwnerFilterCount + 1)
+                .Select(id => (long)id)
+                .ToList();
+
+            var result = await new GetAdminTracksQueryHandler(Database).Handle(
+                new GetAdminTracksQuery(null, ownerUserIds, null, null, 1, 10),
+                TestContext.Current.CancellationToken);
+
+            result.AssertError<ValidationFailed>();
+        }
+
+        [Fact]
+        public async Task GetAdminTracks_GenreFilterKeepsTracksTaggedWithThatGenre()
+        {
+            var owner = TestEntities.User(1, "owner");
+            await SeedAsync(
+                owner,
+                TestEntities.Track(owner, "Alpha", tags: [Genre.Pop]),
+                TestEntities.Track(owner, "Beta", tags: [Genre.Rock, Genre.Indie]),
+                TestEntities.Track(owner, "Gamma", tags: [Genre.Indie]));
+
+            var result = await new GetAdminTracksQueryHandler(Database).Handle(
+                new GetAdminTracksQuery(null, null, Genre.Indie, null, 1, 10),
+                TestContext.Current.CancellationToken);
+
+            var page = result.AssertSuccess<PaginatedResponse<AdminTrackApplicationResponse>>();
+            Assert.Equal(["Beta", "Gamma"], page.Items.Select(item => item.Title).Order());
+        }
+
+        [Theory]
+        [InlineData(AdminTrackPublicationStatus.Published, new[] { "Playable" })]
+        [InlineData(AdminTrackPublicationStatus.Draft, new[] { "Pending", "Removing" })]
+        public async Task GetAdminTracks_StatusFilterSplitsPlayableTracksFromTheRest(
+            AdminTrackPublicationStatus status,
+            string[] expectedTitles)
+        {
+            var owner = TestEntities.User(1, "owner");
+            await SeedAsync(
+                owner,
+                TestEntities.Track(owner, "Playable"),
+                TestEntities.Track(owner, "Pending", audio: TestEntities.PendingAudio()),
+                TestEntities.Track(owner, "Removing", lifeCycleStatus: LifeCycleStatus.Removing));
+
+            var result = await new GetAdminTracksQueryHandler(Database).Handle(
+                new GetAdminTracksQuery(null, null, null, status, 1, 10),
+                TestContext.Current.CancellationToken);
+
+            var page = result.AssertSuccess<PaginatedResponse<AdminTrackApplicationResponse>>();
+            Assert.Equal(expectedTitles, page.Items.Select(item => item.Title).Order());
         }
 
         [Theory]
@@ -94,7 +157,7 @@ namespace Musify.Application.Tests.Administration
         public async Task GetAdminTracks_InvalidPaging_ReturnsValidationFailed(int pageNumber, int pageSize)
         {
             var result = await new GetAdminTracksQueryHandler(Database).Handle(
-                new GetAdminTracksQuery(null, null, pageNumber, pageSize),
+                new GetAdminTracksQuery(null, null, null, null, pageNumber, pageSize),
                 TestContext.Current.CancellationToken);
 
             result.AssertError<ValidationFailed>();

@@ -196,7 +196,7 @@ namespace Musify.Application.Tests.Administration
                 TestEntities.PlayListCoAuthor(playList, pending, owner, CoAuthorStatus.Pending));
 
             var tracks = await new GetAdminTracksQueryHandler(Database).Handle(
-                new GetAdminTracksQuery(null, null, 1, 10),
+                new GetAdminTracksQuery(null, null, null, null, 1, 10),
                 TestContext.Current.CancellationToken);
             var playLists = await new GetAdminPlayListsQueryHandler(Database).Handle(
                 new GetAdminPlayListsQuery(null, 1, 10),
