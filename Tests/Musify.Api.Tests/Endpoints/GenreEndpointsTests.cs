@@ -69,6 +69,8 @@ namespace Musify.Api.Tests.Endpoints
             var body = await response.Content.ReadFromJsonAsync<List<AvailableGenreResponse>>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.Equal(Enum.GetValues<Genre>().Length, body!.Count);
             Assert.Contains(Genre.Lofi, body.Single(g => g.Genre == Genre.Metal).IncompatibleWith);
+            Assert.Contains(Genre.DarkAmbient, body.Single(g => g.Genre == Genre.PunkRock).IncompatibleWith);
+            Assert.Contains(body, g => g.Genre == Genre.DeepHouse);
         }
 
         [Theory]
@@ -81,12 +83,16 @@ namespace Musify.Api.Tests.Endpoints
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
-        [Fact]
-        public async Task GetTracks_GenreQuery_IsCaseInsensitive()
+        [Theory]
+        [InlineData(Genre.Blues, "blues")]
+        [InlineData(Genre.AlternativeRock, "alternativerock")]
+        public async Task GetTracks_GenreQuery_IsCaseInsensitive(Genre genre, string queryGenre)
         {
-            var title = await SeedTrackAsync(Genre.Blues);
+            var title = await SeedTrackAsync(genre);
 
-            var response = await fixture.CreateAnonymousClient().GetAsync("/tracks?genre=blues&pageSize=100", TestContext.Current.CancellationToken);
+            var response = await fixture.CreateAnonymousClient().GetAsync(
+                $"/tracks?genre={queryGenre}&pageSize=100",
+                TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var body = await response.Content.ReadFromJsonAsync<TracksSearchResponse>(_jsonOptions, TestContext.Current.CancellationToken);

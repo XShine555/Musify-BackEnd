@@ -10,6 +10,8 @@ namespace Musify.Domain.Tests.ValueObjects
         [InlineData(Genre.Classical, Genre.Punk)]
         [InlineData(Genre.Ambient, Genre.Dubstep)]
         [InlineData(Genre.Lofi, Genre.DrumAndBass)]
+        [InlineData(Genre.DarkAmbient, Genre.PunkRock)]
+        [InlineData(Genre.Orchestral, Genre.Metal)]
         public void AreCompatible_IncompatiblePair_ReturnsFalse(Genre first, Genre second)
         {
             Assert.False(GenreCompatibility.AreCompatible(first, second));
@@ -20,6 +22,7 @@ namespace Musify.Domain.Tests.ValueObjects
         [InlineData(Genre.Pop, Genre.Rock)]
         [InlineData(Genre.HipHop, Genre.RnB)]
         [InlineData(Genre.Classical, Genre.Jazz)]
+        [InlineData(Genre.House, Genre.DeepHouse)]
         public void AreCompatible_CompatiblePair_ReturnsTrue(Genre first, Genre second)
         {
             Assert.True(GenreCompatibility.AreCompatible(first, second));
