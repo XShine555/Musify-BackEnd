@@ -51,7 +51,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 ["MassTransit:Username"] = "musify-test",
                 ["MassTransit:Password"] = "musify-test-password",
                 ["Workers:Routes:TemporaryFilesDirectory"] = directory
-            } ).Build();
+            }).Build();
 
             using var s3 = new TransientCopyFailureS3Client(fixture.S3ServiceUrl);
 
@@ -68,7 +68,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                     SecretAccessKey = InfrastructureTestFixture.S3SecretKey,
                     ForcePathStyle = true,
                     UseHttp = true
-                } );
+                });
                 services.AddSingleton<IAmazonS3>(s3);
                 services.AddScoped<IStorageService, StorageService>();
                 services.AddPictureService(configuration);
@@ -78,7 +78,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 services.AddMassTransitConsumers(configuration);
                 services.AddScoped<IEventBus, MassTransitEventBus>();
                 services.Configure<MassTransitHostOptions>(options => options.WaitUntilStarted = true);
-            } ).Build();
+            }).Build();
 
             try
             {

@@ -200,6 +200,11 @@ namespace Musify.Api.Tests.Endpoints
             var strangerId = await CreateUserAsync();
             var trackId = await CreateTrackAsync(ownerId);
             using var ownerClient = fixture.CreateAuthenticatedClient(ownerId);
+            using var scope = fixture.Services.CreateScope();
+            var database = scope.ServiceProvider.GetRequiredService<Database>();
+            var missingUserId = long.MaxValue;
+            while (await database.Users.AnyAsync(user => user.Id == missingUserId, Token))
+                missingUserId--;
 
             using var invalid = await ownerClient.PostAsJsonAsync(
                 $"/tracks/{trackId}/co-authors",
@@ -207,7 +212,7 @@ namespace Musify.Api.Tests.Endpoints
                 Token);
             using var asStranger = await InviteAsync("tracks", trackId, strangerId, inviteeId);
             using var missingTrack = await InviteAsync("tracks", Guid.NewGuid(), ownerId, inviteeId);
-            using var missingUser = await InviteAsync("tracks", trackId, ownerId, long.MaxValue);
+            using var missingUser = await InviteAsync("tracks", trackId, ownerId, missingUserId);
             using var self = await InviteAsync("tracks", trackId, ownerId, ownerId);
             using var first = await InviteAsync("tracks", trackId, ownerId, inviteeId);
             using var duplicate = await InviteAsync("tracks", trackId, ownerId, inviteeId);

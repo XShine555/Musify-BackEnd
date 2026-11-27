@@ -58,7 +58,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var context = Substitute.For<ExecuteContext<ConsumeUploadIntentsArguments>>();
-            context.Arguments.Returns(new ConsumeUploadIntentsArguments([intent.Id, Guid.NewGuid() ] ));
+            context.Arguments.Returns(new ConsumeUploadIntentsArguments([intent.Id, Guid.NewGuid()]));
             var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TimeProvider.System);
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => activity.Execute(context));

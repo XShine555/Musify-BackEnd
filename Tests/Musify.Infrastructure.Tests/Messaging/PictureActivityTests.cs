@@ -44,7 +44,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 registration.AddActivity<ChangeAlbumPictureActivity, ChangeAlbumPictureArguments, ChangeAlbumPictureLog>();
                 registration.AddActivity<ChangePlayListPictureActivity, ChangePlayListPictureArguments, ChangePlayListPictureLog>();
                 registration.AddExecuteActivity<FailAfterChangeActivity, MarkTrackAsFailedArguments>();
-            } );
+            });
 
             await using var provider = services.BuildServiceProvider(validateScopes: true);
             var harness = provider.GetRequiredService<ITestHarness>();

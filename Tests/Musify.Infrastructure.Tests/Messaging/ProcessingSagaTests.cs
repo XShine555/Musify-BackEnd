@@ -7,6 +7,7 @@ using Musify.Application.Events;
 using Musify.Application.Shared;
 using Musify.Infrastructure.MassTransit.RoutingSlip.Builders;
 using Musify.Infrastructure.MassTransit.Sagas;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Messaging
@@ -19,6 +20,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             var starts = 0;
             var services = new ServiceCollection();
             services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Warning));
+            services.AddSingleton<TimeProvider>(TestClock.Create());
             services.AddSingleton<CreateTrackRoutingSlipBuilder>();
             services.AddMassTransitTestHarness(registration =>
             {
@@ -31,13 +33,13 @@ namespace Musify.Infrastructure.Tests.Messaging
                         {
                             Interlocked.Increment(ref starts);
                             return Task.CompletedTask;
-                        } );
-                    } );
+                        });
+                    });
 
                     bus.UseInMemoryOutbox(context);
                     bus.ConfigureEndpoints(context);
-                } );
-            } );
+                });
+            });
 
             await using var provider = services.BuildServiceProvider(validateScopes: true);
             var harness = provider.GetRequiredService<ITestHarness>();
@@ -72,6 +74,7 @@ namespace Musify.Infrastructure.Tests.Messaging
         {
             var services = new ServiceCollection();
             services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Warning));
+            services.AddSingleton<TimeProvider>(TestClock.Create());
             services.AddSingleton<AlbumPictureSourceRoutingSlipBuilder>();
             services.AddMassTransitTestHarness(registration =>
                 registration.AddSagaStateMachine<AlbumProcessingStateMachine, AlbumProcessingState>().InMemoryRepository());
