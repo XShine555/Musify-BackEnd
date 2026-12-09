@@ -20,6 +20,8 @@ namespace Musify.Application.Tracks
                 .AsNoTracking()
                 .Include(t => t.Track.Owner)
                 .Include(t => t.Track.Tags)
+                .Include(t => t.Track.AlbumTracks)
+                .ThenInclude(entry => entry.Album)
                 .Include(t => t.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
                 .ThenInclude(c => c.User)
                 .Where(t => t.UserId == query.UserId)

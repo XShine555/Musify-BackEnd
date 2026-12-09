@@ -34,6 +34,8 @@ namespace Musify.Application.Albums
                 .AsNoTracking()
                 .Include(albumTrack => albumTrack.Track.Owner)
                 .Include(albumTrack => albumTrack.Track.Tags)
+                .Include(albumTrack => albumTrack.Track.AlbumTracks)
+                .ThenInclude(entry => entry.Album)
                 .Include(albumTrack => albumTrack.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
                 .ThenInclude(c => c.User)
                 .Where(albumTrack => albumTrack.AlbumId == request.AlbumId)

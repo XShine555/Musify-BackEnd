@@ -16,5 +16,6 @@ namespace Musify.Api.DataTransferObjects.Tracks
         IReadOnlyCollection<Genre> Tags,
         bool IsExplicit,
         IReadOnlyList<CoAuthorResponse> CoAuthors,
-        ResourceRole Role);
+        ResourceRole Role,
+        IReadOnlyList<TrackAlbumResponse> Albums);
 }

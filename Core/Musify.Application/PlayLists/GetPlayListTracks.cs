@@ -42,6 +42,8 @@ namespace Musify.Application.PlayLists
                 .AsNoTracking()
                 .Include(plt => plt.Track.Owner)
                 .Include(plt => plt.Track.Tags)
+                .Include(plt => plt.Track.AlbumTracks)
+                .ThenInclude(entry => entry.Album)
                 .Include(plt => plt.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
                 .ThenInclude(c => c.User)
                 .Where(plt => plt.PlayListId == request.PlayListId)

@@ -27,6 +27,8 @@ namespace Musify.Application.Likes
                 .AsNoTracking()
                 .Include(like => like.Track.Owner)
                 .Include(like => like.Track.Tags)
+                .Include(like => like.Track.AlbumTracks)
+                .ThenInclude(entry => entry.Album)
                 .Include(like => like.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
                 .ThenInclude(c => c.User)
                 .Where(like => like.UserId == request.UserId && like.Track.LifeCycleStatus == LifeCycleStatus.Active);

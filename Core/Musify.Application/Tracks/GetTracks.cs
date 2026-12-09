@@ -25,6 +25,7 @@ namespace Musify.Application.Tracks
                 .Include(track => track.Owner)
                 .Include(track => track.Tags)
                 .IncludeAcceptedCoAuthors()
+                .IncludeAlbums()
                 .Where(track => track.LifeCycleStatus == LifeCycleStatus.Active)
                 .Where(track => track.UserTracks.Any());
 

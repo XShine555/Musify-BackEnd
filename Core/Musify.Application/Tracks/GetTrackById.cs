@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks.Services;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
@@ -20,6 +21,7 @@ namespace Musify.Application.Tracks
             var entity = await database.Tracks.AsNoTracking()
                 .Include(t => t.Owner)
                 .Include(t => t.Tags)
+                .IncludeAlbums()
                 .Include(t => t.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
                 .ThenInclude(c => c.User)
                 .Where(t => t.Id == request.TrackId && t.LifeCycleStatus == LifeCycleStatus.Active)

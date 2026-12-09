@@ -37,6 +37,7 @@ namespace Musify.Application.Tracks
                 .Include(track => track.Owner)
                 .Include(track => track.Tags)
                 .IncludeAcceptedCoAuthors()
+                .IncludeAlbums()
                 .Where(track => track.OwnerUserId == request.UserId
                     || track.CoAuthors.Any(coAuthor =>
                         coAuthor.UserId == request.UserId && coAuthor.Status == CoAuthorStatus.Accepted));

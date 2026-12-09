@@ -18,7 +18,8 @@ namespace Musify.Application.Tracks.Responses
         IReadOnlyCollection<Genre> Tags,
         bool IsExplicit,
         IReadOnlyList<CoAuthorApplicationResponse> CoAuthors,
-        ResourceRole Role)
+        ResourceRole Role,
+        IReadOnlyList<TrackAlbumApplicationResponse> Albums)
     {
         public static TrackApplicationResponse FromEntity(Track track, int listensCount, long? requestingUserId) =>
             new TrackApplicationResponse(
@@ -39,6 +40,12 @@ namespace Musify.Application.Tracks.Responses
                     .ThenBy(coAuthor => coAuthor.UserId)
                     .Select(coAuthor => new CoAuthorApplicationResponse(coAuthor.UserId, coAuthor.User.Name))
                     .ToList(),
-                TrackAccess.GetRole(track, requestingUserId));
+                TrackAccess.GetRole(track, requestingUserId),
+                track.AlbumTracks
+                    .Where(albumTrack => albumTrack.Album.LifeCycleStatus == LifeCycleStatus.Active)
+                    .OrderBy(albumTrack => albumTrack.AddedAt)
+                    .ThenBy(albumTrack => albumTrack.AlbumId)
+                    .Select(albumTrack => new TrackAlbumApplicationResponse(albumTrack.AlbumId, albumTrack.Album.Title))
+                    .ToList());
     }
 }

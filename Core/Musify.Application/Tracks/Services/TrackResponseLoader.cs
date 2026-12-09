@@ -19,6 +19,11 @@ namespace Musify.Application.Tracks.Services
                 .Include(coAuthor => coAuthor.User)
                 .LoadAsync(cancellationToken);
 
+            await database.AlbumHasTracks
+                .Where(albumTrack => albumTrack.TrackId == track.Id)
+                .Include(albumTrack => albumTrack.Album)
+                .LoadAsync(cancellationToken);
+
             var listensCount = await database.ListeningHistories
                 .CountAsync(listen => listen.TrackId == track.Id && listen.IsCounted, cancellationToken);
 
