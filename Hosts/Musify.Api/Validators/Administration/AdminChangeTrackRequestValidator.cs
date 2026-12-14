@@ -8,6 +8,8 @@ namespace Musify.Api.Validators.Administration
     {
         public AdminChangeTrackRequestValidator()
         {
+            RuleFor(x => x.OwnerUserId).GreaterThan(0);
+
             RuleFor(x => x.Title).TrackTitle();
 
             RuleFor(x => x.Tags).Cascade(CascadeMode.Stop).TrackGenres();

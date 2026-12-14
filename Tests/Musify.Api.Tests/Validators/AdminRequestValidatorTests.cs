@@ -31,12 +31,12 @@ namespace Musify.Api.Tests.Validators
             int? releaseYear = 2020,
             IReadOnlyList<Guid>? trackIds = null,
             string reason = "Reason") =>
-            new AdminChangeAlbumRequest(title, null, releaseYear, trackIds ?? [], reason);
+            new AdminChangeAlbumRequest(1, title, null, releaseYear, trackIds ?? [], reason);
 
         [Fact]
         public void Track_ValidRequest_Passes()
         {
-            var result = _trackValidator.Validate(new AdminChangeTrackRequest("Title", [Genre.Rock], "Reason"));
+            var result = _trackValidator.Validate(new AdminChangeTrackRequest(1, "Title", [Genre.Rock], "Reason"));
 
             Assert.True(result.IsValid);
         }
@@ -46,7 +46,7 @@ namespace Musify.Api.Tests.Validators
         [InlineData("   ")]
         public void Track_BlankReason_Fails(string reason)
         {
-            var result = _trackValidator.Validate(new AdminChangeTrackRequest("Title", [Genre.Rock], reason));
+            var result = _trackValidator.Validate(new AdminChangeTrackRequest(1, "Title", [Genre.Rock], reason));
 
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(AdminChangeTrackRequest.Reason));
         }
@@ -56,7 +56,7 @@ namespace Musify.Api.Tests.Validators
         {
             var reason = new string('a', AdminActivityFieldLimits.ReasonMaxLength + 1);
 
-            var result = _trackValidator.Validate(new AdminChangeTrackRequest("Title", [Genre.Rock], reason));
+            var result = _trackValidator.Validate(new AdminChangeTrackRequest(1, "Title", [Genre.Rock], reason));
 
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(AdminChangeTrackRequest.Reason));
         }
@@ -65,7 +65,7 @@ namespace Musify.Api.Tests.Validators
         public void Track_IncompatibleGenresAndMissingTitle_FailBothFields()
         {
             var result = _trackValidator.Validate(
-                new AdminChangeTrackRequest("", [Genre.Classical, Genre.Metal], "Reason"));
+                new AdminChangeTrackRequest(1, "", [Genre.Classical, Genre.Metal], "Reason"));
 
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(AdminChangeTrackRequest.Title));
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(AdminChangeTrackRequest.Tags));
@@ -87,6 +87,28 @@ namespace Musify.Api.Tests.Validators
             var result = _playListValidator.Validate(PlayList(ownerUserId: ownerUserId));
 
             Assert.Contains(result.Errors, error => error.PropertyName == nameof(AdminChangePlayListRequest.OwnerUserId));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-5)]
+        public void Track_NonPositiveOwner_Fails(long ownerUserId)
+        {
+            var result = _trackValidator.Validate(
+                new AdminChangeTrackRequest(ownerUserId, "Title", [Genre.Rock], "Reason"));
+
+            Assert.Contains(result.Errors, error => error.PropertyName == nameof(AdminChangeTrackRequest.OwnerUserId));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-5)]
+        public void Album_NonPositiveOwner_Fails(long ownerUserId)
+        {
+            var result = _albumValidator.Validate(
+                new AdminChangeAlbumRequest(ownerUserId, "Title", null, 2020, [], "Reason"));
+
+            Assert.Contains(result.Errors, error => error.PropertyName == nameof(AdminChangeAlbumRequest.OwnerUserId));
         }
 
         [Fact]

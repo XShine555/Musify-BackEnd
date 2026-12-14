@@ -19,6 +19,7 @@ namespace Musify.Application.Administration
     public record AdminChangeAlbumCommand(
         long ActorUserId,
         Guid AlbumId,
+        long OwnerUserId,
         string Title,
         string? Description,
         int? ReleaseYear,
@@ -50,6 +51,18 @@ namespace Musify.Application.Administration
                 return new NotFound($"Album {request.AlbumId} not found");
             }
 
+            var owner = await database.Users
+                .SingleOrDefaultAsync(user => user.Id == request.OwnerUserId, cancellationToken);
+            if (owner == null)
+            {
+                logger.LogInformation("User {UserId} not found", request.OwnerUserId);
+                return new NotFound($"User {request.OwnerUserId} not found");
+            }
+
+            // The track list is validated against the new owner, because an album only holds its owner's tracks.
+            var ownerChanged = album.OwnerUserId != owner.Id;
+            album.OwnerUserId = owner.Id;
+            album.Owner = owner;
             AlbumChangeService.ApplyDetails(album, request.Title, request.Description, request.ReleaseYear);
 
             var tracksError = await AlbumChangeService.ReplaceTracksAsync(
@@ -68,6 +81,16 @@ namespace Musify.Application.Administration
                 album.Title,
                 AdminChange.Updated,
                 request.Reason);
+            if (ownerChanged)
+            {
+                activityRecorder.Record(
+                    request.ActorUserId,
+                    AdminResourceKind.Album,
+                    album.Id,
+                    album.Title,
+                    AdminChange.OwnerTransferred,
+                    request.Reason);
+            }
 
             try
             {

@@ -8,6 +8,8 @@ namespace Musify.Api.Validators.Administration
     {
         public AdminChangeAlbumRequestValidator(TimeProvider timeProvider)
         {
+            RuleFor(x => x.OwnerUserId).GreaterThan(0);
+
             RuleFor(x => x.Title).AlbumTitle();
 
             RuleFor(x => x.Description).AlbumDescription();

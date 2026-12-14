@@ -96,7 +96,7 @@ namespace Musify.Api.Endpoints
 
             group.MapPut("/tracks/{trackId}", AdminChangeTrack)
                 .WithName("AdminChangeTrack")
-                .WithSummary("Change A Track Title And Genres As An Administrator.")
+                .WithSummary("Change A Track Owner, Title And Genres As An Administrator.")
                 .AddEndpointFilter<ValidationFilter<AdminChangeTrackRequest>>()
                 .Produces<AdminTrackResponse>()
                 .ProducesValidationProblem()
@@ -118,7 +118,7 @@ namespace Musify.Api.Endpoints
 
             group.MapPut("/albums/{albumId}", AdminChangeAlbum)
                 .WithName("AdminChangeAlbum")
-                .WithSummary("Change An Album Details And Tracks As An Administrator.")
+                .WithSummary("Change An Album Owner, Details And Tracks As An Administrator.")
                 .AddEndpointFilter<ValidationFilter<AdminChangeAlbumRequest>>()
                 .Produces<AdminAlbumResponse>()
                 .ProducesValidationProblem()
@@ -326,6 +326,7 @@ namespace Musify.Api.Endpoints
                 new AdminChangeTrackCommand(
                     currentUser.RequiredId,
                     trackId,
+                    request.OwnerUserId,
                     request.Title,
                     request.Tags,
                     request.Reason),
@@ -373,6 +374,7 @@ namespace Musify.Api.Endpoints
                 new AdminChangeAlbumCommand(
                     currentUser.RequiredId,
                     albumId,
+                    request.OwnerUserId,
                     request.Title,
                     request.Description,
                     request.ReleaseYear,

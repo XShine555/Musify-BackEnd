@@ -88,7 +88,7 @@ namespace Musify.Api.Tests.Endpoints
 
             var change = await client.PutAsJsonAsync(
                 $"/admin/tracks/{id}",
-                new AdminChangeTrackRequest("Title", [Genre.Pop], "Reason"),
+                new AdminChangeTrackRequest(1, "Title", [Genre.Pop], "Reason"),
                 TestContext.Current.CancellationToken);
             var deletion = await client.PostAsJsonAsync(
                 $"/admin/albums/{id}/deletion",
@@ -243,7 +243,7 @@ namespace Musify.Api.Tests.Endpoints
 
             var response = await fixture.CreateAdministratorClient(administratorId).PutAsJsonAsync(
                 $"/admin/tracks/{Guid.NewGuid()}",
-                new AdminChangeTrackRequest("Title", [Genre.Pop], "Reason"),
+                new AdminChangeTrackRequest(1, "Title", [Genre.Pop], "Reason"),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

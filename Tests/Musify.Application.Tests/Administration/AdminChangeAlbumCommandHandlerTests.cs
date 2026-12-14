@@ -22,10 +22,11 @@ namespace Musify.Application.Tests.Administration
         static AdminChangeAlbumCommand Command(
             long actorUserId,
             Guid albumId,
+            long ownerUserId,
             IReadOnlyList<Guid> trackIds,
             string reason = "Moderation") =>
             new AdminChangeAlbumCommand(
-                actorUserId, albumId, "  New Title  ", "  New description  ", 2020, trackIds, reason);
+                actorUserId, albumId, ownerUserId, "  New Title  ", "  New description  ", 2020, trackIds, reason);
 
         [Fact]
         public async Task Handle_ValidRequest_ChangesAlbumAndRecordsActivity()
@@ -41,7 +42,7 @@ namespace Musify.Application.Tests.Administration
                 new AlbumHasTrack { AlbumId = album.Id, TrackId = second.Id, TrackNumber = 2, AddedAt = TestClock.Now });
 
             var result = await CreateHandler().Handle(
-                Command(administrator.Id, album.Id, [second.Id, first.Id]),
+                Command(administrator.Id, album.Id, owner.Id, [second.Id, first.Id]),
                 TestContext.Current.CancellationToken);
 
             var response = result.AssertSuccess<AdminAlbumApplicationResponse>();
@@ -65,6 +66,72 @@ namespace Musify.Application.Tests.Administration
         }
 
         [Fact]
+        public async Task Handle_OwnerChangedWithTheNewOwnersTracks_TransfersTheAlbumAndRecordsTheTransfer()
+        {
+            var owner = TestEntities.User(1, "owner");
+            var newOwner = TestEntities.User(2, "new-owner");
+            var administrator = TestEntities.User(3, "administrator");
+            var newOwnerTrack = TestEntities.Track(newOwner, "Track");
+            var album = TestEntities.Album(owner.Id);
+            await SeedAsync(owner, newOwner, administrator, newOwnerTrack, album);
+
+            var result = await CreateHandler().Handle(
+                Command(administrator.Id, album.Id, newOwner.Id, [newOwnerTrack.Id]),
+                TestContext.Current.CancellationToken);
+
+            var response = result.AssertSuccess<AdminAlbumApplicationResponse>();
+            Assert.Equal(newOwner.Id, response.OwnerUserId);
+            Assert.Equal("new-owner", response.OwnerName);
+
+            Database.ChangeTracker.Clear();
+            var stored = await Database.Albums.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(newOwner.Id, stored.OwnerUserId);
+
+            var changes = await Database.AdminActivities
+                .Select(activity => activity.Change)
+                .ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(2, changes.Count);
+            Assert.Contains(AdminChange.Updated, changes);
+            Assert.Contains(AdminChange.OwnerTransferred, changes);
+        }
+
+        [Fact]
+        public async Task Handle_OwnerChangedKeepingTheOldOwnersTracks_ReturnsValidationFailedAndChangesNothing()
+        {
+            var owner = TestEntities.User(1, "owner");
+            var newOwner = TestEntities.User(2, "new-owner");
+            var ownerTrack = TestEntities.Track(owner, "Track");
+            var album = TestEntities.Album(owner.Id);
+            await SeedAsync(owner, newOwner, ownerTrack, album);
+
+            var result = await CreateHandler().Handle(
+                Command(newOwner.Id, album.Id, newOwner.Id, [ownerTrack.Id]),
+                TestContext.Current.CancellationToken);
+
+            var error = result.AssertError<ValidationFailed>();
+            Assert.Contains(error.Issues, issue => issue.Key == "TrackIds");
+            Database.ChangeTracker.Clear();
+            var stored = await Database.Albums.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(owner.Id, stored.OwnerUserId);
+            Assert.Empty(await Database.AdminActivities.ToListAsync(TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
+        public async Task Handle_NewOwnerMissing_ReturnsNotFound()
+        {
+            var owner = TestEntities.User(1, "owner");
+            var album = TestEntities.Album(owner.Id);
+            await SeedAsync(owner, album);
+
+            var result = await CreateHandler().Handle(
+                Command(owner.Id, album.Id, 999, []),
+                TestContext.Current.CancellationToken);
+
+            result.AssertError<NotFound>();
+            Assert.Empty(await Database.AdminActivities.ToListAsync(TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
         public async Task Handle_TrackOfAnotherUser_ReturnsValidationFailedAgainstTheAlbumOwner()
         {
             var owner = TestEntities.User(1, "owner");
@@ -74,7 +141,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, administrator, administratorTrack, album);
 
             var result = await CreateHandler().Handle(
-                Command(administrator.Id, album.Id, [administratorTrack.Id]),
+                Command(administrator.Id, album.Id, owner.Id, [administratorTrack.Id]),
                 TestContext.Current.CancellationToken);
 
             var error = result.AssertError<ValidationFailed>();
@@ -91,7 +158,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, removing, album);
 
             var result = await CreateHandler().Handle(
-                Command(owner.Id, album.Id, [removing.Id]),
+                Command(owner.Id, album.Id, owner.Id, [removing.Id]),
                 TestContext.Current.CancellationToken);
 
             result.AssertError<ValidationFailed>();
@@ -104,7 +171,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner);
 
             var result = await CreateHandler().Handle(
-                Command(owner.Id, Guid.NewGuid(), []),
+                Command(owner.Id, Guid.NewGuid(), owner.Id, []),
                 TestContext.Current.CancellationToken);
 
             result.AssertError<NotFound>();
@@ -118,7 +185,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, album);
 
             var result = await CreateHandler().Handle(
-                Command(owner.Id, album.Id, [], reason: ""),
+                Command(owner.Id, album.Id, owner.Id, [], reason: ""),
                 TestContext.Current.CancellationToken);
 
             var error = result.AssertError<ValidationFailed>();
