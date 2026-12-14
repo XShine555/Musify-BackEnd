@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayBack;
@@ -22,11 +23,13 @@ namespace Musify.Application.Tests.PlayBack
 
         readonly Guid _deviceId = Guid.NewGuid();
 
+        readonly FakeTimeProvider _registrationClock = TestClock.Create();
+
         PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TestClock.Create());
 
         CancellationToken Token => TestContext.Current.CancellationToken;
 
-        RegisterPlayBackDeviceCommandHandler RegisterHandler => new RegisterPlayBackDeviceCommandHandler(Database, DeviceStore, _eventBus, TestClock.Create());
+        RegisterPlayBackDeviceCommandHandler RegisterHandler => new RegisterPlayBackDeviceCommandHandler(Database, DeviceStore, _eventBus, _registrationClock);
 
         async Task<RegisterPlayBackDeviceResult> RegisterAsync(
             string name = "Chrome - Windows",
@@ -195,7 +198,7 @@ namespace Musify.Application.Tests.PlayBack
             var secondId = Guid.NewGuid();
             var staleId = Guid.NewGuid();
             await RegisterAsync(name: "First", id: _deviceId);
-            await Task.Delay(5, Token);
+            _registrationClock.Advance(TimeSpan.FromSeconds(1));
             await RegisterAsync(name: "Second", id: secondId, type: PlayBackDeviceType.Mobile);
             await RegisterAsync(name: "Stale", id: staleId);
             await RegisterAsync(name: "Other user", userId: 2);
