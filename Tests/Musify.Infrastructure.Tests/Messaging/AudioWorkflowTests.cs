@@ -51,7 +51,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 });
 
             var transcoder = Substitute.For<IAudioTranscoderService>();
-            transcoder.TranscodeToAudioFileAsync(Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            transcoder.TranscodeToAudioFilesAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(async call =>
                 {
                     var outputDirectory = call.ArgAt<string>(1);

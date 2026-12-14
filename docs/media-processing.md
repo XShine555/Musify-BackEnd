@@ -19,7 +19,17 @@ Activities of one workflow must see the same filesystem at the same absolute pat
 
 ## Audio
 
-`AudioTranscoderService` runs ffmpeg and produces one `audio.m4a` in a `transcoded` child directory (configurable codec, bitrate, sample rate and profile, with `+faststart`). Only that directory is uploaded, so the source audio is never uploaded by accident. A single timeout covers input, output and the process, and cancellation stops the whole process tree. A missing destination key or an invalid duration faults the workflow instead of reporting success.
+`AudioTranscoderService` runs ffmpeg and produces up to three AAC files in a `transcoded` child directory (configurable codec, bitrates, sample rate and profile, with `+faststart`). Only that directory is uploaded, so the source audio is never uploaded by accident. Each ffmpeg run has its own timeout, and cancellation stops the whole process tree. A missing destination key or an invalid duration faults the workflow instead of reporting success.
+
+ffmpeg reads the source as a file, because m4a files with a trailing index cannot be read from a pipe. The upload is untrusted, so the input is limited to local files (`-protocol_whitelist`) and to the demuxers of the accepted formats (`-format_whitelist`): playlist formats can pull in other files. A new upload format needs its demuxer in that list. `OutputFileName` must match `StreamGateway:AudioFileName`.
+
+| File | Quality | Bitrate (`AudioTranscoder:Ffmpeg`) | Generated when the source is |
+| --- | --- | --- | --- |
+| `audio.m4a` | Medium (default) | `MediumBitrateKbps`, 128 | Always |
+| `audio-low.m4a` | Low | `LowBitrateKbps`, 64 | Over 1.2 x low |
+| `audio-high.m4a` | High | `HighBitrateKbps`, 256 | Over 1.2 x medium |
+
+No file is encoded above the source bitrate. The bitrate is read from the audio stream, or from the whole file when the codec does not report it; when neither is known all three are generated. Lossless sources get all three. Codec efficiency is not considered. Tracks processed earlier only have `audio.m4a`.
 
 ## Failures
 

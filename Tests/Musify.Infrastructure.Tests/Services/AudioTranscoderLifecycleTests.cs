@@ -12,13 +12,13 @@ namespace Musify.Infrastructure.Tests.Services
         public static bool SupportsExecutableScripts => !OperatingSystem.IsWindows();
 
         [Fact(Skip = "This test requires executable Unix scripts.", SkipUnless = nameof(SupportsExecutableScripts))]
-        public async Task CancellationDuringInputCopy_StopsTheProcess()
+        public async Task CancellationDuringExecution_StopsTheProcess()
         {
             await VerifyStoppedProcessAsync(triggerTimeout: false);
         }
 
         [Fact(Skip = "This test requires executable Unix scripts.", SkipUnless = nameof(SupportsExecutableScripts))]
-        public async Task TimeoutDuringInputCopy_StopsTheProcess()
+        public async Task TimeoutDuringExecution_StopsTheProcess()
         {
             await VerifyStoppedProcessAsync(triggerTimeout: true);
         }
@@ -47,8 +47,12 @@ namespace Musify.Infrastructure.Tests.Services
                 };
                 var service = new AudioTranscoderService(NullLogger<AudioTranscoderService>.Instance, configuration);
                 using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-                await using var input = new MemoryStream(new byte[2 * 1024 * 1024]);
-                var execution = service.TranscodeToAudioFileAsync(input, directory, cancellation.Token);
+                var sourcePath = Path.Combine(directory, "source.mp3");
+                await File.WriteAllBytesAsync(
+                    sourcePath,
+                    new byte[2 * 1024 * 1024],
+                    TestContext.Current.CancellationToken);
+                var execution = service.TranscodeToAudioFilesAsync(sourcePath, directory, cancellation.Token);
 
                 var pidPath = Path.Combine(directory, "fake.pid");
                 using var startupTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));

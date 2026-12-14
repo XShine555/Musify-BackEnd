@@ -13,21 +13,37 @@ namespace Musify.Infrastructure.Services
     {
         record FfmpegExecutionResult(int ExitCode, string StandardOutput, string StandardError);
 
+        const string SourceFormats = "mp3,mov,aac,wav,flac,ogg,asf,aiff,matroska";
+
         [GeneratedRegex(@"Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)", RegexOptions.IgnoreCase)]
         private static partial Regex DurationRegex();
 
-        public async Task<AudioTranscodeResult> TranscodeToAudioFileAsync(Stream audioStream, string destinationPath, CancellationToken cancellationToken)
+        [GeneratedRegex(@"^\s*Stream #.*?: Audio:.*?\b(\d+) kb/s", RegexOptions.Multiline)]
+        private static partial Regex AudioStreamBitrateRegex();
+
+        [GeneratedRegex(@"^\s*Duration:.*?bitrate: (\d+) kb/s", RegexOptions.Multiline)]
+        private static partial Regex ContainerBitrateRegex();
+
+        public async Task<AudioTranscodeResult> TranscodeToAudioFilesAsync(
+            string sourceFilePath,
+            string destinationPath,
+            CancellationToken cancellationToken)
         {
             Directory.CreateDirectory(destinationPath);
 
             logger.LogInformation("Starting audio transcoding for {DestinationPath}", destinationPath);
 
+            var sourceBitrateKbps = await GetSourceBitrateKbpsAsync(sourceFilePath, destinationPath, cancellationToken);
+            var renditions = AudioRenditionPlanner.Plan(sourceBitrateKbps, audioConfiguration.Ffmpeg);
+
+            logger.LogInformation("Source bitrate is {SourceBitrateKbps} kb/s, generating {RenditionCount} renditions",
+                sourceBitrateKbps, renditions.Count);
+
             var executionResult = await ExecuteFfmpegAsync(
-                BuildAudioFileArguments(destinationPath, audioConfiguration.Ffmpeg),
+                BuildAudioFileArguments(sourceFilePath, destinationPath, audioConfiguration.Ffmpeg, renditions),
                 destinationPath,
-                "TranscodeToAudioFile",
-                cancellationToken,
-                inputStream: audioStream);
+                "TranscodeToAudioFiles",
+                cancellationToken);
 
             if (executionResult.ExitCode != 0)
             {
@@ -41,6 +57,30 @@ namespace Musify.Infrastructure.Services
             var outputPath = Path.Combine(destinationPath, audioConfiguration.Ffmpeg.OutputFileName);
             var duration = await GetAudioDurationAsync(outputPath, cancellationToken);
             return new AudioTranscodeResult(executionResult.ExitCode, duration);
+        }
+
+        async Task<int?> GetSourceBitrateKbpsAsync(
+            string sourceFilePath,
+            string workingDirectory,
+            CancellationToken cancellationToken)
+        {
+            var executionResult = await ExecuteFfmpegAsync(
+                BuildProbeSourceArguments(sourceFilePath),
+                workingDirectory,
+                "ProbeSourceBitrate",
+                cancellationToken);
+
+            var match = AudioStreamBitrateRegex().Match(executionResult.StandardError);
+            if (!match.Success)
+                match = ContainerBitrateRegex().Match(executionResult.StandardError);
+
+            if (!match.Success)
+            {
+                logger.LogWarning("Could not determine the source bitrate of {SourceFilePath}", sourceFilePath);
+                return null;
+            }
+
+            return int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
         }
 
         async Task<TimeSpan> GetAudioDurationAsync(string filePath, CancellationToken cancellationToken)
@@ -110,8 +150,7 @@ namespace Musify.Infrastructure.Services
             string arguments,
             string workingDirectory,
             string operationName,
-            CancellationToken cancellationToken,
-            Stream? inputStream = null)
+            CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -119,34 +158,16 @@ namespace Musify.Infrastructure.Services
             executionCancellation.CancelAfter(audioConfiguration.TranscodingTimeout);
             var executionToken = executionCancellation.Token;
 
-            using var process = BuildProcess(arguments, workingDirectory, redirectStandardInput: inputStream != null);
+            using var process = BuildProcess(arguments, workingDirectory);
             process.Start();
 
             logger.LogDebug("[{Operation}] ffmpeg started (PID: {ProcessId})", operationName, process.Id);
 
-            var outputTask = process.StandardOutput.ReadToEndAsync();
-            var errorTask = process.StandardError.ReadToEndAsync();
+            var outputTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+            var errorTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
 
             try
             {
-                if (inputStream != null)
-                {
-                    if (inputStream.CanSeek)
-                        inputStream.Position = 0;
-
-                    try
-                    {
-                        await inputStream.CopyToAsync(process.StandardInput.BaseStream, executionToken);
-                        process.StandardInput.Close();
-                    }
-                    catch (IOException exception)
-                    {
-                        // ffmpeg closed its input early, for example because the input is invalid.
-                        // The exit code reported below tells the caller what happened.
-                        logger.LogWarning(exception, "[{Operation}] ffmpeg closed its input before the stream was fully written", operationName);
-                    }
-                }
-
                 await process.WaitForExitAsync(executionToken);
 
                 return new FfmpegExecutionResult(process.ExitCode, await outputTask, await errorTask);
@@ -163,7 +184,8 @@ namespace Musify.Infrastructure.Services
                     try
                     {
                         process.Kill(entireProcessTree: true);
-                        await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                        await process.WaitForExitAsync(CancellationToken.None)
+                            .WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
                     }
                     catch (Exception exception)
                     {
@@ -173,7 +195,8 @@ namespace Musify.Infrastructure.Services
 
                 try
                 {
-                    await Task.WhenAll(outputTask, errorTask).WaitAsync(TimeSpan.FromSeconds(5));
+                    await Task.WhenAll(outputTask, errorTask)
+                        .WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
                 }
                 catch (Exception exception)
                 {
@@ -182,7 +205,7 @@ namespace Musify.Infrastructure.Services
             }
         }
 
-        Process BuildProcess(string arguments, string workingDirectory, bool redirectStandardInput)
+        Process BuildProcess(string arguments, string workingDirectory)
             => new Process()
             {
                 StartInfo = new ProcessStartInfo
@@ -190,7 +213,6 @@ namespace Musify.Infrastructure.Services
                     FileName = audioConfiguration.Ffmpeg.ExecutableName,
                     WorkingDirectory = workingDirectory,
                     Arguments = arguments,
-                    RedirectStandardInput = redirectStandardInput,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     UseShellExecute = false,
@@ -198,19 +220,33 @@ namespace Musify.Infrastructure.Services
                 }
             };
 
-        static string BuildAudioFileArguments(string outputDirectory, FfmpegConfiguration ffmpegConfiguration)
+        static string BuildAudioFileArguments(
+            string sourceFilePath,
+            string outputDirectory,
+            FfmpegConfiguration ffmpegConfiguration,
+            IReadOnlyList<AudioRendition> renditions)
         {
-            var outputPath = Path.Combine(outputDirectory, ffmpegConfiguration.OutputFileName);
+            var inputArguments = BuildSourceInputArguments(sourceFilePath);
+            var outputs = renditions.Select(rendition =>
+                BuildOutputArguments(outputDirectory, ffmpegConfiguration, rendition));
+
+            return $"-y -hide_banner -loglevel error {inputArguments} {string.Join(' ', outputs)}";
+        }
+
+        static string BuildOutputArguments(
+            string outputDirectory,
+            FfmpegConfiguration ffmpegConfiguration,
+            AudioRendition rendition)
+        {
+            var outputPath = Path.Combine(outputDirectory, rendition.FileName);
             var additionalArguments = string.IsNullOrWhiteSpace(ffmpegConfiguration.AdditionalArguments)
                 ? string.Empty
                 : $" {ffmpegConfiguration.AdditionalArguments.Trim()}";
 
-            return "-y -hide_banner -loglevel error " +
-                   "-i pipe:0 " +
-                   "-vn " +
+            return "-vn " +
                    "-map 0:a " +
                    $"-c:a {ffmpegConfiguration.AudioCodec} " +
-                   $"-b:a {ffmpegConfiguration.AudioBitrate} " +
+                   $"-b:a {rendition.BitrateKbps}k " +
                    $"-ac {ffmpegConfiguration.AudioChannels} " +
                    $"-ar {ffmpegConfiguration.AudioSampleRate} " +
                    $"-profile:a {ffmpegConfiguration.AudioProfile} " +
@@ -218,6 +254,12 @@ namespace Musify.Infrastructure.Services
                    additionalArguments +
                    $" \"{outputPath}\"";
         }
+
+        static string BuildProbeSourceArguments(string filePath)
+            => $"-hide_banner {BuildSourceInputArguments(filePath)}";
+
+        static string BuildSourceInputArguments(string filePath)
+            => $"-nostdin -protocol_whitelist file -format_whitelist {SourceFormats} -i \"{filePath}\"";
 
         static string BuildValidateAudioArguments(string filePath)
             => $"-v error -i \"{filePath}\" -map 0:a:0 -f null -";

@@ -11,10 +11,22 @@ namespace Musify.Infrastructure.Configuration
         public string OutputFileName { get; set; } = "audio.m4a";
 
         [Required]
-        public string AudioCodec { get; set; } = "aac";
+        public string LowQualityOutputFileName { get; set; } = "audio-low.m4a";
 
         [Required]
-        public string AudioBitrate { get; set; } = "128k";
+        public string HighQualityOutputFileName { get; set; } = "audio-high.m4a";
+
+        [Required]
+        public string AudioCodec { get; set; } = "aac";
+
+        [Range(8, 512)]
+        public int LowBitrateKbps { get; set; } = 64;
+
+        [Range(8, 512)]
+        public int MediumBitrateKbps { get; set; } = 128;
+
+        [Range(8, 512)]
+        public int HighBitrateKbps { get; set; } = 256;
 
         [Range(1, 8)]
         public int AudioChannels { get; set; } = 2;

@@ -23,14 +23,10 @@ namespace Musify.Infrastructure.MassTransit.Activities.Audio
 
             var outputDirectory = Path.Combine(workingDirectory, "transcoded");
 
-            AudioTranscodeResult result;
-            await using (var source = File.OpenRead(sourceFilePath))
-            {
-                result = await audioTranscoder.TranscodeToAudioFileAsync(
-                    source,
-                    outputDirectory,
-                    executeContext.CancellationToken);
-            }
+            var result = await audioTranscoder.TranscodeToAudioFilesAsync(
+                sourceFilePath,
+                outputDirectory,
+                executeContext.CancellationToken);
 
             if (result.StatusCode != 0)
             {

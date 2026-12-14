@@ -4,7 +4,7 @@ Audio plays without its bytes passing through the API. The API issues a short-li
 
 ## Format
 
-Each track is transcoded to one `audio.m4a` (AAC, `+faststart` so range seeking works) under `Tracks/ProcessedAudios/{AudioFolderName}/`. The player downloads it with HTTP range requests. There is one quality; multi-bitrate would mean several files and a client choice at playback start.
+Each track is transcoded to AAC files (`+faststart` so range seeking works) under `Tracks/ProcessedAudios/{AudioFolderName}/`: `audio.m4a` and, depending on the source, `audio-low.m4a` and `audio-high.m4a` (see [media-processing.md](media-processing.md)). The stream endpoint always returns `audio.m4a`, downloaded with HTTP range requests; the client cannot choose a quality yet.
 
 ## Flow
 
