@@ -64,6 +64,9 @@ namespace Musify.Infrastructure.Jobs
             var audioBytes = 0L;
             var imageBytes = 0L;
             var metadataBytes = 0L;
+            var audioFiles = 0L;
+            var imageFiles = 0L;
+            var metadataFiles = 0L;
 
             foreach (var prefix in GetContentPrefixes())
             {
@@ -73,11 +76,20 @@ namespace Musify.Infrastructure.Jobs
                     cancellationToken))
                 {
                     if (IsAudio(item.Key))
+                    {
                         audioBytes += item.SizeBytes;
+                        audioFiles++;
+                    }
                     else if (IsImage(item.Key))
+                    {
                         imageBytes += item.SizeBytes;
+                        imageFiles++;
+                    }
                     else
+                    {
                         metadataBytes += item.SizeBytes;
+                        metadataFiles++;
+                    }
                 }
             }
 
@@ -87,7 +99,10 @@ namespace Musify.Infrastructure.Jobs
                 MeasuredAt = now,
                 AudioBytes = audioBytes,
                 ImageBytes = imageBytes,
-                MetadataBytes = metadataBytes
+                MetadataBytes = metadataBytes,
+                AudioFileCount = audioFiles,
+                ImageFileCount = imageFiles,
+                MetadataFileCount = metadataFiles
             });
             await database.SaveChangesAsync(cancellationToken);
 

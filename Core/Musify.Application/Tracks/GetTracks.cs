@@ -18,6 +18,8 @@ namespace Musify.Application.Tracks
     public class GetTracksQueryHandler(IDatabase database)
         : IQueryHandler<GetTracksQuery, GetTracksResult>
     {
+        const int MaximumSearchTerms = 10;
+
         public async ValueTask<GetTracksResult> Handle(GetTracksQuery request, CancellationToken cancellationToken)
         {
             var tracksQuery = database.Tracks
@@ -29,10 +31,18 @@ namespace Musify.Application.Tracks
                 .Where(track => track.LifeCycleStatus == LifeCycleStatus.Active)
                 .Where(track => track.UserTracks.Any());
 
-            if (!string.IsNullOrEmpty(request.Name))
+            var normalizedName = request.Name?.Trim().ToUpperInvariant() ?? string.Empty;
+
+            // Every word has to be found somewhere, so "queen rock" narrows to the rock songs by Queen.
+            foreach (var term in GetSearchTerms(normalizedName))
             {
-                var normalizedName = request.Name.Trim().ToUpperInvariant();
-                tracksQuery = tracksQuery.Where(track => track.NormalizedTitle.Contains(normalizedName));
+                var genres = GenreSearch.Match(term);
+                tracksQuery = tracksQuery.Where(track =>
+                    track.NormalizedTitle.Contains(term)
+                    || track.Owner.NormalizedName.Contains(term)
+                    || track.CoAuthors.Any(coAuthor =>
+                        coAuthor.Status == CoAuthorStatus.Accepted && coAuthor.User.NormalizedName.Contains(term))
+                    || track.Tags.Any(tag => genres.Contains(tag.Tag)));
             }
 
             if (request.Genre != null)
@@ -44,7 +54,8 @@ namespace Musify.Application.Tracks
             var totalCount = await tracksQuery.CountAsync(cancellationToken);
 
             var pagedEntities = await tracksQuery
-                .OrderByDescending(track => track.CreatedAt)
+                .OrderByDescending(track => normalizedName != string.Empty && track.NormalizedTitle.Contains(normalizedName))
+                .ThenByDescending(track => track.CreatedAt)
                 .ThenBy(track => track.Id)
                 .Select(track => new { Track = track, ListensCount = track.ListeningHistories.Count(l => l.IsCounted) })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
@@ -61,6 +72,16 @@ namespace Musify.Application.Tracks
                 pagedEntities.TotalItemCount,
                 pagedEntities.HasPreviousPage,
                 pagedEntities.HasNextPage);
+        }
+
+        static IEnumerable<string> GetSearchTerms(string search)
+        {
+            var terms = search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+            // A lone "-" or "&" between words is punctuation, not something to look for.
+            var words = terms.Where(term => term.Any(char.IsLetterOrDigit)).ToArray();
+
+            return (words.Length > 0 ? words : terms).Distinct().Take(MaximumSearchTerms);
         }
     }
 }

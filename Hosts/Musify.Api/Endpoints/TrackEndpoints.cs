@@ -24,7 +24,7 @@ namespace Musify.Api.Endpoints
 
             group.MapGet("/", GetTracks)
                 .WithName("GetTracks")
-                .WithSummary("Get Paginated Tracks, Optionally Filtered By Name And Genre.")
+                .WithSummary("Get Paginated Tracks, Optionally Searched By Title, Author And Genre Words And Filtered By Genre.")
                 .Produces<TrackSearchResultsResponse>()
                 .ProducesValidationProblem();
 

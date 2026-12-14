@@ -79,12 +79,13 @@ namespace Musify.Api.Tests.Mappers
 
             var overview = AdminResponseMapper.ToResponse(new AdminOverviewApplicationResponse(5, 6, 7, [activity]));
             var storage = AdminResponseMapper.ToResponse(
-                new StorageUsageApplicationResponse(1000, 600, 300, 200, 100, TestClock.Now));
+                new StorageUsageApplicationResponse(1000, 600, 300, 200, 100, TestClock.Now, 3, 2, 1));
 
             Assert.Equal((5, 6, 7), (overview.TrackCount, overview.PlayListCount, overview.AlbumCount));
             Assert.Equal("Resource", Assert.Single(overview.RecentActivity).ResourceName);
             Assert.Equal((1000L, 600L, 300L, 200L, 100L), (
                 storage.CapacityBytes, storage.UsedBytes, storage.AudioBytes, storage.ImageBytes, storage.MetadataBytes));
+            Assert.Equal((3L, 2L, 1L), (storage.AudioFileCount, storage.ImageFileCount, storage.MetadataFileCount));
         }
 
         [Fact]

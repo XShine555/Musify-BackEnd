@@ -49,6 +49,61 @@ namespace Musify.Application.Tests.Tracks
             Assert.Equal("Bohemian Rhapsody", item.Track.Title);
         }
 
+        [Theory]
+        [InlineData("queen", new[] { "Under Pressure", "Radio Ga Ga" })]
+        [InlineData("bowie", new[] { "Under Pressure" })]
+        [InlineData("queen rock", new[] { "Under Pressure" })]
+        [InlineData("synth-pop", new[] { "Radio Ga Ga" })]
+        [InlineData("pressure - queen", new[] { "Under Pressure" })]
+        [InlineData("queen jazz", new string[0])]
+        [InlineData("prince", new string[0])]
+        public async Task Handle_Search_MatchesEveryWordAgainstTitleAuthorsAndGenres(string search, string[] expected)
+        {
+            var queen = TestEntities.User(1, "Queen");
+            var bowie = TestEntities.User(2, "David Bowie");
+            var prince = TestEntities.User(3, "Prince");
+            var pressure = TestEntities.Track(queen, "Under Pressure", tags: [Genre.Rock]);
+            var radio = TestEntities.Track(queen, "Radio Ga Ga", tags: [Genre.Synthpop]);
+            pressure.CreatedAt = radio.CreatedAt.AddDays(1);
+            await SeedAsync(
+                queen, bowie, prince, pressure, radio,
+                new TrackCoAuthor
+                {
+                    TrackId = pressure.Id, UserId = bowie.Id, InvitedByUserId = queen.Id,
+                    Status = CoAuthorStatus.Accepted, InvitedAt = pressure.CreatedAt
+                },
+                new TrackCoAuthor
+                {
+                    TrackId = radio.Id, UserId = prince.Id, InvitedByUserId = queen.Id,
+                    Status = CoAuthorStatus.Pending, InvitedAt = radio.CreatedAt
+                },
+                new UserHasTrack { UserId = queen.Id, TrackId = pressure.Id },
+                new UserHasTrack { UserId = queen.Id, TrackId = radio.Id });
+
+            var result = await CreateHandler().Handle(new GetTracksQuery(search, 1, 10, null), TestContext.Current.CancellationToken);
+
+            Assert.Equal(expected, result.AssertSuccess<TracksSearchResponse>().Items.Select(item => item.Track.Title));
+        }
+
+        [Fact]
+        public async Task Handle_Search_ListsTitleMatchesBeforeNewerGenreMatches()
+        {
+            var owner = TestEntities.User();
+            var titled = TestEntities.Track(owner, "Jazz Night");
+            var tagged = TestEntities.Track(owner, "Smooth", tags: [Genre.Jazz]);
+            tagged.CreatedAt = titled.CreatedAt.AddDays(1);
+            await SeedAsync(
+                owner, titled, tagged,
+                new UserHasTrack { UserId = owner.Id, TrackId = titled.Id },
+                new UserHasTrack { UserId = owner.Id, TrackId = tagged.Id });
+
+            var result = await CreateHandler().Handle(new GetTracksQuery("jazz", 1, 10, null), TestContext.Current.CancellationToken);
+
+            Assert.Equal(
+                ["Jazz Night", "Smooth"],
+                result.AssertSuccess<TracksSearchResponse>().Items.Select(item => item.Track.Title));
+        }
+
         [Fact]
         public async Task Handle_GenreFilter_ReturnsOnlyTracksWithThatTag()
         {

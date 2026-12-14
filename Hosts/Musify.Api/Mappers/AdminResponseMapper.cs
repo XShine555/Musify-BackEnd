@@ -50,7 +50,7 @@ namespace Musify.Api.Mappers
         public static StorageUsageResponse ToResponse(StorageUsageApplicationResponse value) =>
             new StorageUsageResponse(
                 value.CapacityBytes, value.UsedBytes, value.AudioBytes, value.ImageBytes, value.MetadataBytes,
-                value.MeasuredAt);
+                value.MeasuredAt, value.AudioFileCount, value.ImageFileCount, value.MetadataFileCount);
 
         public static PageResponse<AdminTrackResponse> ToResponse(
             PaginatedResponse<AdminTrackApplicationResponse> value) =>

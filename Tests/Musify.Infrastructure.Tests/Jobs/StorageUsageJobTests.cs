@@ -77,6 +77,9 @@ namespace Musify.Infrastructure.Tests.Jobs
             Assert.Equal(3500 + 3, snapshot.AudioBytes);
             Assert.Equal(10 + 20 + 30 + 40, snapshot.ImageBytes);
             Assert.Equal(0, snapshot.MetadataBytes);
+            Assert.Equal(4, snapshot.AudioFileCount);
+            Assert.Equal(4, snapshot.ImageFileCount);
+            Assert.Equal(0, snapshot.MetadataFileCount);
             Assert.Equal(TestClock.Now, snapshot.MeasuredAt);
         }
 
@@ -97,6 +100,9 @@ namespace Musify.Infrastructure.Tests.Jobs
             Assert.Equal(0, snapshot.AudioBytes);
             Assert.Equal(1, snapshot.ImageBytes);
             Assert.Equal(12, snapshot.MetadataBytes);
+            Assert.Equal(0, snapshot.AudioFileCount);
+            Assert.Equal(1, snapshot.ImageFileCount);
+            Assert.Equal(2, snapshot.MetadataFileCount);
         }
 
         [Fact]

@@ -243,13 +243,22 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Property<long>("AudioBytes")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("AudioFileCount")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("ImageBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ImageFileCount")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("MeasuredAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<long>("MetadataBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("MetadataFileCount")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");

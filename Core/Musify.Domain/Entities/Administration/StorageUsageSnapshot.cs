@@ -20,5 +20,12 @@ namespace Musify.Domain.Entities.Administration
 
         [Required]
         public required long MetadataBytes { get; set; }
+
+        // Null in measurements taken before files were counted.
+        public long? AudioFileCount { get; set; }
+
+        public long? ImageFileCount { get; set; }
+
+        public long? MetadataFileCount { get; set; }
     }
 }

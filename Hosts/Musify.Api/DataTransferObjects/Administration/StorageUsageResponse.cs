@@ -6,5 +6,8 @@ namespace Musify.Api.DataTransferObjects.Administration
         long AudioBytes,
         long ImageBytes,
         long MetadataBytes,
-        DateTime MeasuredAt);
+        DateTime MeasuredAt,
+        long? AudioFileCount,
+        long? ImageFileCount,
+        long? MetadataFileCount);
 }
