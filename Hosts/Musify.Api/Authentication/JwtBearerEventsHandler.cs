@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Mediator;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Musify.Application.Users;
 using Musify.Domain.ValueObjects;
 
@@ -61,7 +62,10 @@ namespace Musify.Api.Authentication
             if (cache.TryGetValue(cacheKey, out _))
                 return;
 
-            var userInfo = await FetchUserInfoAsync(tokenValidatedContext, tokenValidatedContext.HttpContext.RequestAborted);
+            var userInfo = await FetchUserInfoAsync(
+                tokenValidatedContext,
+                principal.FindFirstValue(JwtRegisteredClaimNames.Iss),
+                tokenValidatedContext.HttpContext.RequestAborted);
 
             var username = userInfo?.Name
                 ?? userInfo?.PreferredUsername
@@ -89,7 +93,7 @@ namespace Musify.Api.Authentication
         }
 
         async Task<UserInfoResponse?> FetchUserInfoAsync(
-            TokenValidatedContext tokenValidatedContext, CancellationToken cancellationToken)
+            TokenValidatedContext tokenValidatedContext, string? tokenIssuer, CancellationToken cancellationToken)
         {
             var authorizationHeader = tokenValidatedContext.HttpContext.Request.Headers.Authorization.ToString();
             if (!authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
@@ -108,6 +112,16 @@ namespace Musify.Api.Authentication
                 {
                     Headers = { Authorization = new AuthenticationHeaderValue("Bearer", accessToken) }
                 };
+
+                // Zitadel only accepts a token for the address it was issued under. A token issued for another
+                // accepted address (a device on the local network) names it here, since this call goes through the
+                // configured internal address.
+                if (!string.IsNullOrEmpty(tokenIssuer)
+                    && !string.Equals(tokenIssuer.TrimEnd('/'), authenticationConfiguration.IssuerAddress.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
+                    && Uri.TryCreate(tokenIssuer, UriKind.Absolute, out var issuerUri))
+                {
+                    request.Headers.Add("x-zitadel-public-host", issuerUri.Authority);
+                }
 
                 var response = await client.SendAsync(request, cancellationToken);
                 if (!response.IsSuccessStatusCode)

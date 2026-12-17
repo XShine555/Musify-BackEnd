@@ -13,6 +13,9 @@ namespace Musify.Api.Authentication
         [Required]
         public required string IssuerAddress { get; set; }
 
+        /// <summary>Other issuer values accepted in tokens, for identity provider addresses reached from other networks.</summary>
+        public string[] AdditionalIssuerAddresses { get; set; } = [];
+
         [Required]
         public required string AudienceAddress { get; set; }
 

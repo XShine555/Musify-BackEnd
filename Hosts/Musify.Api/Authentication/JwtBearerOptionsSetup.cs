@@ -25,7 +25,7 @@ namespace Musify.Api.Authentication
             options.MapInboundClaims = false;
             options.TokenValidationParameters = new TokenValidationParameters
             {
-                ValidIssuer = _configuration.IssuerAddress,
+                ValidIssuers = [_configuration.IssuerAddress, .. _configuration.AdditionalIssuerAddresses],
                 ValidAudience = _configuration.AudienceAddress,
                 RoleClaimType = OidcClaimTypes.Role,
                 NameClaimType = OidcClaimTypes.Name,
