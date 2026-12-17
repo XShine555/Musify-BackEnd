@@ -1,6 +1,6 @@
 # Development
 
-Compose and environment setup belong to the Deploy repository; see its README.
+Compose and environment setup belong to the Deploy repository; see its README. From Deploy, `musify up` starts VPS Services and the whole stack in Docker (local, LAN or tunnel); the steps below run the applications from the IDE instead.
 
 ## Startup
 
@@ -64,4 +64,4 @@ dotnet test BackEnd.slnx
 
 ## Requirements
 
-.NET 10 SDK, Node 22, Docker, and ffmpeg on the PATH (for the Worker).
+.NET 11 SDK, Node 22, Docker, and ffmpeg on the PATH (for the Worker).

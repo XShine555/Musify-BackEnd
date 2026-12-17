@@ -18,7 +18,7 @@ Docker build contexts must also use this root.
 
 ## Build and test
 
-Requires the .NET 10 SDK. Run from the repository root:
+Requires the .NET 11 SDK. Run from the repository root:
 
 ```sh
 dotnet restore BackEnd.slnx

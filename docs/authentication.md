@@ -33,6 +33,10 @@ Zitadel's `sub` is a 64-bit integer, not a GUID, so user ids and every user fore
 
 On every validated token the API upserts the local user (name, picture and role from the claims). It writes only when something changed, because this runs on every request. A sync failure is logged and never fails authentication.
 
+## Tokens issued for another address
+
+`Authentication:IssuerAddress` is the address the API uses to reach the identity provider and the issuer it expects. A device that reaches Zitadel under a different address (Native on a phone using the computer's LAN address) receives tokens whose `iss` is that address. List such addresses in `Authentication:AdditionalIssuerAddresses` (an array, for example `Authentication__AdditionalIssuerAddresses__0=http://192.168.1.50:8080`); they are added to the valid issuers, while audience and signature validation stay as they are. Zitadel accepts a token only for the address it was issued under, so the user info request for such a token carries that address in the `x-zitadel-public-host` header. The address must also be a trusted domain of the Zitadel instance. Leave the array empty outside local-network testing. Deploy's `musify up lan` sets it.
+
 ## Audience in deployment
 
 `Authentication:AudienceAddress` is the Zitadel project id (`AUTH_AUDIENCE` in Deploy). It is separate from `ClientId`, the Scalar application. The project and the WebApp credentials must come from the same identity database: client ids from a reset infrastructure are invalid. Issuer, audience and signature validation always stay enabled.
