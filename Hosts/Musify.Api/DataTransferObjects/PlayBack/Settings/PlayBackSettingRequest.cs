@@ -6,6 +6,7 @@ namespace Musify.Api.DataTransferObjects.PlayBack.Settings
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
     [JsonDerivedType(typeof(ShufflePlayBackSettingRequest), nameof(PlayBackSettingType.Shuffle))]
     [JsonDerivedType(typeof(RepeatPlayBackSettingRequest), nameof(PlayBackSettingType.Repeat))]
+    [JsonDerivedType(typeof(AutoplayPlayBackSettingRequest), nameof(PlayBackSettingType.Autoplay))]
     public abstract record PlayBackSettingRequest
     {
         [JsonIgnore]

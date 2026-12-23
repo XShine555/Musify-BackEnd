@@ -104,8 +104,11 @@ namespace Musify.Api.Tests.Endpoints
                 new PlayBackCommandRequest(Guid.NewGuid(), 0, Guid.NewGuid(), new StartPlayBackOperationRequest(
                     new TrackPlayBackContextDto(track.Id), new BeginningPlayBackStartRequest())), Token);
             start.EnsureSuccessStatusCode();
-            AssertId((await start.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("tracks")[0], "artistUserId", expected);
-            AssertId((await GetJsonAsync(client, "/playback/queue")).GetProperty("tracks")[0], "artistUserId", expected);
+            AssertId(FindTrack(await start.Content.ReadFromJsonAsync<JsonElement>(Token), track.Id), "artistUserId", expected);
+            AssertId(FindTrack(await GetJsonAsync(client, "/playback/queue"), track.Id), "artistUserId", expected);
         }
+
+        static JsonElement FindTrack(JsonElement snapshot, Guid trackId) =>
+            snapshot.GetProperty("tracks").EnumerateArray().Single(track => track.GetProperty("id").GetGuid() == trackId);
     }
 }

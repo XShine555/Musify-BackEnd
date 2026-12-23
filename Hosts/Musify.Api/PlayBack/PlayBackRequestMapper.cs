@@ -81,6 +81,7 @@ namespace Musify.Api.PlayBack
         {
             PlayBackSettingType.Repeat => new RepeatPlayBackSetting(((RepeatPlayBackSettingRequest)value).Repeat),
             PlayBackSettingType.Shuffle => new ShufflePlayBackSetting(((ShufflePlayBackSettingRequest)value).Shuffle),
+            PlayBackSettingType.Autoplay => new AutoplayPlayBackSetting(((AutoplayPlayBackSettingRequest)value).Autoplay),
             _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack payload.")
         };
     }

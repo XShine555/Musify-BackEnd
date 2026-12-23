@@ -33,20 +33,16 @@ namespace Musify.Application.Tests.PlayBack
 
         PlayBackStateStore StateStore => new PlayBackStateStore(Database);
 
-        PlayBackSnapShotReader SnapshotReader => new PlayBackSnapShotReader(Database, StateStore);
+        PlayBackSnapShotReader SnapshotReader => PlayBackTestServices.CreateSnapshotReader(Database);
 
         PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TestClock.Create());
 
         CancellationToken Token => TestContext.Current.CancellationToken;
 
-        PlayBackCommandExecutor CommandExecutor => new PlayBackCommandExecutor(
+        PlayBackCommandExecutor CommandExecutor => PlayBackTestServices.CreateExecutor(
             Database,
-            new PlayBackContextResolver(Database, new PlayListAccess(Database), TestConfigurations.PlayBack()),
-            _queue,
             _eventBus,
-            StateStore,
-            DeviceStore,
-            TestClock.Create());
+            TestConfigurations.PlayBack(autoplayEnabled: false));
 
         async Task<ExecutePlayBackResult> ExecuteAsync(Guid commandDeviceId, PlayBackOperation operation, long version)
         {

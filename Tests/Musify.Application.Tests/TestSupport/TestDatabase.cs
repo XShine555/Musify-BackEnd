@@ -116,6 +116,21 @@ namespace Musify.Application.Tests.TestSupport
                 .HasForeignKey(entry => entry.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            modelBuilder.Entity<PlayBackAutoplayTrack>()
+                .HasKey(suggested => new { suggested.UserId, suggested.TrackId });
+
+            modelBuilder.Entity<PlayBackAutoplayTrack>()
+                .HasOne<PlayBackSession>()
+                .WithMany()
+                .HasForeignKey(suggested => suggested.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlayBackAutoplayTrack>()
+                .HasOne<Track>()
+                .WithMany()
+                .HasForeignKey(suggested => suggested.TrackId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             modelBuilder.Entity<PlayBackDevice>()
                 .HasKey(device => new { device.UserId, device.DeviceId });
 
@@ -238,6 +253,8 @@ namespace Musify.Application.Tests.TestSupport
         public DbSet<PlayBackQueueEntry> PlayBackQueueEntries => Set<PlayBackQueueEntry>();
 
         public DbSet<PlayBackContextSelectionTrack> PlayBackContextSelectionTracks => Set<PlayBackContextSelectionTrack>();
+
+        public DbSet<PlayBackAutoplayTrack> PlayBackAutoplayTracks => Set<PlayBackAutoplayTrack>();
 
         public DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts => Set<PlayBackCommandReceipt>();
 

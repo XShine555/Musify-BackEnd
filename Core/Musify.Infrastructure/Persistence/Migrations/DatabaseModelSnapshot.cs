@@ -470,6 +470,24 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackAutoplayTrack", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("UserId", "TrackId");
+
+                    b.HasIndex("TrackId");
+
+                    b.ToTable("PlayBackAutoplayTracks");
+                });
+
             modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackCommandReceipt", b =>
                 {
                     b.Property<string>("Id")
@@ -546,6 +564,11 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsPlayed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsPriority")
                         .HasColumnType("boolean");
 
@@ -557,6 +580,11 @@ namespace Musify.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Position")
                         .HasColumnType("integer");
+
+                    b.Property<int>("Section")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.Property<Guid?>("SourceItemId")
                         .HasColumnType("uuid");
@@ -593,6 +621,11 @@ namespace Musify.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("CurrentEntryId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsAutoplayEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<bool>("IsPlaying")
                         .HasColumnType("boolean");
@@ -843,6 +876,8 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Tag", "TrackId");
 
                     b.HasIndex("TrackId", "Tag")
                         .IsUnique();
@@ -1269,6 +1304,21 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Navigation("Actor");
 
                     b.Navigation("Recipient");
+                });
+
+            modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackAutoplayTrack", b =>
+                {
+                    b.HasOne("Musify.Domain.Entities.Tracks.Track", null)
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Musify.Domain.Entities.PlayBack.PlayBackSession", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Musify.Domain.Entities.PlayBack.PlayBackContextSelectionTrack", b =>

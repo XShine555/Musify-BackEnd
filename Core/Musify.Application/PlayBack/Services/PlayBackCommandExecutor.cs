@@ -18,6 +18,7 @@ namespace Musify.Application.PlayBack.Services
         IEventBus eventBus,
         PlayBackStateStore stateStore,
         PlayBackDeviceStore deviceStore,
+        PlayBackAutoplayRefiller autoplayRefiller,
         TimeProvider timeProvider)
     {
         public async Task<PlayBackOperationResult> ExecuteAsync(
@@ -108,6 +109,7 @@ namespace Musify.Application.PlayBack.Services
             if (operation.Type == PlayBackCommandType.Next || operation.Type == PlayBackCommandType.Ended)
             {
                 await RemoveUnavailableEntriesAsync(state, cancellationToken);
+                await autoplayRefiller.RefillAsync(userId, state, startsNewContext: false, cancellationToken);
             }
 
             var applicationResult = await ApplyOperationAsync(
@@ -115,6 +117,15 @@ namespace Musify.Application.PlayBack.Services
 
             if (applicationResult is not Success)
                 return applicationResult;
+
+            if (ShortensUpcomingEntries(operation.Type))
+            {
+                await autoplayRefiller.RefillAsync(
+                    userId,
+                    state,
+                    startsNewContext: operation.Type == PlayBackCommandType.Start,
+                    cancellationToken);
+            }
 
             session ??= stateStore.CreateSession(userId);
 
@@ -137,6 +148,11 @@ namespace Musify.Application.PlayBack.Services
 
             return await SaveCommandAsync(receiptId, fingerPrint, cancellationToken);
         }
+
+        static bool ShortensUpcomingEntries(PlayBackCommandType type) =>
+            type == PlayBackCommandType.Start || type == PlayBackCommandType.Select
+            || type == PlayBackCommandType.Remove || type == PlayBackCommandType.Clear
+            || type == PlayBackCommandType.Settings;
 
         async Task<PlayBackOperationResult> ValidateTransferTargetAsync(
             long userId,

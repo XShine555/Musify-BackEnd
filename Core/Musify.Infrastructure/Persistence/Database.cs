@@ -13,6 +13,7 @@ using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
+using Musify.Domain.ValueObjects.PlayBack;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.MassTransit.Sagas;
 using Npgsql;
@@ -150,6 +151,9 @@ namespace Musify.Infrastructure.Persistence
                 .HasIndex(trackTag => new { trackTag.TrackId, trackTag.Tag })
                 .IsUnique();
 
+            modelBuilder.Entity<TrackTag>()
+                .HasIndex(trackTag => new { trackTag.Tag, trackTag.TrackId });
+
             modelBuilder.Entity<UserFollow>()
                 .HasOne(follow => follow.Follower)
                 .WithMany()
@@ -274,11 +278,20 @@ namespace Musify.Infrastructure.Persistence
             modelBuilder.Entity<PlayBackSession>()
                 .Property(session => session.ContextLibrarySort)
                 .HasConversion<int>();
+            modelBuilder.Entity<PlayBackSession>()
+                .Property(session => session.IsAutoplayEnabled)
+                .HasDefaultValue(true);
 
             modelBuilder.Entity<PlayBackQueueEntry>()
                 .HasKey(entry => entry.Id);
             modelBuilder.Entity<PlayBackQueueEntry>()
                 .HasIndex(entry => new { entry.UserId, entry.Position });
+            modelBuilder.Entity<PlayBackQueueEntry>()
+                .Property(entry => entry.Section)
+                .HasDefaultValue(PlayBackQueueSection.Context);
+            modelBuilder.Entity<PlayBackQueueEntry>()
+                .Property(entry => entry.IsPlayed)
+                .HasDefaultValue(false);
             modelBuilder.Entity<PlayBackQueueEntry>()
                 .HasOne<PlayBackSession>()
                 .WithMany()
@@ -291,6 +304,19 @@ namespace Musify.Infrastructure.Persistence
                 .HasOne<PlayBackSession>()
                 .WithMany()
                 .HasForeignKey(entry => entry.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PlayBackAutoplayTrack>()
+                .HasKey(suggested => new { suggested.UserId, suggested.TrackId });
+            modelBuilder.Entity<PlayBackAutoplayTrack>()
+                .HasOne<PlayBackSession>()
+                .WithMany()
+                .HasForeignKey(suggested => suggested.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<PlayBackAutoplayTrack>()
+                .HasOne<Track>()
+                .WithMany()
+                .HasForeignKey(suggested => suggested.TrackId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<PlayBackDevice>()
@@ -307,6 +333,8 @@ namespace Musify.Infrastructure.Persistence
         public DbSet<PlayBackQueueEntry> PlayBackQueueEntries => Set<PlayBackQueueEntry>();
 
         public DbSet<PlayBackContextSelectionTrack> PlayBackContextSelectionTracks => Set<PlayBackContextSelectionTrack>();
+
+        public DbSet<PlayBackAutoplayTrack> PlayBackAutoplayTracks => Set<PlayBackAutoplayTrack>();
 
         public DbSet<PlayBackCommandReceipt> PlayBackCommandReceipts => Set<PlayBackCommandReceipt>();
 

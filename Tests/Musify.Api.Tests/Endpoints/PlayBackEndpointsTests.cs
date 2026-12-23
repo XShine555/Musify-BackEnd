@@ -135,7 +135,7 @@ namespace Musify.Api.Tests.Endpoints
             var response = await client.PostAsJsonAsync("/playback/queue/commands", command, Token);
             response.EnsureSuccessStatusCode();
             var started = (await response.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token))!;
-            Assert.Single(started.State.Items);
+            Assert.Single(started.State.Items, item => item.Section == PlayBackQueueSection.Context);
             var retry = await client.PostAsJsonAsync("/playback/queue/commands", command, Token);
             retry.EnsureSuccessStatusCode();
             Assert.Equal(started.Version, (await retry.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token))!.Version);
@@ -216,7 +216,8 @@ namespace Musify.Api.Tests.Endpoints
             var snapshot = await client.GetFromJsonAsync<PlayBackSnapshotResponse>("/playback/queue", Token);
             Assert.NotNull(snapshot);
             Assert.Equal(1, snapshot.Version);
-            Assert.Single(snapshot.State.Items);
+            Assert.Single(snapshot.State.Items, item => item.Section == PlayBackQueueSection.Context);
+            Assert.Equal(snapshot.State.Items.Count, snapshot.State.Items.DistinctBy(item => item.TrackId).Count());
             using var scope = fixture.Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();
             var receiptId = $"{userId}:{command.CommandId}";
@@ -235,6 +236,75 @@ namespace Musify.Api.Tests.Endpoints
             Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
             Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
             Assert.Equal(1, (await client.GetFromJsonAsync<PlayBackSnapshotResponse>("/playback/queue", Token))!.Version);
+        }
+
+        [Fact]
+        public async Task ConcurrentNext_AdvancesOnce_AndAppendsOneAutoplayBatch()
+        {
+            var (userId, trackId) = await SeedAsync();
+            await SeedCatalogAsync(userId, trackCount: 60);
+            using var client = fixture.CreateAuthenticatedClient(userId);
+            var snapshot = await SendAsync(client, 0, new StartPlayBackOperationRequest(
+                new TrackPlayBackContextDto(trackId), new BeginningPlayBackStartRequest()));
+
+            while (CountUpcoming(snapshot) >= 10)
+            {
+                snapshot = await SendAsync(client, snapshot.Version, NextFrom(snapshot));
+            }
+
+            var operation = NextFrom(snapshot);
+            var responses = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => client.PostAsJsonAsync(
+                "/playback/queue/commands",
+                new PlayBackCommandRequest(Guid.NewGuid(), snapshot.Version, _deviceId, operation),
+                Token)));
+
+            Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
+            Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+
+            var committed = await client.GetFromJsonAsync<PlayBackSnapshotResponse>("/playback/queue", Token);
+            Assert.NotNull(committed);
+            Assert.Equal(snapshot.Version + 1, committed.Version);
+            Assert.Equal(CountUpcoming(snapshot) + 19, CountUpcoming(committed));
+            Assert.Equal(committed.State.Items.Count, committed.State.Items.DistinctBy(item => item.TrackId).Count());
+        }
+
+        static readonly Guid _deviceId = Guid.NewGuid();
+
+        static NextPlayBackOperationRequest NextFrom(PlayBackSnapshotResponse snapshot) =>
+            new NextPlayBackOperationRequest(snapshot.State.CurrentEntryId.GetValueOrDefault());
+
+        static int CountUpcoming(PlayBackSnapshotResponse snapshot) =>
+            snapshot.State.Items.Count - 1
+                - snapshot.State.Items.TakeWhile(item => item.Id != snapshot.State.CurrentEntryId).Count();
+
+        async Task<PlayBackSnapshotResponse> SendAsync(HttpClient client, long version, PlayBackOperationRequest operation)
+        {
+            var response = await client.PostAsJsonAsync(
+                "/playback/queue/commands",
+                new PlayBackCommandRequest(Guid.NewGuid(), version, _deviceId, operation),
+                Token);
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<PlayBackSnapshotResponse>(Token)
+                ?? throw new InvalidOperationException("The command returned no snapshot.");
+        }
+
+        async Task SeedCatalogAsync(long userId, int trackCount)
+        {
+            using var scope = fixture.Services.CreateScope();
+            var database = scope.ServiceProvider.GetRequiredService<Database>();
+            var owner = await database.Users.SingleAsync(user => user.Id == userId, Token);
+
+            database.Tracks.AddRange(Enumerable.Range(0, trackCount).Select(index => new Track
+            {
+                Title = $"Catalog track {index}",
+                NormalizedTitle = $"CATALOG TRACK {index}",
+                OwnerUserId = userId,
+                Owner = owner,
+                DurationSeconds = 120,
+                Audio = new TrackAudio { FolderName = $"catalog-{index}", TranscodeStatus = ProcessingStatus.Completed }
+            }));
+            await database.SaveChangesAsync(Token);
         }
     }
 }

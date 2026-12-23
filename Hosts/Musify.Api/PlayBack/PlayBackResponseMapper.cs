@@ -14,17 +14,24 @@ namespace Musify.Api.PlayBack
             value.Version,
             ToResponse(value.State),
             value.Tracks.Select(track => new QueueTrackResponse(
-                track.Id, track.Title, track.Artist, track.ArtistUserId.ToString(CultureInfo.InvariantCulture), track.DurationSeconds)).ToArray());
+                track.Id, track.Title, track.Artist, track.ArtistUserId.ToString(CultureInfo.InvariantCulture), track.DurationSeconds)).ToArray(),
+            value.ContextTitle);
 
         public static PlayBackDeviceResponse ToResponse(PlayBackDeviceInfo value) =>
             new PlayBackDeviceResponse(value.Id, value.Name, value.Type, value.IsActive);
 
         public static PlayBackStateResponse ToResponse(PlayBackState value) => new PlayBackStateResponse(
             value.Items.Select(entry => new QueueEntryResponse(
-                entry.Id, entry.TrackId, entry.SourceItemId, entry.OriginalOrder, entry.Origin, entry.IsPriority)).ToArray(),
+                entry.Id,
+                entry.TrackId,
+                entry.SourceItemId,
+                entry.OriginalOrder,
+                entry.Origin,
+                IsPriority: entry.Section == PlayBackQueueSection.Manual,
+                entry.Section)).ToArray(),
             value.CurrentEntryId,
             value.Context == null ? null : ToResponse(value.Context),
-            value.Shuffle, value.Repeat, value.ActiveDeviceId, value.UpdatedAt,
+            value.Shuffle, value.Repeat, value.IsAutoplayEnabled, value.ActiveDeviceId, value.UpdatedAt,
             value.PositionSeconds, value.PositionRevision, value.IsPlaying);
 
         static PlayBackContextDto ToResponse(PlayBackContext value) => value.Type switch

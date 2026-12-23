@@ -10,5 +10,6 @@ namespace Musify.Api.DataTransferObjects.PlayBack
         Guid? SourceItemId,
         long OriginalOrder,
         [property: JsonConverter(typeof(StrictStringEnumConverter<PlayBackEntryOrigin>))] PlayBackEntryOrigin Origin,
-        bool IsPriority = false);
+        bool IsPriority,
+        [property: JsonConverter(typeof(StrictStringEnumConverter<PlayBackQueueSection>))] PlayBackQueueSection Section);
 }
