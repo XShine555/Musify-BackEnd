@@ -47,6 +47,7 @@ namespace Musify.Application.PlayBack.Services
                 Context = context,
                 Shuffle = session.Shuffle,
                 Repeat = session.Repeat,
+                IsAutoplayEnabled = session.IsAutoplayEnabled,
                 ActiveDeviceId = session.ActiveDeviceId,
                 UpdatedAt = session.UpdatedAt,
                 PositionSeconds = session.PositionSeconds,
@@ -209,7 +210,9 @@ namespace Musify.Application.PlayBack.Services
                 SourceItemId = entry.SourceItemId,
                 OriginalOrder = entry.OriginalOrder,
                 Origin = entry.Origin,
-                IsPriority = entry.IsPriority,
+                IsPriority = entry.Section == PlayBackQueueSection.Manual,
+                Section = entry.Section,
+                IsPlayed = entry.IsPlayed,
                 Position = position
             };
         }
@@ -220,7 +223,9 @@ namespace Musify.Application.PlayBack.Services
             target.SourceItemId = source.SourceItemId;
             target.OriginalOrder = source.OriginalOrder;
             target.Origin = source.Origin;
-            target.IsPriority = source.IsPriority;
+            target.IsPriority = source.Section == PlayBackQueueSection.Manual;
+            target.Section = source.Section;
+            target.IsPlayed = source.IsPlayed;
             target.Position = position;
         }
 
@@ -231,8 +236,11 @@ namespace Musify.Application.PlayBack.Services
                 entry.TrackId,
                 entry.SourceItemId,
                 entry.OriginalOrder,
-                entry.Origin,
-                entry.IsPriority);
+                entry.Origin)
+            {
+                Section = entry.Section,
+                IsPlayed = entry.IsPlayed
+            };
         }
 
         public PlayBackSession CreateSession(long userId)
@@ -252,6 +260,7 @@ namespace Musify.Application.PlayBack.Services
 
             session.Shuffle = state.Shuffle;
             session.Repeat = state.Repeat;
+            session.IsAutoplayEnabled = state.IsAutoplayEnabled;
             session.ActiveDeviceId = state.ActiveDeviceId;
             session.UpdatedAt = updatedAt;
             session.PositionSeconds = state.PositionSeconds;

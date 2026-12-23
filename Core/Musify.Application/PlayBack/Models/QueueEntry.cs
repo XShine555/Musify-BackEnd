@@ -7,6 +7,10 @@ namespace Musify.Application.PlayBack.Models
         Guid TrackId,
         Guid? SourceItemId,
         long OriginalOrder,
-        PlayBackEntryOrigin Origin,
-        bool IsPriority = false);
+        PlayBackEntryOrigin Origin)
+    {
+        public PlayBackQueueSection Section { get; init; } = PlayBackQueueSection.Context;
+
+        public bool IsPlayed { get; init; }
+    }
 }

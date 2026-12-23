@@ -35,7 +35,7 @@ namespace Musify.Application.Tests.PlayBack
             yield return [new PreviousPlayBackOperation(),
                 "v1:B5E2F759B35B3489BD9B1B000F2A6FDDF2A28DD581CFBBBA9E5E1464F26E7F43"];
             yield return [new ClearPlayBackOperation(),
-                "v1:B42CC9CD82DEE7C73C7486E1580634A0D6BCF47550CA9E0B5B787D0080BB040D"];
+                "v3:A11A9A06241A109D7C1FBE559F539BB903570079139FA33965837270CE04D62C"];
             yield return [new NextPlayBackOperation(_entryId),
                 "v1:BA83BE1DB1221E67E6AB29B1C7FAA1A2BCCB181F76E6C45A91A6E4F439B688E8"];
             yield return [new EndedPlayBackOperation(_entryId),
@@ -51,7 +51,7 @@ namespace Musify.Application.Tests.PlayBack
             yield return [new InsertPlayBackOperation(new FavoritesPlayBackContext(), QueuePlacement.Next),
                 "v1:D91411CC3BADC3B320090B725C88FAF161AE1CE61D76AAD24E9B6640B761AFE2"];
             yield return [new InsertPlayBackOperation(new FavoritesPlayBackContext(), QueuePlacement.End),
-                "v1:1CC48B4D419B2E935089B1D438FACE45E8B29303E5F84C47C96FFB628CAE3DBE"];
+                "v3:100DA4DCC3A54016CA2F739FD528C2A81386E4439923172F6184968BB346B47F"];
             yield return [new CheckpointPlayBackOperation(_entryId, 42.25, IsPlaying: false),
                 "v1:6EA907B4FD87D27164EF16A119D0A492DDD384437F36C4235B3001C5745BA889"];
             yield return [new SeekPlayBackOperation(_entryId, 42.25),
@@ -88,6 +88,10 @@ namespace Musify.Application.Tests.PlayBack
                 "v1:5D59D8970BD267B7D0FE5E4EC6BFAAECEDFBB527B33DDA60ACF9DB17CA2CB932"];
             yield return [new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)]),
                 "v1:C71E6E46DA28C39E76DA3A8A52C6EA915898A228D3932E9C547A1F43F757113D"];
+            yield return [new SettingsPlayBackOperation([new AutoplayPlayBackSetting(Autoplay: false)]),
+                "v1:90CA80CDE6D88ED19A697B1638A9C23334E41C9E17DACA5C9BA2148C52382974"];
+            yield return [new SettingsPlayBackOperation([new AutoplayPlayBackSetting(Autoplay: true)]),
+                "v1:DA18925644EF52BCB6647A1AA677CEF8C091AA9AFCA1CE8367D5EF03F6B76D42"];
             yield return [new SeekPlayBackOperation(_entryId, 0),
                 "v1:F6E462233C1E6C289BAFCD9E50163F27A5550AE338B2C0F7F9A17E63E3255F32"];
             yield return [new SeekPlayBackOperation(_entryId, double.Epsilon),

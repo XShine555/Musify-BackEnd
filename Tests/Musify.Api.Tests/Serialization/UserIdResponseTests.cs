@@ -41,7 +41,7 @@ namespace Musify.Api.Tests.Serialization
             var summary = new UserSummaryResponse(userId, "User", null, null, null, IsFollowedByViewer: false);
             var track = Track(userId);
             var album = Album(userId);
-            var snapshot = new PlayBackSnapShot(1, new PlayBackState(), [new QueueTrack(track.Id, track.Title, "Artist", userId, 120)]);
+            var snapshot = new PlayBackSnapShot(1, new PlayBackState(), [new QueueTrack(track.Id, track.Title, "Artist", userId, 120)], ContextTitle: null);
 
             Assert.Equal(userId, snapshot.Tracks[0].ArtistUserId);
             AssertId(JsonSerializer.SerializeToElement(UserResponseMapper.ToResponse(user), JsonSerializerOptions.Web), "id", userId);

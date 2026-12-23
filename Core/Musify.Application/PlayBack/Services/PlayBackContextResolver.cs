@@ -31,7 +31,7 @@ namespace Musify.Application.PlayBack.Services
                 return new ValidationFailed("PlayBack context exceeds the queue limit.");
             }
 
-            return await FilterAvailableEntriesAsync(entries, context.Type, cancellationToken);
+            return await FilterAvailableEntriesAsync(entries, cancellationToken);
         }
 
         async Task<PlayBackEntriesResult> ResolveSourceAsync(
@@ -163,7 +163,6 @@ namespace Musify.Application.PlayBack.Services
 
         async Task<PlayBackEntriesResult> FilterAvailableEntriesAsync(
             List<QueueEntry> entries,
-            PlayBackContextKind contextType,
             CancellationToken cancellationToken)
         {
             if (entries.Count == 0)
@@ -177,12 +176,9 @@ namespace Musify.Application.PlayBack.Services
                 .ToListAsync(cancellationToken);
 
             var availableTracks = availableTrackIds.ToHashSet();
-            var removedCount = entries.RemoveAll(entry => !availableTracks.Contains(entry.TrackId));
-            if (removedCount > 0
-                && (contextType == PlayBackContextKind.Track || contextType == PlayBackContextKind.Selection))
-            {
-                return new ValidationFailed("Selection contains unavailable tracks.");
-            }
+            entries.RemoveAll(entry => !availableTracks.Contains(entry.TrackId));
+            if (entries.Count == 0)
+                return new ValidationFailed("The PlayBack context has no playable tracks.");
 
             return entries;
         }

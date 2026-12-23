@@ -35,18 +35,14 @@ namespace Musify.Application.Tests.PlayBack
 
         PlayBackStateStore StateStore => new PlayBackStateStore(Database);
 
-        PlayBackSnapShotReader SnapshotReader => new PlayBackSnapShotReader(Database, StateStore);
+        PlayBackSnapShotReader SnapshotReader => PlayBackTestServices.CreateSnapshotReader(Database);
 
         PlayBackDeviceStore DeviceStore => new PlayBackDeviceStore(Database, TestConfigurations.PlayBack(), TestClock.Create());
 
-        PlayBackCommandExecutor CommandExecutor => new PlayBackCommandExecutor(
+        PlayBackCommandExecutor CommandExecutor => PlayBackTestServices.CreateExecutor(
             Database,
-            new PlayBackContextResolver(Database, new PlayListAccess(Database), TestConfigurations.PlayBack()),
-            _queue,
             _eventBus,
-            StateStore,
-            DeviceStore,
-            TestClock.Create());
+            TestConfigurations.PlayBack(autoplayEnabled: false));
 
         CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -448,7 +444,7 @@ namespace Musify.Application.Tests.PlayBack
         }
 
         [Fact]
-        public void InsertNext_StaysAheadOfShuffle_AndClearPreservesCurrent()
+        public void InsertNext_StaysAheadOfShuffle_AndClearRemovesOnlyManualEntries()
         {
             var items = Enumerable.Range(0, 4).Select(i => new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, i, PlayBackEntryOrigin.Selection)).ToList();
             var state = new PlayBackState { Items = [.. items], CurrentEntryId = items[0].Id, ActiveDeviceId = _deviceId };
@@ -459,7 +455,7 @@ namespace Musify.Application.Tests.PlayBack
             var removal = _queue.Apply(state, Command(new RemovePlayBackOperation(CurrentEntry(state))), [], TestClock.Now);
             removal.AssertError<IAppError>();
             _queue.Apply(state, Command(new ClearPlayBackOperation()), [], TestClock.Now);
-            Assert.Single(state.Items);
+            Assert.Equal(items.Select(item => item.Id).Order(), state.Items.Select(item => item.Id).Order());
             Assert.Equal(items[0].Id, state.CurrentEntryId);
         }
 

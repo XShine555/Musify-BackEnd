@@ -31,6 +31,13 @@ namespace Musify.Application.PlayBack.Services
 
         static int GetFormatVersion(PlayBackOperation operation)
         {
+            if (operation.Type == PlayBackCommandType.Clear)
+                return 3;
+
+            if (operation.Type == PlayBackCommandType.Insert
+                && ((InsertPlayBackOperation)operation).Placement == QueuePlacement.End)
+                return 3;
+
             if (operation.Type != PlayBackCommandType.Settings)
                 return 1;
 
@@ -230,6 +237,10 @@ namespace Musify.Application.PlayBack.Services
                             PlayBackRepeatMode.Track => "track",
                             _ => throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack repeat mode.")
                         });
+                        break;
+                    case PlayBackSettingType.Autoplay:
+                        WriteToken(writer, "autoplay");
+                        writer.Write(((AutoplayPlayBackSetting)change).Autoplay);
                         break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack setting.");

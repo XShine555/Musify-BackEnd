@@ -5,5 +5,6 @@ namespace Musify.Application.PlayBack.Responses
     public record PlayBackSnapShot(
         long Version,
         PlayBackState State,
-        IReadOnlyList<QueueTrack> Tracks);
+        IReadOnlyList<QueueTrack> Tracks,
+        string? ContextTitle);
 }

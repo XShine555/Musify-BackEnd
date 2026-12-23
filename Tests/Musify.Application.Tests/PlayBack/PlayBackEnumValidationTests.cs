@@ -74,7 +74,7 @@ namespace Musify.Application.Tests.PlayBack
 
         static PlayBackSnapShotReader CreateReader(TestDatabase database)
         {
-            return new PlayBackSnapShotReader(database, new PlayBackStateStore(database));
+            return PlayBackTestServices.CreateSnapshotReader(database);
         }
     }
 }

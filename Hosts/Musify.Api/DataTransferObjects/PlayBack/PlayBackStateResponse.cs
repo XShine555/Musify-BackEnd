@@ -11,6 +11,7 @@ namespace Musify.Api.DataTransferObjects.PlayBack
         PlayBackContextDto? Context,
         bool Shuffle,
         [property: JsonConverter(typeof(StrictStringEnumConverter<PlayBackRepeatMode>))] PlayBackRepeatMode Repeat,
+        bool IsAutoplayEnabled,
         Guid? ActiveDeviceId,
         DateTime? UpdatedAt,
         double PositionSeconds,

@@ -25,6 +25,9 @@ namespace Musify.Application
             services.AddScoped<TrackStreamIssuer>();
             services.AddScoped<PlayBackCommandExecutor>();
             services.AddScoped<PlayBackSnapShotReader>();
+            services.AddScoped<PlayBackContextTitleReader>();
+            services.AddScoped<PlayBackAutoplaySelector>();
+            services.AddScoped<PlayBackAutoplayRefiller>();
             services.AddScoped<PlayBackStateStore>();
             services.AddScoped<PlayBackContextResolver>();
             services.AddScoped<PlayBackDeviceStore>();
