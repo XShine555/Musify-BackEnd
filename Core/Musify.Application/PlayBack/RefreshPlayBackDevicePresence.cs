@@ -15,6 +15,7 @@ namespace Musify.Application.PlayBack
     public class RefreshPlayBackDevicePresenceCommandHandler(
         IDatabase database,
         PlayBackDeviceStore deviceStore,
+        PlayBackLeadership leadership,
         IEventBus eventBus,
         TimeProvider timeProvider)
         : ICommandHandler<RefreshPlayBackDevicePresenceCommand, RefreshPlayBackDevicePresenceResult>
@@ -39,6 +40,7 @@ namespace Musify.Application.PlayBack
 
             device.LastSeenAt = now;
             await database.SaveChangesAsync(cancellationToken);
+            await leadership.PromoteIfLeaderIsUnavailableAsync(command.UserId, command.DeviceId, cancellationToken);
 
             return new Success();
         }

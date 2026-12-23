@@ -2,6 +2,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
+using Musify.Application.PlayBack.Services;
 using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack
@@ -11,7 +12,7 @@ namespace Musify.Application.PlayBack
     public record UnregisterPlayBackDeviceCommand(long UserId, Guid DeviceId)
         : ICommand<UnregisterPlayBackDeviceResult>;
 
-    public class UnregisterPlayBackDeviceCommandHandler(IDatabase database, IEventBus eventBus)
+    public class UnregisterPlayBackDeviceCommandHandler(IDatabase database, PlayBackLeadership leadership, IEventBus eventBus)
         : ICommandHandler<UnregisterPlayBackDeviceCommand, UnregisterPlayBackDeviceResult>
     {
         public async ValueTask<UnregisterPlayBackDeviceResult> Handle(
@@ -28,6 +29,7 @@ namespace Musify.Application.PlayBack
             database.PlayBackDevices.Remove(device);
             await eventBus.PublishAsync(new PlayBackDevicesChangedEvent(command.UserId), cancellationToken);
             await database.SaveChangesAsync(cancellationToken);
+            await leadership.PromoteReplacementAsync(command.UserId, command.DeviceId, cancellationToken);
 
             return new Success();
         }

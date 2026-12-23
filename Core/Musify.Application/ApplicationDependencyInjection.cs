@@ -28,6 +28,7 @@ namespace Musify.Application
             services.AddScoped<PlayBackStateStore>();
             services.AddScoped<PlayBackContextResolver>();
             services.AddScoped<PlayBackDeviceStore>();
+            services.AddScoped<PlayBackLeadership>();
             services.AddSingleton<PlayBackQueue>();
 
             services.AddValidatedOptions<ApplicationStorageConfiguration>(configuration, ApplicationStorageConfiguration.SectionName);

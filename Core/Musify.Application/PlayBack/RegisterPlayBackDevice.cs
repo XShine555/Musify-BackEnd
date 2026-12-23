@@ -21,6 +21,7 @@ namespace Musify.Application.PlayBack
     public class RegisterPlayBackDeviceCommandHandler(
         IDatabase database,
         PlayBackDeviceStore deviceStore,
+        PlayBackLeadership leadership,
         IEventBus eventBus,
         TimeProvider timeProvider)
         : ICommandHandler<RegisterPlayBackDeviceCommand, RegisterPlayBackDeviceResult>
@@ -79,6 +80,8 @@ namespace Musify.Application.PlayBack
                 // A concurrent registration of the same device inserted the row and published the change.
                 return new Success();
             }
+
+            await leadership.PromoteIfLeaderIsUnavailableAsync(command.UserId, command.DeviceId, cancellationToken);
 
             return new Success();
         }
