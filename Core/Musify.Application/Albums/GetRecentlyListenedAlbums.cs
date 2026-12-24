@@ -44,6 +44,7 @@ namespace Musify.Application.Albums
                 .Select(album => new
                 {
                     Album = album,
+                    OwnerName = album.Owner.Name,
                     TrackCount = album.AlbumTracks.Count,
                     CoverTrackIds = album.AlbumTracks
                         .OrderBy(albumTrack => albumTrack.TrackNumber)
@@ -56,7 +57,11 @@ namespace Musify.Application.Albums
             return ranked
                 .Where(entry => albums.ContainsKey(entry.AlbumId))
                 .Select(entry => albums[entry.AlbumId])
-                .Select(entry => AlbumApplicationResponse.FromEntity(entry.Album, entry.TrackCount, entry.CoverTrackIds))
+                .Select(entry => AlbumApplicationResponse.FromEntity(
+                    entry.Album,
+                    entry.OwnerName,
+                    entry.TrackCount,
+                    entry.CoverTrackIds))
                 .ToList();
         }
     }

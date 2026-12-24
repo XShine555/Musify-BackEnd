@@ -36,6 +36,7 @@ namespace Musify.Application.Albums
                 .Select(album => new
                 {
                     Album = album,
+                    OwnerName = album.Owner.Name,
                     TrackCount = album.AlbumTracks.Count,
                     CoverTrackIds = album.AlbumTracks
                         .OrderBy(albumTrack => albumTrack.TrackNumber)
@@ -46,7 +47,11 @@ namespace Musify.Application.Albums
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
             var pagedAlbums = new StaticPagedList<AlbumApplicationResponse>(
-                pagedEntities.Select(entry => AlbumApplicationResponse.FromEntity(entry.Album, entry.TrackCount, entry.CoverTrackIds)),
+                pagedEntities.Select(entry => AlbumApplicationResponse.FromEntity(
+                    entry.Album,
+                    entry.OwnerName,
+                    entry.TrackCount,
+                    entry.CoverTrackIds)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
             return PaginatedResponse<AlbumApplicationResponse>.FromPagedList(pagedAlbums);

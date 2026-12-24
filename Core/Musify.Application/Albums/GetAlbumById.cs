@@ -22,6 +22,7 @@ namespace Musify.Application.Albums
                 .Select(a => new
                 {
                     Album = a,
+                    OwnerName = a.Owner.Name,
                     TrackCount = a.AlbumTracks.Count,
                     CoverTrackIds = a.AlbumTracks
                         .OrderBy(albumTrack => albumTrack.TrackNumber)
@@ -34,7 +35,11 @@ namespace Musify.Application.Albums
             if (album == null)
                 return new NotFound($"Album {request.Id} not found");
 
-            return AlbumApplicationResponse.FromEntity(album.Album, album.TrackCount, album.CoverTrackIds);
+            return AlbumApplicationResponse.FromEntity(
+                album.Album,
+                album.OwnerName,
+                album.TrackCount,
+                album.CoverTrackIds);
         }
     }
 }

@@ -41,6 +41,7 @@ namespace Musify.Application.Users
                     f.Follower.FirstName,
                     f.Follower.SecondName,
                     f.Follower.ProfilePictureUrl,
+                    database.UserFollows.Count(v => v.FollowedId == f.FollowerId),
                     viewerId != null && database.UserFollows.Any(v => v.FollowerId == viewerId && v.FollowedId == f.FollowerId)))
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 

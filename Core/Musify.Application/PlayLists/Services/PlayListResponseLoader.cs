@@ -19,6 +19,7 @@ namespace Musify.Application.PlayLists.Services
                 .Where(candidate => candidate.Id == playList.Id)
                 .Select(candidate => new
                 {
+                    OwnerName = candidate.User.Name,
                     TrackCount = candidate.PlayListTracks.Count(track =>
                         track.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = candidate.PlayListTracks
@@ -36,6 +37,7 @@ namespace Musify.Application.PlayLists.Services
 
             return PlayListApplicationResponse.FromEntity(
                 playList,
+                entry.OwnerName,
                 entry.TrackCount,
                 entry.CoverTrackIds,
                 requestingUserId);

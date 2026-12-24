@@ -23,7 +23,13 @@ namespace Musify.Application.Albums.Services
                 .Select(albumTrack => albumTrack.TrackId)
                 .ToListAsync(cancellationToken);
 
-            return AlbumApplicationResponse.FromEntity(album, trackCount, coverTrackIds);
+            var ownerName = await database.Users
+                .AsNoTracking()
+                .Where(user => user.Id == album.OwnerUserId)
+                .Select(user => user.Name)
+                .SingleAsync(cancellationToken);
+
+            return AlbumApplicationResponse.FromEntity(album, ownerName, trackCount, coverTrackIds);
         }
     }
 }

@@ -10,7 +10,7 @@ namespace Musify.Api.Mappers
     {
         public static AlbumResponse ToResponse(AlbumApplicationResponse value) => new AlbumResponse(
             value.Id, value.Title, value.Description, value.ReleaseYear,
-            value.OwnerUserId.ToString(CultureInfo.InvariantCulture), value.TrackCount,
+            value.OwnerUserId.ToString(CultureInfo.InvariantCulture), value.OwnerName, value.TrackCount,
             value.SmallImageKeyName, value.MediumImageKeyName, value.LargeImageKeyName,
             value.CreatedAt, value.UpdatedAt, value.CoverTrackIds.ToArray());
 

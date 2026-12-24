@@ -4,6 +4,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
+using Musify.Domain.Entities.Tracks;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
@@ -53,9 +54,11 @@ namespace Musify.Application.Tracks
 
             var totalCount = await tracksQuery.CountAsync(cancellationToken);
 
-            var pagedEntities = await tracksQuery
-                .OrderByDescending(track => normalizedName != string.Empty && track.NormalizedTitle.Contains(normalizedName))
-                .ThenByDescending(track => track.CreatedAt)
+            var orderedTracks = normalizedName == string.Empty
+                ? tracksQuery.OrderByDescending(track => track.CreatedAt)
+                : OrderByRelevance(tracksQuery, normalizedName);
+
+            var pagedEntities = await orderedTracks
                 .ThenBy(track => track.Id)
                 .Select(track => new { Track = track, ListensCount = track.ListeningHistories.Count(l => l.IsCounted) })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
@@ -73,6 +76,15 @@ namespace Musify.Application.Tracks
                 pagedEntities.HasPreviousPage,
                 pagedEntities.HasNextPage);
         }
+
+        // The closest title comes first, and the most played song decides between equally close ones.
+        static IOrderedQueryable<Track> OrderByRelevance(IQueryable<Track> tracks, string normalizedName) =>
+            tracks
+                .OrderByDescending(track => track.NormalizedTitle == normalizedName)
+                .ThenByDescending(track => track.NormalizedTitle.StartsWith(normalizedName))
+                .ThenByDescending(track => track.NormalizedTitle.Contains(normalizedName))
+                .ThenByDescending(track => track.ListeningHistories.Count(listen => listen.IsCounted))
+                .ThenByDescending(track => track.CreatedAt);
 
         static IEnumerable<string> GetSearchTerms(string search)
         {

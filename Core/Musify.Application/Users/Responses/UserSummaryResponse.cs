@@ -7,5 +7,6 @@ namespace Musify.Application.Users.Responses
         string? FirstName,
         string? SecondName,
         string? ProfilePictureUrl,
+        int FollowersCount,
         bool IsFollowedByViewer);
 }

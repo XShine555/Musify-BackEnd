@@ -22,22 +22,24 @@ namespace Musify.Application.Users
                 .AsNoTracking()
                 .AsQueryable();
 
-            if (!string.IsNullOrEmpty(request.UsernameSearch))
-            {
-                var normalizedUsername = request.UsernameSearch.Trim().ToUpperInvariant();
+            var normalizedUsername = request.UsernameSearch?.Trim().ToUpperInvariant() ?? string.Empty;
+            if (normalizedUsername != string.Empty)
                 usersQuery = usersQuery.Where(u => u.NormalizedName.Contains(normalizedUsername));
-            }
 
             var totalCount = await usersQuery.CountAsync(cancellationToken);
             var viewerId = request.ViewerId;
             var pagedUsers = await usersQuery
-                .OrderBy(u => u.Name)
+                .OrderByDescending(u => normalizedUsername != string.Empty && u.NormalizedName == normalizedUsername)
+                .ThenByDescending(u =>
+                    normalizedUsername != string.Empty && u.NormalizedName.StartsWith(normalizedUsername))
+                .ThenBy(u => u.Name)
                 .Select(u => new UserSummaryResponse(
                     u.Id,
                     u.Name,
                     u.FirstName,
                     u.SecondName,
                     u.ProfilePictureUrl,
+                    database.UserFollows.Count(f => f.FollowedId == u.Id),
                     viewerId != null && database.UserFollows.Any(f => f.FollowerId == viewerId && f.FollowedId == u.Id)))
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 

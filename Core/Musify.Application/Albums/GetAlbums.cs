@@ -22,19 +22,22 @@ namespace Musify.Application.Albums
                 .AsNoTracking()
                 .AsQueryable();
 
-            if (!string.IsNullOrEmpty(request.Title))
-            {
-                var normalizedTitle = request.Title.Trim().ToUpperInvariant();
+            var normalizedTitle = request.Title?.Trim().ToUpperInvariant() ?? string.Empty;
+            if (normalizedTitle != string.Empty)
                 albumsQuery = albumsQuery.Where(album => album.NormalizedTitle.Contains(normalizedTitle));
-            }
 
             var totalCount = await albumsQuery.CountAsync(cancellationToken);
 
             var pagedEntities = await albumsQuery
-                .OrderByDescending(album => album.CreatedAt)
+                .OrderByDescending(album => normalizedTitle != string.Empty && album.NormalizedTitle == normalizedTitle)
+                .ThenByDescending(album =>
+                    normalizedTitle != string.Empty && album.NormalizedTitle.StartsWith(normalizedTitle))
+                .ThenByDescending(album => album.CreatedAt)
+                .ThenBy(album => album.Id)
                 .Select(album => new
                 {
                     Album = album,
+                    OwnerName = album.Owner.Name,
                     TrackCount = album.AlbumTracks.Count,
                     CoverTrackIds = album.AlbumTracks
                         .OrderBy(albumTrack => albumTrack.TrackNumber)
@@ -46,7 +49,11 @@ namespace Musify.Application.Albums
 
             var items = pagedEntities
                 .Select(entry => AlbumSearchItemResponse.FromAlbum(
-                    AlbumApplicationResponse.FromEntity(entry.Album, entry.TrackCount, entry.CoverTrackIds)))
+                    AlbumApplicationResponse.FromEntity(
+                        entry.Album,
+                        entry.OwnerName,
+                        entry.TrackCount,
+                        entry.CoverTrackIds)))
                 .ToList();
 
             return new AlbumsSearchResponse(

@@ -40,10 +40,12 @@ namespace Musify.Application.PlayLists
 
         public async ValueTask<CreatePlayListResult> Handle(CreatePlayListCommand request, CancellationToken cancellationToken)
         {
-            var userExists = await database.Users
+            var ownerName = await database.Users
                 .AsNoTracking()
-                .AnyAsync(u => u.Id == request.UserId, cancellationToken);
-            if (!userExists)
+                .Where(u => u.Id == request.UserId)
+                .Select(u => u.Name)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (ownerName == null)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
                 return new NotFound($"User {request.UserId} not found");
@@ -103,6 +105,7 @@ namespace Musify.Application.PlayLists
             logger.LogInformation("Created playlist {PlayListId} for user {UserId}", playList.Id, request.UserId);
             return PlayListApplicationResponse.FromEntity(
                 playList,
+                ownerName,
                 trackCount: 0,
                 coverTrackIds: [],
                 requestingUserId: request.UserId);

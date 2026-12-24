@@ -37,6 +37,12 @@ See [media-processing.md](media-processing.md) and [storage.md](storage.md).
 - The picture is not part of that replacement. `PATCH /<resource>/{id}/image` takes `imageIntentId` from a picture-only upload URL and starts the picture workflow in the worker.
 - Track audio is not editable.
 
+### Search and lists
+
+- `GET /tracks`, `/albums`, `/playlists` and `/users` accept a search text. Results are ordered by closeness: the exact name, then names that start with the text, then the rest. Between equally close tracks the most played one comes first.
+- `GET /playlists` searches the public playlists of every user. Albums and playlists carry the name of their owner, and users their number of followers. The administrator role of a user is never published there.
+- The tracks of a playlist and the liked tracks carry `addedAt`, the date they entered that list.
+
 ### Administration
 
 `/admin` routes (`AdminEndpoints`, `Administrator` policy) list content across users, edit it and delete it. Use cases live in `Application/Administration`; the shared change rules live in each feature's `Services` (`TrackChangeService`, `PlayListChangeService`, `AlbumChangeService`, and `TrackPictureService`, `PlayListPictureService`, `AlbumPictureService` for covers) so owner and admin changes cannot drift. Every mutation requires a reason and writes an `AdminActivity` row in the same save. Storage usage comes from `StorageUsageJob` snapshots, never from a request. See [administration.md](administration.md).

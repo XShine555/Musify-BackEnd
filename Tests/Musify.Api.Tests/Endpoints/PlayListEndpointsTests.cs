@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Musify.Api.DataTransferObjects.PlayLists;
+using Musify.Api.DataTransferObjects.Shared;
 using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
 using Musify.Application.Contracts;
@@ -30,14 +32,14 @@ namespace Musify.Api.Tests.Endpoints
             return userId;
         }
 
-        async Task<PlayListApplicationResponse> CreatePlayListAsync(HttpClient client, string name, string? description)
+        async Task<PlayListResponse> CreatePlayListAsync(HttpClient client, string name, string? description)
         {
             var response = await client.PostAsJsonAsync(
                 "/playlists",
                 new CreatePlayListRequest(name, description, null, PlaylistVisibility.Private),
                 TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();
-            return (await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken))!;
+            return (await response.Content.ReadFromJsonAsync<PlayListResponse>(_responseJsonOptions, TestContext.Current.CancellationToken))!;
         }
 
         async Task<Guid> CreatePictureIntentAsync(HttpClient client)
@@ -71,7 +73,7 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var changed = await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken);
+            var changed = await response.Content.ReadFromJsonAsync<PlayListResponse>(_responseJsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(changed);
             Assert.Equal("Changed", changed.Name);
             Assert.Null(changed.Description);
@@ -121,7 +123,7 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var changed = await response.Content.ReadFromJsonAsync<PlayListApplicationResponse>(_responseJsonOptions, TestContext.Current.CancellationToken);
+            var changed = await response.Content.ReadFromJsonAsync<PlayListResponse>(_responseJsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(changed);
             Assert.Equal(playList.Id, changed.Id);
         }
@@ -170,6 +172,30 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetPlayLists_Name_FindsThePublicPlayListsOfAnyUserWithTheirOwner()
+        {
+            var ownerId = await CreateUserAsync();
+            var owner = fixture.CreateAuthenticatedClient(ownerId);
+            var name = $"search-{ownerId}";
+            var published = await CreatePlayListAsync(owner, name, null);
+            await CreatePlayListAsync(owner, $"{name}-hidden", null);
+            var publication = await owner.PutAsJsonAsync(
+                $"/playlists/{published.Id}",
+                new ChangePlayListRequest(name, null, PlaylistVisibility.Public),
+                TestContext.Current.CancellationToken);
+            publication.EnsureSuccessStatusCode();
+
+            var page = await fixture.CreateAnonymousClient().GetFromJsonAsync<PageResponse<PlayListResponse>>(
+                $"/playlists?name={name}", _responseJsonOptions, TestContext.Current.CancellationToken);
+
+            Assert.NotNull(page);
+            var found = Assert.Single(page.Items);
+            Assert.Equal(published.Id, found.Id);
+            Assert.Equal(ownerId.ToString(CultureInfo.InvariantCulture), found.OwnerUserId);
+            Assert.Equal($"user-{ownerId}", found.OwnerName);
         }
     }
 }

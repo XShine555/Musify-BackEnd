@@ -38,10 +38,12 @@ namespace Musify.Application.Albums
     {
         public async ValueTask<CreateAlbumResult> Handle(CreateAlbumCommand request, CancellationToken cancellationToken)
         {
-            var userExists = await database.Users
+            var ownerName = await database.Users
                 .AsNoTracking()
-                .AnyAsync(user => user.Id == request.UserId, cancellationToken);
-            if (!userExists)
+                .Where(user => user.Id == request.UserId)
+                .Select(user => user.Name)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (ownerName == null)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
                 return new NotFound($"User {request.UserId} not found");
@@ -107,7 +109,7 @@ namespace Musify.Application.Albums
 
             logger.LogInformation("Created album {AlbumId} for user {UserId}", album.Id, request.UserId);
 
-            return AlbumApplicationResponse.FromEntity(album, trackCount: 0);
+            return AlbumApplicationResponse.FromEntity(album, ownerName, trackCount: 0, coverTrackIds: []);
         }
 
         async Task<Failure?> PublishCreateAlbumEventAsync(

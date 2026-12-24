@@ -6,6 +6,7 @@ namespace Musify.Api.DataTransferObjects.Albums
         string? Description,
         int? ReleaseYear,
         string OwnerUserId,
+        string OwnerName,
         int TrackCount,
         string? SmallImageKeyName,
         string? MediumImageKeyName,

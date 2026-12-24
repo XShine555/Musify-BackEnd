@@ -8,6 +8,7 @@ namespace Musify.Application.Albums.Responses
         string? Description,
         int? ReleaseYear,
         long OwnerUserId,
+        string OwnerName,
         int TrackCount,
         string? SmallImageKeyName,
         string? MediumImageKeyName,
@@ -20,8 +21,9 @@ namespace Musify.Application.Albums.Responses
 
         public static AlbumApplicationResponse FromEntity(
             Album album,
+            string ownerName,
             int trackCount,
-            IReadOnlyList<Guid>? coverTrackIds = null)
+            IReadOnlyList<Guid> coverTrackIds)
         {
             return new AlbumApplicationResponse(
                 album.Id,
@@ -29,13 +31,14 @@ namespace Musify.Application.Albums.Responses
                 album.Description,
                 album.ReleaseYear,
                 album.OwnerUserId,
+                ownerName,
                 trackCount,
                 album.Pictures?.SmallName,
                 album.Pictures?.MediumName,
                 album.Pictures?.LargeName,
                 album.CreatedAt,
                 album.UpdatedAt,
-                coverTrackIds ?? []);
+                coverTrackIds);
         }
     }
 }

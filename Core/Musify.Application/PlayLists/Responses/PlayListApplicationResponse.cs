@@ -12,6 +12,8 @@ namespace Musify.Application.PlayLists.Responses
         string? SmallImageKeyName,
         string? MediumImageKeyName,
         string? LargeImageKeyName,
+        long OwnerUserId,
+        string OwnerName,
         PlaylistVisibility Visibility,
         DateTime CreatedAt,
         DateTime UpdatedAt,
@@ -24,6 +26,7 @@ namespace Musify.Application.PlayLists.Responses
 
         public static PlayListApplicationResponse FromEntity(
             PlayList playList,
+            string ownerName,
             int trackCount,
             IReadOnlyList<Guid> coverTrackIds,
             long? requestingUserId)
@@ -35,6 +38,8 @@ namespace Musify.Application.PlayLists.Responses
                 playList.Pictures?.SmallName,
                 playList.Pictures?.MediumName,
                 playList.Pictures?.LargeName,
+                playList.UserId,
+                ownerName,
                 playList.Visibility,
                 playList.CreatedAt,
                 playList.UpdatedAt,

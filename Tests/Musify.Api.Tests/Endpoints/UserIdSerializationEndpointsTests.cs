@@ -94,6 +94,7 @@ namespace Musify.Api.Tests.Endpoints
             AssertId((await GetJsonAsync(client, $"/albums/users/{expected}")).GetProperty("items")[0], "ownerUserId", expected);
             AssertId((await GetJsonAsync(client, $"/albums?title={title}")).GetProperty("items")[0].GetProperty("album"), "ownerUserId", expected);
             AssertId((await GetJsonAsync(client, $"/albums/{album.Id}/tracks")).GetProperty("items")[0], "ownerUserId", expected);
+            AssertId(await GetJsonAsync(client, $"/playlists/{playlist.Id}"), "ownerUserId", expected);
             AssertId((await GetJsonAsync(client, $"/playlists/{playlist.Id}/tracks")).GetProperty("items")[0], "ownerUserId", expected);
             AssertId((await GetJsonAsync(client, "/likes")).GetProperty("items")[0], "ownerUserId", expected);
             AssertId((await GetJsonAsync(client, $"/users/{expected}/listening-history"))[0], "ownerUserId", expected);

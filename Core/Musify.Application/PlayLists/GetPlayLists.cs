@@ -13,7 +13,7 @@ namespace Musify.Application.PlayLists
 {
     public union GetPlayListsResult(PaginatedResponse<PlayListApplicationResponse>);
 
-    public record GetPlayListsQuery(int PageNumber, int PageSize, long? RequestingUserId)
+    public record GetPlayListsQuery(string? Name, int PageNumber, int PageSize, long? RequestingUserId)
         : IQuery<GetPlayListsResult>;
 
     public class GetPlayListsQueryHandler(IDatabase database)
@@ -27,13 +27,20 @@ namespace Musify.Application.PlayLists
                 .Where(p => p.Visibility == PlaylistVisibility.Public)
                 .Where(p => p.LifeCycleStatus == LifeCycleStatus.Active);
 
+            var normalizedName = request.Name?.Trim().ToUpperInvariant() ?? string.Empty;
+            if (normalizedName != string.Empty)
+                playListsQuery = playListsQuery.Where(p => p.NormalizedName.Contains(normalizedName));
+
             var totalCount = await playListsQuery.CountAsync(cancellationToken);
 
             var pagedEntities = await playListsQuery
-                .OrderBy(p => p.Id)
+                .OrderByDescending(p => normalizedName != string.Empty && p.NormalizedName == normalizedName)
+                .ThenByDescending(p => normalizedName != string.Empty && p.NormalizedName.StartsWith(normalizedName))
+                .ThenBy(p => p.Id)
                 .Select(p => new
                 {
                     PlayList = p,
+                    OwnerName = p.User.Name,
                     TrackCount = p.PlayListTracks.Count(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = p.PlayListTracks
                         .OrderBy(plt => plt.Position)
@@ -47,6 +54,7 @@ namespace Musify.Application.PlayLists
                 pagedEntities.Select(entry =>
                     PlayListApplicationResponse.FromEntity(
                         entry.PlayList,
+                        entry.OwnerName,
                         entry.TrackCount,
                         entry.CoverTrackIds,
                         request.RequestingUserId)),

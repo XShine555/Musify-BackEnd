@@ -53,6 +53,7 @@ namespace Musify.Application.PlayLists
                 .Select(p => new
                 {
                     PlayList = p,
+                    OwnerName = p.User.Name,
                     TrackCount = p.PlayListTracks.Count(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = p.PlayListTracks
                         .OrderBy(plt => plt.Position)
@@ -66,6 +67,7 @@ namespace Musify.Application.PlayLists
                 pagedEntities.Select(entry =>
                     PlayListApplicationResponse.FromEntity(
                         entry.PlayList,
+                        entry.OwnerName,
                         entry.TrackCount,
                         entry.CoverTrackIds,
                         request.RequestingUserId)),

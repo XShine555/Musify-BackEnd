@@ -26,19 +26,19 @@ namespace Musify.Api.Endpoints
 
             group.MapGet("/", GetPlayLists)
                 .WithName("GetPlayLists")
-                .WithSummary("Get Paginated PlayLists.")
-                .Produces<PaginatedResponse<PlayListApplicationResponse>>();
+                .WithSummary("Get Paginated Public PlayLists, Optionally Searching By Name.")
+                .Produces<PageResponse<PlayListResponse>>();
 
             group.MapGet("/{id}", GetPlayListById)
                 .WithName("GetPlayListById")
                 .WithSummary("Get A PlayList By Id.")
-                .Produces<PlayListApplicationResponse>()
+                .Produces<PlayListResponse>()
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapGet("/users/{userId}", GetPlayListsByUserId)
                 .WithName("GetPlayListsByUserId")
                 .WithSummary("Get Paginated PlayLists For A User.")
-                .Produces<PaginatedResponse<PlayListApplicationResponse>>();
+                .Produces<PageResponse<PlayListResponse>>();
 
             group.MapGet("/{playlistId}/tracks", GetPlayListTracks)
                 .WithName("GetPlayListTracks")
@@ -57,7 +57,7 @@ namespace Musify.Api.Endpoints
                 .WithSummary("Create A New PlayList.")
                 .AddEndpointFilter<ValidationFilter<CreatePlayListRequest>>()
                 .RequireAuthorization()
-                .Produces<PlayListApplicationResponse>(StatusCodes.Status201Created)
+                .Produces<PlayListResponse>(StatusCodes.Status201Created)
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status404NotFound);
@@ -67,7 +67,7 @@ namespace Musify.Api.Endpoints
                 .WithSummary("Change A PlayList.")
                 .AddEndpointFilter<ValidationFilter<ChangePlayListRequest>>()
                 .RequireAuthorization()
-                .Produces<PlayListApplicationResponse>()
+                .Produces<PlayListResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
@@ -78,7 +78,7 @@ namespace Musify.Api.Endpoints
                 .WithSummary("Change A PlayList Image.")
                 .AddEndpointFilter<ValidationFilter<ChangePlayListImageRequest>>()
                 .RequireAuthorization()
-                .Produces<PlayListApplicationResponse>()
+                .Produces<PlayListResponse>()
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
@@ -176,14 +176,15 @@ namespace Musify.Api.Endpoints
         static async Task<IResult> GetPlayLists(
             IMediator mediator,
             CurrentUser currentUser,
+            string? name,
             CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {
-            var result = await mediator.Send(new GetPlayListsQuery(pageNumber, pageSize, currentUser.Id), cancellationToken);
+            var result = await mediator.Send(new GetPlayListsQuery(name, pageNumber, pageSize, currentUser.Id), cancellationToken);
             return result switch
             {
-                PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(value),
+                PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
             };
         }
 
@@ -196,7 +197,7 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(new GetPlayListByIdQuery(id, currentUser.Id), cancellationToken);
             return result switch
             {
-                PlayListApplicationResponse value => Results.Ok(value),
+                PlayListApplicationResponse value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }
@@ -216,7 +217,7 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, effectiveOnlyPublic, currentUser.Id), cancellationToken);
             return result switch
             {
-                PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(value),
+                PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
             };
         }
 
@@ -279,7 +280,9 @@ namespace Musify.Api.Endpoints
 
             return result switch
             {
-                PlayListApplicationResponse value => Results.Created($"/playlists/{value.Id}", value),
+                PlayListApplicationResponse value => Results.Created(
+                    $"/playlists/{value.Id}",
+                    PlayListResponseMapper.ToResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }
@@ -297,7 +300,7 @@ namespace Musify.Api.Endpoints
 
             return result switch
             {
-                PlayListApplicationResponse value => Results.Ok(value),
+                PlayListApplicationResponse value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }
@@ -315,7 +318,7 @@ namespace Musify.Api.Endpoints
 
             return result switch
             {
-                PlayListApplicationResponse value => Results.Ok(value),
+                PlayListApplicationResponse value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }

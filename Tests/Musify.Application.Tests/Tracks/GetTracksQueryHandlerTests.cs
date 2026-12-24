@@ -121,5 +121,33 @@ namespace Musify.Application.Tests.Tracks
             var item = Assert.Single(result.AssertSuccess<TracksSearchResponse>().Items);
             Assert.Equal("Loud", item.Track.Title);
         }
+
+        [Fact]
+        public async Task Handle_Search_ReturnsTheClosestTitleFirstAndThenTheMostPlayed()
+        {
+            var owner = TestEntities.User(1, "Midnight Band");
+            var exact = TestEntities.Track(owner, "Midnight");
+            var prefix = TestEntities.Track(owner, "Midnight City");
+            var contained = TestEntities.Track(owner, "After Midnight");
+            var played = TestEntities.Track(owner, "Popular");
+            var unplayed = TestEntities.Track(owner, "Unknown");
+            Track[] tracks = [unplayed, played, contained, prefix, exact];
+            await SeedAsync(
+            [
+                owner,
+                .. tracks,
+                .. tracks.Select(track => new UserHasTrack { UserId = owner.Id, TrackId = track.Id }),
+                TestEntities.ListeningHistory(owner.Id, played.Id),
+                TestEntities.ListeningHistory(owner.Id, unplayed.Id, isCounted: false)
+            ]);
+
+            var result = await CreateHandler().Handle(
+                new GetTracksQuery("midnight", PageNumber: 1, PageSize: 10, RequestingUserId: null),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(
+                ["Midnight", "Midnight City", "After Midnight", "Popular", "Unknown"],
+                result.AssertSuccess<TracksSearchResponse>().Items.Select(item => item.Track.Title));
+        }
     }
 }

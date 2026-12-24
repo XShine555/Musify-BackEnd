@@ -48,5 +48,22 @@ namespace Musify.Application.Tests.Users
             result.AssertSuccess();
             Assert.All(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items, item => Assert.Equal(item.Id == 2, item.IsFollowedByViewer));
         }
+
+        [Fact]
+        public async Task Handle_UsernameSearch_ReturnsTheClosestNamesFirstWithTheirFollowers()
+        {
+            await SeedAsync(
+                TestEntities.User(1, "a-luna"), TestEntities.User(2, "luna-park"), TestEntities.User(3, "luna"),
+                new UserFollow { CreatedAt = TestClock.Now, FollowerId = 1, FollowedId = 3 },
+                new UserFollow { CreatedAt = TestClock.Now, FollowerId = 2, FollowedId = 3 });
+
+            var result = await CreateHandler().Handle(
+                new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: "luna"),
+                TestContext.Current.CancellationToken);
+
+            var items = result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items;
+            Assert.Equal(["luna", "luna-park", "a-luna"], items.Select(user => user.Name));
+            Assert.Equal([2, 0, 0], items.Select(user => user.FollowersCount));
+        }
     }
 }

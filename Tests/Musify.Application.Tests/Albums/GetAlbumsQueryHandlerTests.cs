@@ -48,5 +48,24 @@ namespace Musify.Application.Tests.Albums
             Assert.Equal(2, result.AssertSuccess<AlbumsSearchResponse>().Items.Count);
             Assert.True(result.AssertSuccess<AlbumsSearchResponse>().HasNextPage);
         }
+
+        [Fact]
+        public async Task Handle_TitleFilter_ReturnsTheClosestTitlesFirstWithTheirOwner()
+        {
+            var owner = TestEntities.User(1, "ana");
+            await SeedAsync(
+                owner,
+                TestEntities.Album(owner.Id, "Old Blue"),
+                TestEntities.Album(owner.Id, "Blue Train"),
+                TestEntities.Album(owner.Id, "Blue"));
+
+            var result = await CreateHandler().Handle(
+                new GetAlbumsQuery(Title: "blue", PageNumber: 1, PageSize: 10),
+                TestContext.Current.CancellationToken);
+
+            var items = result.AssertSuccess<AlbumsSearchResponse>().Items;
+            Assert.Equal(["Blue", "Blue Train", "Old Blue"], items.Select(item => item.Album.Title));
+            Assert.All(items, item => Assert.Equal("ana", item.Album.OwnerName));
+        }
     }
 }

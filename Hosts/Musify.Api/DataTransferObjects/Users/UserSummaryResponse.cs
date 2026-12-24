@@ -6,5 +6,6 @@ namespace Musify.Api.DataTransferObjects.Users
         string? FirstName,
         string? SecondName,
         string? ProfilePictureUrl,
+        int FollowersCount,
         bool IsFollowedByViewer);
 }

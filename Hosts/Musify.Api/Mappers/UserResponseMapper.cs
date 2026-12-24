@@ -18,7 +18,7 @@ namespace Musify.Api.Mappers
 
         public static UserSummaryDto ToResponse(UserSummaryResult value) => new UserSummaryDto(
             value.Id.ToString(CultureInfo.InvariantCulture), value.Name, value.FirstName, value.SecondName,
-            value.ProfilePictureUrl, value.IsFollowedByViewer);
+            value.ProfilePictureUrl, value.FollowersCount, value.IsFollowedByViewer);
 
         public static UserProfileDto ToResponse(UserProfileResult value) => new UserProfileDto(
             value.Id.ToString(CultureInfo.InvariantCulture), value.Name, value.FirstName, value.SecondName,

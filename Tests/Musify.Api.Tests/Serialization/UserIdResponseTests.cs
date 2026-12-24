@@ -22,7 +22,7 @@ namespace Musify.Api.Tests.Serialization
             _timestamp, _timestamp, ownerId, [], IsExplicit: false, CoAuthors: [], Role: ResourceRole.None, Albums: []);
 
         static AlbumApplicationResponse Album(long ownerId) => new AlbumApplicationResponse(
-            Guid.NewGuid(), "Album", null, null, ownerId, 1, null, null, null, _timestamp, _timestamp, []);
+            Guid.NewGuid(), "Album", null, null, ownerId, "owner", 1, null, null, null, _timestamp, _timestamp, []);
 
         static void AssertId(JsonElement value, string field, long expected)
         {
@@ -38,7 +38,7 @@ namespace Musify.Api.Tests.Serialization
         {
             var user = new UserApplicationResponse(userId, "User", null, null, null, _timestamp, _timestamp);
             var profile = new UserProfileResponse(userId, "User", null, null, null, _timestamp, 3, 4, IsFollowing: false, CanViewFollowers: true);
-            var summary = new UserSummaryResponse(userId, "User", null, null, null, IsFollowedByViewer: false);
+            var summary = new UserSummaryResponse(userId, "User", null, null, null, FollowersCount: 0, IsFollowedByViewer: false);
             var track = Track(userId);
             var album = Album(userId);
             var snapshot = new PlayBackSnapShot(1, new PlayBackState(), [new QueueTrack(track.Id, track.Title, "Artist", userId, 120)], ContextTitle: null);
@@ -63,7 +63,7 @@ namespace Musify.Api.Tests.Serialization
             var albums = new AlbumsSearchResponse([new AlbumSearchItemResponse(album)], 2, 25, 4, 90, HasPreviousPage: true, HasNextPage: true);
             var page = new PaginatedResponse<TrackApplicationResponse>([track], 2, 25, 4, 90, HasNextPage: true, HasPreviousPage: true);
             var users = new PaginatedResponse<UserSummaryResponse>([
-                new UserSummaryResponse(userId, "User", null, null, null, IsFollowedByViewer: true)], 2, 25, 4, 90, HasNextPage: true, HasPreviousPage: true);
+                new UserSummaryResponse(userId, "User", null, null, null, FollowersCount: 0, IsFollowedByViewer: true)], 2, 25, 4, 90, HasNextPage: true, HasPreviousPage: true);
             var trackJson = JsonSerializer.SerializeToElement(TrackResponseMapper.ToResponse(tracks), JsonSerializerOptions.Web);
             var albumJson = JsonSerializer.SerializeToElement(AlbumResponseMapper.ToResponse(albums), JsonSerializerOptions.Web);
             var pageJson = JsonSerializer.SerializeToElement(TrackResponseMapper.ToResponse(page), JsonSerializerOptions.Web);
