@@ -120,14 +120,10 @@ namespace Musify.Application.Tests.PlayLists
                 objectName: "co-author-cover.webp");
             await SeedAsync(owner, coAuthor, playList, intent, TestEntities.PlayListCoAuthor(playList, coAuthor, owner));
             var handler = new ChangePlayListImageCommandHandler(
-                _eventBus,
                 Database,
                 Access,
-                new UploadIntentValidator(Database, _storageService, TestClock.Create()),
-                NoOpLogger<ChangePlayListImageCommandHandler>(),
-                TestConfigurations.Storage(),
-                TestConfigurations.PlayList(),
-                TestConfigurations.UploadIntent());
+                TestPictureServices.CreatePlayList(Database, _eventBus, _storageService),
+                NoOpLogger<ChangePlayListImageCommandHandler>());
 
             var result = await handler.Handle(
                 new ChangePlayListImageCommand(coAuthor.Id, playList.Id, intent.Id),

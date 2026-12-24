@@ -39,7 +39,7 @@ See [media-processing.md](media-processing.md) and [storage.md](storage.md).
 
 ### Administration
 
-`/admin` routes (`AdminEndpoints`, `Administrator` policy) list content across users, edit it and delete it. Use cases live in `Application/Administration`; the shared change rules live in each feature's `Services` (`TrackChangeService`, `PlayListChangeService`, `AlbumChangeService`) so owner and admin changes cannot drift. Every mutation requires a reason and writes an `AdminActivity` row in the same save. Storage usage comes from `StorageUsageJob` snapshots, never from a request. See [administration.md](administration.md).
+`/admin` routes (`AdminEndpoints`, `Administrator` policy) list content across users, edit it and delete it. Use cases live in `Application/Administration`; the shared change rules live in each feature's `Services` (`TrackChangeService`, `PlayListChangeService`, `AlbumChangeService`, and `TrackPictureService`, `PlayListPictureService`, `AlbumPictureService` for covers) so owner and admin changes cannot drift. Every mutation requires a reason and writes an `AdminActivity` row in the same save. Storage usage comes from `StorageUsageJob` snapshots, never from a request. See [administration.md](administration.md).
 
 ### Co-authors and notifications
 

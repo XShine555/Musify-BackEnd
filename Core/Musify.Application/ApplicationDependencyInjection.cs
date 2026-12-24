@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Musify.Application.Administration.Services;
+using Musify.Application.Albums.Services;
 using Musify.Application.Configuration;
 using Musify.Application.Notifications.Services;
 using Musify.Application.PlayBack.Services;
@@ -22,6 +23,10 @@ namespace Musify.Application
             services.AddScoped<TrackAccess>();
             services.AddScoped<PlayListAccess>();
             services.AddScoped<UploadIntentValidator>();
+            services.AddScoped<PictureChangeService>();
+            services.AddScoped<TrackPictureService>();
+            services.AddScoped<PlayListPictureService>();
+            services.AddScoped<AlbumPictureService>();
             services.AddScoped<TrackStreamIssuer>();
             services.AddScoped<PlayBackCommandExecutor>();
             services.AddScoped<PlayBackSnapShotReader>();

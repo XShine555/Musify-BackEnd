@@ -28,12 +28,8 @@ namespace Musify.Application.Tests.Tracks
         ChangeTrackImageCommandHandler CreateChangeImageHandler() => new ChangeTrackImageCommandHandler(
             Database,
             new TrackAccess(Database),
-            _eventBus,
-            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
-            NoOpLogger<ChangeTrackImageCommandHandler>(),
-            TestConfigurations.Storage(),
-            TestConfigurations.Track(),
-            TestConfigurations.UploadIntent());
+            TestPictureServices.CreateTrack(Database, _eventBus, _storageService),
+            NoOpLogger<ChangeTrackImageCommandHandler>());
 
         DeleteTrackCommandHandler CreateDeleteHandler() => new DeleteTrackCommandHandler(
             Database,

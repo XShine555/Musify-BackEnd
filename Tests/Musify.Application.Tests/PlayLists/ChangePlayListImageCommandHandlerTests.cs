@@ -20,14 +20,10 @@ namespace Musify.Application.Tests.PlayLists
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         ChangePlayListImageCommandHandler CreateHandler() => new ChangePlayListImageCommandHandler(
-            _eventBus,
             Database,
             new PlayListAccess(Database),
-            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
-            NoOpLogger<ChangePlayListImageCommandHandler>(),
-            TestConfigurations.Storage(),
-            TestConfigurations.PlayList(),
-            TestConfigurations.UploadIntent());
+            TestPictureServices.CreatePlayList(Database, _eventBus, _storageService),
+            NoOpLogger<ChangePlayListImageCommandHandler>());
 
         void StorageContainsUploadedObject() =>
             _storageService

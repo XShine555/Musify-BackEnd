@@ -19,13 +19,9 @@ namespace Musify.Application.Tests.Albums
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         ChangeAlbumImageCommandHandler CreateHandler() => new ChangeAlbumImageCommandHandler(
-            _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
-            NoOpLogger<ChangeAlbumImageCommandHandler>(),
-            TestConfigurations.Storage(),
-            TestConfigurations.Album(),
-            TestConfigurations.UploadIntent());
+            TestPictureServices.CreateAlbum(Database, _eventBus, _storageService),
+            NoOpLogger<ChangeAlbumImageCommandHandler>());
 
         void StorageContainsUploadedObject() =>
             _storageService
