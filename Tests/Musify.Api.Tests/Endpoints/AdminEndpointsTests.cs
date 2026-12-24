@@ -95,6 +95,12 @@ namespace Musify.Api.Tests.Endpoints
                 new AdminDeletionRequest("Reason"),
                 TestContext.Current.CancellationToken);
 
+            var cover = await client.PatchAsJsonAsync(
+                $"/admin/albums/{id}/image",
+                new AdminChangeImageRequest(Guid.NewGuid(), "Reason"),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Forbidden, cover.StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, change.StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, deletion.StatusCode);
         }
@@ -321,6 +327,28 @@ namespace Musify.Api.Tests.Endpoints
             var invalid = await administrator.PostAsJsonAsync(
                 $"/admin/albums/{Guid.NewGuid()}/deletion",
                 new AdminDeletionRequest(""),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("tracks")]
+        [InlineData("playlists")]
+        [InlineData("albums")]
+        public async Task PatchImage_UnknownResourceReturnsNotFoundAndMissingIntentReturnsBadRequest(string resource)
+        {
+            var administratorId = await CreateUserAsync();
+            var administrator = fixture.CreateAdministratorClient(administratorId);
+
+            var notFound = await administrator.PatchAsJsonAsync(
+                $"/admin/{resource}/{Guid.NewGuid()}/image",
+                new AdminChangeImageRequest(Guid.NewGuid(), "Reason"),
+                TestContext.Current.CancellationToken);
+            var invalid = await administrator.PatchAsJsonAsync(
+                $"/admin/{resource}/{Guid.NewGuid()}/image",
+                new AdminChangeImageRequest(Guid.Empty, "Reason"),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);

@@ -10,7 +10,7 @@ namespace Musify.Api.Mappers
     {
         public static AdminTrackResponse ToResponse(AdminTrackApplicationResponse value) => new AdminTrackResponse(
             value.Id, value.Title, value.OwnerUserId.ToString(CultureInfo.InvariantCulture), value.OwnerName,
-            value.Tags.ToArray(), value.Duration, value.AudioStatus, value.LifeCycleStatus, value.CreatedAt,
+            value.Tags.ToArray(), value.IsExplicit, value.Duration, value.AudioStatus, value.LifeCycleStatus, value.CreatedAt,
             value.UpdatedAt, CoAuthorResponseMapper.ToResponse(value.CoAuthors));
 
         public static AdminPlayListResponse ToResponse(AdminPlayListApplicationResponse value) =>

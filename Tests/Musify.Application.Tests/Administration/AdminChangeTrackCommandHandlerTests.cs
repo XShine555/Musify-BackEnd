@@ -26,7 +26,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, administrator, track);
 
             var command = new AdminChangeTrackCommand(
-                administrator.Id, track.Id, owner.Id, "  New Title  ", [Genre.Rock, Genre.Indie], "  Fixing the title  ");
+                administrator.Id, track.Id, owner.Id, "  New Title  ", [Genre.Rock, Genre.Indie], IsExplicit: null, "  Fixing the title  ");
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -51,6 +51,26 @@ namespace Musify.Application.Tests.Administration
             Assert.Equal(TestClock.Now, activity.OccurredAt);
         }
 
+        [Theory]
+        [InlineData(true, null, true)]
+        [InlineData(true, false, false)]
+        [InlineData(false, true, true)]
+        public async Task Handle_ExplicitFlag_ChangesOnlyWhenItIsSent(bool current, bool? requested, bool expected)
+        {
+            var owner = TestEntities.User(1, "owner");
+            var track = TestEntities.Track(owner, "Title", isExplicit: current);
+            await SeedAsync(owner, track);
+
+            var result = await CreateHandler().Handle(
+                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "Title", [Genre.Pop], requested, "Rating"),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(expected, result.AssertSuccess<AdminTrackApplicationResponse>().IsExplicit);
+            Database.ChangeTracker.Clear();
+            var stored = await Database.Tracks.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(expected, stored.IsExplicit);
+        }
+
         [Fact]
         public async Task Handle_OwnerChanged_TransfersTheTrackAndRecordsTheTransfer()
         {
@@ -62,7 +82,7 @@ namespace Musify.Application.Tests.Administration
 
             var result = await CreateHandler().Handle(
                 new AdminChangeTrackCommand(
-                    administrator.Id, track.Id, newOwner.Id, "Title", [Genre.Pop], "Transfer"),
+                    administrator.Id, track.Id, newOwner.Id, "Title", [Genre.Pop], IsExplicit: null, "Transfer"),
                 TestContext.Current.CancellationToken);
 
             var response = result.AssertSuccess<AdminTrackApplicationResponse>();
@@ -92,7 +112,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, track);
 
             var result = await CreateHandler().Handle(
-                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "Title", [Genre.Pop], "Reason"),
+                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "Title", [Genre.Pop], IsExplicit: null, "Reason"),
                 TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
@@ -122,7 +142,7 @@ namespace Musify.Application.Tests.Administration
 
             var result = await CreateHandler().Handle(
                 new AdminChangeTrackCommand(
-                    administrator.Id, track.Id, newOwner.Id, "Title", [Genre.Pop], "Transfer"),
+                    administrator.Id, track.Id, newOwner.Id, "Title", [Genre.Pop], IsExplicit: null, "Transfer"),
                 TestContext.Current.CancellationToken);
 
             var response = result.AssertSuccess<AdminTrackApplicationResponse>();
@@ -140,7 +160,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, track);
 
             var result = await CreateHandler().Handle(
-                new AdminChangeTrackCommand(owner.Id, track.Id, 999, "New Title", [Genre.Pop], "Reason"),
+                new AdminChangeTrackCommand(owner.Id, track.Id, 999, "New Title", [Genre.Pop], IsExplicit: null, "Reason"),
                 TestContext.Current.CancellationToken);
 
             result.AssertError<NotFound>();
@@ -158,7 +178,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(administrator);
 
             var result = await CreateHandler().Handle(
-                new AdminChangeTrackCommand(administrator.Id, Guid.NewGuid(), administrator.Id, "Title", [Genre.Pop], "Reason"),
+                new AdminChangeTrackCommand(administrator.Id, Guid.NewGuid(), administrator.Id, "Title", [Genre.Pop], IsExplicit: null, "Reason"),
                 TestContext.Current.CancellationToken);
 
             result.AssertError<NotFound>();
@@ -175,7 +195,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, track);
 
             var result = await CreateHandler().Handle(
-                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "New Title", [Genre.Pop], reason),
+                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "New Title", [Genre.Pop], IsExplicit: null, reason),
                 TestContext.Current.CancellationToken);
 
             var error = result.AssertError<ValidationFailed>();
@@ -194,7 +214,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, track);
 
             var result = await CreateHandler().Handle(
-                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "Title", [Genre.Classical, Genre.Metal], "Reason"),
+                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "Title", [Genre.Classical, Genre.Metal], IsExplicit: null, "Reason"),
                 TestContext.Current.CancellationToken);
 
             result.AssertError<ValidationFailed>();
@@ -208,7 +228,7 @@ namespace Musify.Application.Tests.Administration
             await SeedAsync(owner, track);
 
             var result = await CreateHandler().Handle(
-                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "Title", [Genre.Pop], "Reason"),
+                new AdminChangeTrackCommand(owner.Id, track.Id, owner.Id, "Title", [Genre.Pop], IsExplicit: null, "Reason"),
                 TestContext.Current.CancellationToken);
 
             result.AssertError<Conflict>();

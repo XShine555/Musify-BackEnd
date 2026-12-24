@@ -9,6 +9,7 @@ namespace Musify.Api.DataTransferObjects.Administration
         string OwnerUserId,
         string OwnerName,
         IReadOnlyCollection<Genre> Tags,
+        bool IsExplicit,
         double Duration,
         ProcessingStatus AudioStatus,
         LifeCycleStatus LifeCycleStatus,

@@ -20,6 +20,7 @@ namespace Musify.Application.Administration
         long OwnerUserId,
         string Title,
         IReadOnlyCollection<Genre> Tags,
+        bool? IsExplicit,
         string Reason)
         : ICommand<AdminChangeTrackResult>;
 
@@ -72,6 +73,9 @@ namespace Musify.Application.Administration
                 await TransferOwnerAsync(track, owner, cancellationToken);
 
             await TrackChangeService.ApplyAsync(database, track, request.Title, request.Tags, cancellationToken);
+            if (request.IsExplicit.HasValue)
+                track.IsExplicit = request.IsExplicit.Value;
+
             activityRecorder.Record(
                 request.ActorUserId,
                 AdminResourceKind.Track,

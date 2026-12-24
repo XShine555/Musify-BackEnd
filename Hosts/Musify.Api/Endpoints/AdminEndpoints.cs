@@ -96,7 +96,7 @@ namespace Musify.Api.Endpoints
 
             group.MapPut("/tracks/{trackId}", AdminChangeTrack)
                 .WithName("AdminChangeTrack")
-                .WithSummary("Change A Track Owner, Title And Genres As An Administrator.")
+                .WithSummary("Change A Track Owner, Title, Genres And Explicit Flag As An Administrator.")
                 .AddEndpointFilter<ValidationFilter<AdminChangeTrackRequest>>()
                 .Produces<AdminTrackResponse>()
                 .ProducesValidationProblem()
@@ -125,6 +125,39 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
+
+            group.MapPatch("/tracks/{trackId}/image", AdminChangeTrackImage)
+                .WithName("AdminChangeTrackImage")
+                .WithSummary("Change The Picture Of A Track As An Administrator.")
+                .AddEndpointFilter<ValidationFilter<AdminChangeImageRequest>>()
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
+            group.MapPatch("/playlists/{playlistId}/image", AdminChangePlayListImage)
+                .WithName("AdminChangePlayListImage")
+                .WithSummary("Change The Picture Of A PlayList As An Administrator.")
+                .AddEndpointFilter<ValidationFilter<AdminChangeImageRequest>>()
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
+            group.MapPatch("/albums/{albumId}/image", AdminChangeAlbumImage)
+                .WithName("AdminChangeAlbumImage")
+                .WithSummary("Change The Picture Of An Album As An Administrator.")
+                .AddEndpointFilter<ValidationFilter<AdminChangeImageRequest>>()
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapPost("/tracks/{trackId}/deletion", AdminDeleteTrack)
                 .WithName("AdminDeleteTrack")
@@ -329,6 +362,7 @@ namespace Musify.Api.Endpoints
                     request.OwnerUserId,
                     request.Title,
                     request.Tags,
+                    request.IsExplicit,
                     request.Reason),
                 cancellationToken);
             return result switch
@@ -384,6 +418,57 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 AdminAlbumApplicationResponse value => Results.Ok(AdminResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> AdminChangeTrackImage(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid trackId,
+            AdminChangeImageRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new AdminChangeTrackImageCommand(currentUser.RequiredId, trackId, request.ImageIntentId, request.Reason),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> AdminChangePlayListImage(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid playlistId,
+            AdminChangeImageRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new AdminChangePlayListImageCommand(currentUser.RequiredId, playlistId, request.ImageIntentId, request.Reason),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> AdminChangeAlbumImage(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid albumId,
+            AdminChangeImageRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new AdminChangeAlbumImageCommand(currentUser.RequiredId, albumId, request.ImageIntentId, request.Reason),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
                 IAppError error => error.ToHttpResult(),
             };
         }

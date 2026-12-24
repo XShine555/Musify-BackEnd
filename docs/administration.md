@@ -19,7 +19,10 @@ The `administrator` project role of Zitadel makes a user an administrator. See [
 | `GET /admin/users?search&pageNumber&pageSize` | Users with their role. |
 | `GET /admin/activity?search&pageNumber&pageSize` | Activity log, newest first. `search` matches the resource name, the reason or the actor name. |
 | `GET /admin/storage` | Latest storage usage measurement. 404 until the first measurement exists. |
-| `PUT /admin/tracks/{trackId}` | Change owner, title and genres. |
+| `PUT /admin/tracks/{trackId}` | Change owner, title, genres and the explicit flag. |
+| `PATCH /admin/tracks/{trackId}/image` | Replace the picture of a track. |
+| `PATCH /admin/playlists/{playlistId}/image` | Replace the picture of a playlist. |
+| `PATCH /admin/albums/{albumId}/image` | Replace the picture of an album. |
 | `PUT /admin/playlists/{playlistId}` | Change owner, name, description, visibility and the complete ordered track list. |
 | `PUT /admin/albums/{albumId}` | Change owner, title, description, release year and the complete ordered track list. |
 | `POST /admin/tracks/{trackId}/deletion` | Delete a track. |
@@ -30,6 +33,8 @@ The `administrator` project role of Zitadel makes a user an administrator. See [
 
 - Page size is limited to 100 (invalid paging returns 400). Lists use the same page envelope as the rest of the API, and user ids are decimal strings.
 - A `PUT` carries every editable field, like the owner routes, and `null` clears an optional one. `ownerUserId` in a track, playlist or album change is required and accepts a number or a decimal string.
+- `isExplicit` in a track change is the exception: it was added later, so leaving it out keeps the current value.
+- A picture change takes `{ "imageIntentId": "...", "reason": "..." }`. The administrator reserves and uploads the picture with the same `upload-picture` route the owner uses, and the picture is stored under the owner's path.
 - Deletion is a `POST` because `DELETE` has no body. The body is `{ "reason": "..." }`. Tracks and playlists are marked `Removing` and the same `DeleteTrackEvent` or `DeletePlayListEvent` as the owner flow is published, carrying the owner id, so the worker removes them as usual. Albums are removed directly, as in the owner flow. A resource that is already being removed returns 409.
 - There is no publication state. The owner is editable, and `GET /admin/tracks` and `GET /admin/playlists` also expose the accepted co-authors (`coAuthors`, with `userId` as a decimal string). Administrators can remove co-authors and cancel invitations with a reason, but never add co-authors: that needs the consent of the invitee. See [co-authors.md](co-authors.md).
 - The removal routes take the same `{ "reason": "..." }` body as deletion. Removing an accepted co-author also deletes their library entry of the track and notifies them (`CoAuthorRemoved`, actor is the administrator). Cancelling a pending invitation withdraws the invitation notification. A playlist or track owner transfer to a user who is a co-author or invitee deletes that user's co-author row in the same save. A track transfer also gives the new owner a library entry; the previous owner keeps theirs, and the stored audio and picture keys do not change.

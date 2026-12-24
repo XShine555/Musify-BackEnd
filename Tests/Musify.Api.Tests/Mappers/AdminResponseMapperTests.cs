@@ -15,7 +15,7 @@ namespace Musify.Api.Tests.Mappers
         public void ToResponse_Track_MapsUserIdsToDecimalStrings()
         {
             var value = new AdminTrackApplicationResponse(
-                Guid.NewGuid(), "Title", LargeUserId, "owner", [Genre.Pop], 12.5, ProcessingStatus.Completed,
+                Guid.NewGuid(), "Title", LargeUserId, "owner", [Genre.Pop], IsExplicit: true, 12.5, ProcessingStatus.Completed,
                 LifeCycleStatus.Active, TestClock.Now, TestClock.Now, []);
 
             var response = AdminResponseMapper.ToResponse(value);
@@ -23,6 +23,7 @@ namespace Musify.Api.Tests.Mappers
             Assert.Equal("9007199254740993", response.OwnerUserId);
             Assert.Equal(value.Id, response.Id);
             Assert.Equal([Genre.Pop], response.Tags);
+            Assert.True(response.IsExplicit);
             Assert.Equal(12.5, response.Duration);
         }
 
