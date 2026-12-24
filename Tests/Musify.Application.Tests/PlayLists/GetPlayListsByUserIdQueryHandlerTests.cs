@@ -34,7 +34,7 @@ namespace Musify.Application.Tests.PlayLists
                 .AssertSuccess<PaginatedResponse<PlayListApplicationResponse>>();
             var tracks = (await new GetPlayListTracksQueryHandler(Database, new PlayListAccess(Database)).Handle(
                 new GetPlayListTracksQuery(playList.Id, 1, 1, owner.Id), cancellationToken))
-                .AssertSuccess<PaginatedResponse<TrackApplicationResponse>>();
+                .AssertSuccess<PaginatedResponse<AddedTrackApplicationResponse>>();
 
             Assert.Equal(1, tracks.TotalItemCount);
             Assert.Equal(tracks.TotalItemCount, Assert.Single(list.Items).TrackCount);

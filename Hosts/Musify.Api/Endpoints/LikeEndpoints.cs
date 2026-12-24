@@ -24,7 +24,7 @@ namespace Musify.Api.Endpoints
             group.MapGet("/", GetLikedTracks)
                 .WithName("GetLikedTracks")
                 .WithSummary("Get The Current User'S Liked Tracks.")
-                .Produces<PageResponse<TrackResponse>>()
+                .Produces<PageResponse<AddedTrackResponse>>()
                 .Produces(StatusCodes.Status401Unauthorized);
 
             group.MapPost("/toggle", ToggleTrackLike)
@@ -48,7 +48,7 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(new GetLikedTracksQuery(currentUser.RequiredId, pageNumber, pageSize), cancellationToken);
             return result switch
             {
-                PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                PaginatedResponse<AddedTrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
             };
         }
 

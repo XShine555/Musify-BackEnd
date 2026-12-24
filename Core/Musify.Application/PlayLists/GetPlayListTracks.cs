@@ -11,7 +11,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.PlayLists
 {
-    public union GetPlayListTracksResult(PaginatedResponse<TrackApplicationResponse>, NotFound);
+    public union GetPlayListTracksResult(PaginatedResponse<AddedTrackApplicationResponse>, NotFound);
 
     public record GetPlayListTracksQuery(
         Guid PlayListId,
@@ -53,14 +53,21 @@ namespace Musify.Application.PlayLists
 
             var pagedEntities = await tracksQuery
                 .OrderBy(plt => plt.Position)
-                .Select(plt => new { plt.Track, ListensCount = plt.Track.ListeningHistories.Count(l => l.IsCounted) })
+                .Select(plt => new
+                {
+                    plt.Track,
+                    plt.AddedAt,
+                    ListensCount = plt.Track.ListeningHistories.Count(l => l.IsCounted)
+                })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
-            var pagedTracks = new StaticPagedList<TrackApplicationResponse>(
-                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.RequestingUserId)),
+            var pagedTracks = new StaticPagedList<AddedTrackApplicationResponse>(
+                pagedEntities.Select(x => new AddedTrackApplicationResponse(
+                    TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.RequestingUserId),
+                    x.AddedAt)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
-            return PaginatedResponse<TrackApplicationResponse>.FromPagedList(pagedTracks);
+            return PaginatedResponse<AddedTrackApplicationResponse>.FromPagedList(pagedTracks);
         }
     }
 }

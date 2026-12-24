@@ -10,7 +10,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Likes
 {
-    public union GetLikedTracksResult(PaginatedResponse<TrackApplicationResponse>);
+    public union GetLikedTracksResult(PaginatedResponse<AddedTrackApplicationResponse>);
 
     public record GetLikedTracksQuery(
         long UserId,
@@ -37,14 +37,21 @@ namespace Musify.Application.Likes
 
             var pagedEntities = await likesQuery
                 .OrderByDescending(like => like.CreatedAt)
-                .Select(like => new { like.Track, ListensCount = like.Track.ListeningHistories.Count(l => l.IsCounted) })
+                .Select(like => new
+                {
+                    like.Track,
+                    AddedAt = like.CreatedAt,
+                    ListensCount = like.Track.ListeningHistories.Count(l => l.IsCounted)
+                })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
-            var pagedTracks = new StaticPagedList<TrackApplicationResponse>(
-                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.UserId)),
+            var pagedTracks = new StaticPagedList<AddedTrackApplicationResponse>(
+                pagedEntities.Select(x => new AddedTrackApplicationResponse(
+                    TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.UserId),
+                    x.AddedAt)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
-            return PaginatedResponse<TrackApplicationResponse>.FromPagedList(pagedTracks);
+            return PaginatedResponse<AddedTrackApplicationResponse>.FromPagedList(pagedTracks);
         }
     }
 }

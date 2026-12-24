@@ -27,12 +27,14 @@ namespace Musify.Application.Tests.PlayLists
             await SeedAsync(
                 owner, playList, second, first,
                 new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = second.Id, Position = 1 },
-                new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = first.Id, Position = 0 });
+                new PlayListHasTrack { AddedAt = TestClock.Now.AddDays(-1), PlayListId = playList.Id, TrackId = first.Id, Position = 0 });
 
             var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: owner.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(["First", "Second"], result.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items.Select(track => track.Title));
+            var items = result.AssertSuccess<PaginatedResponse<AddedTrackApplicationResponse>>().Items;
+            Assert.Equal(["First", "Second"], items.Select(item => item.Track.Title));
+            Assert.Equal([TestClock.Now.AddDays(-1), TestClock.Now], items.Select(item => item.AddedAt));
         }
 
         [Fact]
@@ -65,7 +67,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListTracksQuery(playList.Id, PageNumber: 1, PageSize: 10, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(["Active"], result.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items.Select(track => track.Title));
+            Assert.Equal(["Active"], result.AssertSuccess<PaginatedResponse<AddedTrackApplicationResponse>>().Items.Select(item => item.Track.Title));
         }
 
         [Fact]

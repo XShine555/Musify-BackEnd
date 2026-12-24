@@ -43,7 +43,7 @@ namespace Musify.Api.Endpoints
             group.MapGet("/{playlistId}/tracks", GetPlayListTracks)
                 .WithName("GetPlayListTracks")
                 .WithSummary("Get Paginated Tracks Of A PlayList.")
-                .Produces<PageResponse<TrackResponse>>()
+                .Produces<PageResponse<AddedTrackResponse>>()
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapGet("/{id}/cover", GetPlayListCover)
@@ -231,7 +231,7 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(new GetPlayListTracksQuery(playlistId, pageNumber, pageSize, currentUser.Id), cancellationToken);
             return result switch
             {
-                PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                PaginatedResponse<AddedTrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }

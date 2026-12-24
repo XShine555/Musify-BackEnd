@@ -14,6 +14,20 @@ namespace Musify.Api.Mappers
             value.Tags.ToArray(), value.IsExplicit, CoAuthorResponseMapper.ToResponse(value.CoAuthors), value.Role,
             value.Albums.Select(album => new TrackAlbumResponse(album.Id, album.Title)).ToArray());
 
+        public static AddedTrackResponse ToResponse(AddedTrackApplicationResponse value)
+        {
+            var track = ToResponse(value.Track);
+
+            return new AddedTrackResponse(
+                track.Id, track.Title, track.Artist, track.AudioStatus, track.Duration, track.ListensCount,
+                track.CreatedAt, track.UpdatedAt, track.OwnerUserId, track.Tags, track.IsExplicit,
+                track.CoAuthors, track.Role, track.Albums, value.AddedAt);
+        }
+
+        public static PageResponse<AddedTrackResponse> ToResponse(
+            PaginatedResponse<AddedTrackApplicationResponse> value) =>
+            PageResponse<AddedTrackResponse>.FromApplication(value, ToResponse);
+
         public static PageResponse<TrackResponse> ToResponse(PaginatedResponse<TrackApplicationResponse> value) =>
             PageResponse<TrackResponse>.FromApplication(value, ToResponse);
 

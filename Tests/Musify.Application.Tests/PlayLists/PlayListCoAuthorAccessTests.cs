@@ -244,7 +244,7 @@ namespace Musify.Application.Tests.PlayLists
 
             Assert.Equal(ResourceRole.CoAuthor, details.AssertSuccess<PlayListApplicationResponse>().Role);
             cover.AssertSuccess();
-            Assert.Equal(track.Id, Assert.Single(tracks.AssertSuccess<PaginatedResponse<TrackApplicationResponse>>().Items).Id);
+            Assert.Equal(track.Id, Assert.Single(tracks.AssertSuccess<PaginatedResponse<AddedTrackApplicationResponse>>().Items).Track.Id);
         }
 
         [Fact]
