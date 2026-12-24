@@ -42,6 +42,7 @@ See [media-processing.md](media-processing.md) and [storage.md](storage.md).
 - `GET /tracks`, `/albums`, `/playlists` and `/users` accept a search text. Results are ordered by closeness: the exact name, then names that start with the text, then the rest. Between equally close tracks the most played one comes first.
 - `GET /playlists` searches the public playlists of every user. Albums and playlists carry the name of their owner, and users their number of followers. The administrator role of a user is never published there.
 - The tracks of a playlist and the liked tracks carry `addedAt`, the date they entered that list.
+- `GET /playlists/featured` returns the playlist an administrator chose for Home, with its duration and its most played tracks. It answers 404 while none is chosen.
 
 ### Administration
 

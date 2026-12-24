@@ -29,6 +29,12 @@ namespace Musify.Api.Endpoints
                 .WithSummary("Get Paginated Public PlayLists, Optionally Searching By Name.")
                 .Produces<PageResponse<PlayListResponse>>();
 
+            group.MapGet("/featured", GetFeaturedPlayList)
+                .WithName("GetFeaturedPlayList")
+                .WithSummary("Get The PlayList Featured On Home With Its Most Played Tracks.")
+                .Produces<FeaturedPlayListResponse>()
+                .Produces(StatusCodes.Status404NotFound);
+
             group.MapGet("/{id}", GetPlayListById)
                 .WithName("GetPlayListById")
                 .WithSummary("Get A PlayList By Id.")
@@ -185,6 +191,19 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
+            };
+        }
+
+        static async Task<IResult> GetFeaturedPlayList(
+            IMediator mediator,
+            CurrentUser currentUser,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(new GetFeaturedPlayListQuery(currentUser.Id), cancellationToken);
+            return result switch
+            {
+                FeaturedPlayListApplicationResponse value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
             };
         }
 

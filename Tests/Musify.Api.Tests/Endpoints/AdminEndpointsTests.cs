@@ -99,8 +99,13 @@ namespace Musify.Api.Tests.Endpoints
                 $"/admin/albums/{id}/image",
                 new AdminChangeImageRequest(Guid.NewGuid(), "Reason"),
                 TestContext.Current.CancellationToken);
+            var featured = await client.PutAsJsonAsync(
+                $"/admin/playlists/{id}/featured",
+                new AdminFeaturePlayListRequest(IsFeatured: true, "Reason"),
+                TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.Forbidden, cover.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, featured.StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, change.StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, deletion.StatusCode);
         }
@@ -332,6 +337,42 @@ namespace Musify.Api.Tests.Endpoints
             Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         }
+
+        [Fact]
+        public async Task PutFeaturedPlayList_AdministratorChoosesThePlayListOfHome()
+        {
+            var ownerId = await CreateUserAsync();
+            var administratorId = await CreateUserAsync();
+            var playListId = await CreatePlayListAsync(fixture.CreateAuthenticatedClient(ownerId));
+            var administrator = fixture.CreateAdministratorClient(administratorId);
+            var anonymous = fixture.CreateAnonymousClient();
+
+            var privateChoice = await SetFeaturedAsync(administrator, playListId, isFeatured: true);
+            Assert.Equal(HttpStatusCode.BadRequest, privateChoice.StatusCode);
+
+            var publication = await administrator.PutAsJsonAsync(
+                $"/admin/playlists/{playListId}",
+                new AdminChangePlayListRequest(ownerId, "Featured", null, PlaylistVisibility.Public, [], "Reason"),
+                TestContext.Current.CancellationToken);
+            publication.EnsureSuccessStatusCode();
+            var choice = await SetFeaturedAsync(administrator, playListId, isFeatured: true);
+            Assert.Equal(HttpStatusCode.NoContent, choice.StatusCode);
+
+            var featured = await anonymous.GetFromJsonAsync<FeaturedPlayListResponse>(
+                "/playlists/featured", _responseJsonOptions, TestContext.Current.CancellationToken);
+            Assert.Equal(playListId, featured?.PlayList.Id);
+
+            var removal = await SetFeaturedAsync(administrator, playListId, isFeatured: false);
+            Assert.Equal(HttpStatusCode.NoContent, removal.StatusCode);
+            using var missing = await anonymous.GetAsync("/playlists/featured", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        }
+
+        static Task<HttpResponseMessage> SetFeaturedAsync(HttpClient administrator, Guid playListId, bool isFeatured) =>
+            administrator.PutAsJsonAsync(
+                $"/admin/playlists/{playListId}/featured",
+                new AdminFeaturePlayListRequest(isFeatured, "Reason"),
+                TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("tracks")]

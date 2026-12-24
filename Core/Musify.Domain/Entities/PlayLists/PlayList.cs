@@ -35,6 +35,9 @@ namespace Musify.Domain.Entities.PlayLists
         [Required]
         public PlaylistVisibility Visibility { get; set; } = PlaylistVisibility.Private;
 
+        /// <summary>When an administrator chose this playlist for Home. Null for every other playlist.</summary>
+        public DateTime? FeaturedAt { get; set; }
+
         [Required]
         public DateTime CreatedAt { get; set; }
 

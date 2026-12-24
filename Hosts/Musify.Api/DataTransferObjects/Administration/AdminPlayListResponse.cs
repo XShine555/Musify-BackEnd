@@ -10,6 +10,7 @@ namespace Musify.Api.DataTransferObjects.Administration
         string OwnerUserId,
         string OwnerName,
         PlaylistVisibility Visibility,
+        bool IsFeatured,
         int TrackCount,
         LifeCycleStatus LifeCycleStatus,
         DateTime CreatedAt,

@@ -78,6 +78,10 @@ namespace Musify.Infrastructure.Persistence
                 .HasDefaultValue(PlaylistVisibility.Private);
 
             modelBuilder.Entity<PlayList>()
+                .HasIndex(playList => playList.FeaturedAt)
+                .HasFilter("\"FeaturedAt\" IS NOT NULL");
+
+            modelBuilder.Entity<PlayList>()
                 .OwnsOne(playList => playList.Pictures, pictures =>
                 {
                     pictures.Property(p => p.OriginalName).HasColumnName("OriginalPictureName").HasMaxLength(64).IsRequired(required: false);

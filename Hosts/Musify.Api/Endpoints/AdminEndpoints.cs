@@ -159,6 +159,17 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status404NotFound)
                 .Produces(StatusCodes.Status409Conflict);
 
+            group.MapPut("/playlists/{playlistId}/featured", AdminFeaturePlayList)
+                .WithName("AdminFeaturePlayList")
+                .WithSummary("Choose Or Remove The PlayList Featured On Home.")
+                .AddEndpointFilter<ValidationFilter<AdminFeaturePlayListRequest>>()
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesValidationProblem()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
+
             group.MapPost("/tracks/{trackId}/deletion", AdminDeleteTrack)
                 .WithName("AdminDeleteTrack")
                 .WithSummary("Delete A Track As An Administrator.")
@@ -465,6 +476,23 @@ namespace Musify.Api.Endpoints
         {
             var result = await mediator.Send(
                 new AdminChangeAlbumImageCommand(currentUser.RequiredId, albumId, request.ImageIntentId, request.Reason),
+                cancellationToken);
+            return result switch
+            {
+                Success => Results.NoContent(),
+                IAppError error => error.ToHttpResult(),
+            };
+        }
+
+        static async Task<IResult> AdminFeaturePlayList(
+            IMediator mediator,
+            CurrentUser currentUser,
+            Guid playlistId,
+            AdminFeaturePlayListRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await mediator.Send(
+                new AdminFeaturePlayListCommand(currentUser.RequiredId, playlistId, request.IsFeatured, request.Reason),
                 cancellationToken);
             return result switch
             {

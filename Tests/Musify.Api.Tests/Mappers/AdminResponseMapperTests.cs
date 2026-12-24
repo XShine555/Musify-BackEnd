@@ -44,13 +44,14 @@ namespace Musify.Api.Tests.Mappers
         public void ToResponse_PlayListAndAlbum_MapOwnerIdsToDecimalStrings()
         {
             var playList = AdminResponseMapper.ToResponse(new AdminPlayListApplicationResponse(
-                Guid.NewGuid(), "Name", null, LargeUserId, "owner", PlaylistVisibility.Private, 3,
+                Guid.NewGuid(), "Name", null, LargeUserId, "owner", PlaylistVisibility.Private, IsFeatured: true, 3,
                 LifeCycleStatus.Active, TestClock.Now, TestClock.Now, []));
             var album = AdminResponseMapper.ToResponse(new AdminAlbumApplicationResponse(
                 Guid.NewGuid(), "Title", null, 2020, LargeUserId, "owner", 4,
                 LifeCycleStatus.Active, TestClock.Now, TestClock.Now));
 
             Assert.Equal("9007199254740993", playList.OwnerUserId);
+            Assert.True(playList.IsFeatured);
             Assert.Equal(3, playList.TrackCount);
             Assert.Equal("9007199254740993", album.OwnerUserId);
             Assert.Equal(4, album.TrackCount);
