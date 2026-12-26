@@ -11,7 +11,7 @@ Zitadel (OIDC) handles login and issues tokens. The API is a resource server: it
 
 Inbound claim mapping is off (`MapInboundClaims = false`), so the principal keeps the OIDC claim names Zitadel issues (`sub`, `name`, `given_name`, `family_name`, `picture`), plus the `role` claims that `ZitadelRolesClaimsTransformation` adds. They are named in `OidcClaimTypes`. Never read the long `ClaimTypes.*` URIs: they are not present.
 
-Zitadel access tokens carry no profile claims; its user info assertion only covers the ID token. The user sync therefore reads the profile from the `/oidc/v1/userinfo` endpoint, once per cache period, and falls back to any profile claims in the token.
+Zitadel access tokens carry no profile claims; its user info assertion only covers the ID token. The user sync therefore reads the profile from the `/oidc/v1/userinfo` endpoint, once per cache period, and falls back to any profile claims in the token. When that request fails, a user that already exists keeps its stored name and picture (only the role is updated) and the profile is read again after 30 seconds. Users are created only by this sync: there is no public route to create them.
 
 ## Roles
 

@@ -7,6 +7,10 @@ using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.Activities.Albums
 {
+    /// <summary>
+    /// Leaves the album without a picture when the one it was created with cannot be processed. Only the picture
+    /// failed, so the album stays active. The name is kept because it is the name of the queue.
+    /// </summary>
     class MarkAlbumAsFailedActivity(
         IDatabase database,
         ILogger<MarkAlbumAsFailedActivity> logger)
@@ -19,11 +23,14 @@ namespace Musify.Infrastructure.MassTransit.Activities.Albums
             var album = await database.Albums
                 .SingleOrDefaultAsync(a => a.Id == executeContext.Arguments.AlbumId, executeContext.CancellationToken);
 
-            if (album != null)
+            // All the names are equal until the picture is processed. A picture changed meanwhile is kept.
+            if (album != null
+                && album.Pictures != null
+                && album.Pictures.SmallName == album.Pictures.OriginalName)
             {
-                album.LifeCycleStatus = LifeCycleStatus.Failed;
+                album.Pictures = null;
                 await database.SaveChangesAsync(executeContext.CancellationToken);
-                logger.LogInformation("Marked album {AlbumId} as failed", executeContext.Arguments.AlbumId);
+                logger.LogInformation("Removed the failed picture of album {AlbumId}", executeContext.Arguments.AlbumId);
             }
 
             return executeContext.Completed();

@@ -2,6 +2,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Administration.Services;
+using Musify.Application.Albums.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
@@ -15,6 +16,7 @@ namespace Musify.Application.Administration
 
     public class AdminDeleteAlbumCommandHandler(
         IDatabase database,
+        IEventBus eventBus,
         AdminActivityRecorder activityRecorder,
         ILogger<AdminDeleteAlbumCommandHandler> logger)
         : ICommandHandler<AdminDeleteAlbumCommand, AdminDeleteAlbumResult>
@@ -35,7 +37,6 @@ namespace Musify.Application.Administration
                 return new NotFound($"Album {request.AlbumId} not found");
             }
 
-            database.Albums.Remove(album);
             activityRecorder.Record(
                 request.ActorUserId,
                 AdminResourceKind.Album,
@@ -46,7 +47,13 @@ namespace Musify.Application.Administration
 
             try
             {
+                await AlbumDeletionService.DeleteAsync(database, eventBus, album, cancellationToken);
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation("Album {AlbumId} was deleted by another request", request.AlbumId);
+                return new NotFound($"Album {request.AlbumId} not found");
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

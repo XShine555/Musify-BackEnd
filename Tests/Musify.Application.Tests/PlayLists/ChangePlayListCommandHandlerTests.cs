@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.PlayLists.Services;
@@ -31,8 +32,7 @@ namespace Musify.Application.Tests.PlayLists
             Assert.Equal("New description", result.AssertSuccess<PlayListApplicationResponse>().Description);
             Assert.Equal(PlaylistVisibility.Public, result.AssertSuccess<PlayListApplicationResponse>().Visibility);
 
-            var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.PlayLists.SingleAsync(item => item.Id == playList.Id, TestContext.Current.CancellationToken);
             Assert.Equal("NEW NAME", stored.NormalizedName);
         }
 
@@ -52,8 +52,7 @@ namespace Musify.Application.Tests.PlayLists
 
             result.AssertSuccess();
             Assert.Null(result.AssertSuccess<PlayListApplicationResponse>().Description);
-            var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.PlayLists.SingleAsync(item => item.Id == playList.Id, TestContext.Current.CancellationToken);
             Assert.Null(stored.Description);
         }
 
@@ -85,8 +84,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.PlayLists.SingleAsync(item => item.Id == playList.Id, TestContext.Current.CancellationToken);
             Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
         }
 
@@ -101,11 +99,11 @@ namespace Musify.Application.Tests.PlayLists
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsThePlayList()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
-            var playList = TestEntities.PlayList(owner.Id);
+            var playList = TestEntities.PlayList(owner.Id, "Original", "Description", visibility: PlaylistVisibility.Public);
             await SeedAsync(owner, stranger, playList);
 
             var command = new ChangePlayListCommand(stranger.Id, playList.Id, "Hijacked", null, PlaylistVisibility.Private);
@@ -113,6 +111,10 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            var stored = await StoredData.PlayLists.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal("Original", stored.Name);
+            Assert.Equal("Description", stored.Description);
+            Assert.Equal(PlaylistVisibility.Public, stored.Visibility);
         }
     }
 }

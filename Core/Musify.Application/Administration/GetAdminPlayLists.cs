@@ -24,7 +24,7 @@ namespace Musify.Application.Administration
             GetAdminPlayListsQuery request,
             CancellationToken cancellationToken)
         {
-            var pagingError = AdminPaging.Validate(request.PageNumber, request.PageSize);
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
             if (pagingError != null)
                 return pagingError;
 

@@ -36,6 +36,7 @@ namespace Musify.Infrastructure.MassTransit
             options.AddConsumer<ChangeTrackAudioConsumer>();
             options.AddConsumer<DeleteTrackConsumer>();
             options.AddConsumer<DeletePlayListConsumer>();
+            options.AddConsumer<DeletePicturesConsumer>();
             options.AddConsumer<ChangePlayListPictureSourceConsumer>();
             options.AddConsumer<ProcessingSlipFaultConsumer>();
             options.AddConsumer<TrackProcessingFailedConsumer>();

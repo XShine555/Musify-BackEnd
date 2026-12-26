@@ -41,6 +41,7 @@ namespace Musify.Application.Mixes
             var historyTrackIds = await database.ListeningHistories
                 .AsNoTracking()
                 .Where(history => history.UserId == userId && history.IsCounted)
+                .Where(history => history.Track.LifeCycleStatus == LifeCycleStatus.Active)
                 .Select(history => history.TrackId)
                 .Distinct()
                 .ToListAsync(cancellationToken);
@@ -80,7 +81,7 @@ namespace Musify.Application.Mixes
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to generate mixes for user {UserId}", userId);
                 return new Failure($"Failed to generate mixes for user {userId}");

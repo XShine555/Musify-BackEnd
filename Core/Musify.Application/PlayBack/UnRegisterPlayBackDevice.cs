@@ -28,7 +28,17 @@ namespace Musify.Application.PlayBack
 
             database.PlayBackDevices.Remove(device);
             await eventBus.PublishAsync(new PlayBackDevicesChangedEvent(command.UserId), cancellationToken);
-            await database.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // The request that removed the device also promotes its replacement.
+                return new Success();
+            }
+
             await leadership.PromoteReplacementAsync(command.UserId, command.DeviceId, cancellationToken);
 
             return new Success();

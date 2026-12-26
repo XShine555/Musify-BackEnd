@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
@@ -29,12 +30,13 @@ namespace Musify.Application.Tests.Albums
                 .Returns(new ObjectMetaData("image/webp", 1024));
 
         [Fact]
-        public async Task Handle_ValidPictureIntent_SetsPictureAndPublishesSourceEvent()
+        public async Task Handle_ValidPictureIntent_KeepsCurrentPictureAndPublishesSourceEvent()
         {
             StorageContainsUploadedObject();
             var owner = TestEntities.User();
             var album = TestEntities.Album(owner.Id, title: "Old Title");
             var intent = TestEntities.UploadIntent(owner.Id, UploadIntentPurpose.AlbumPicture, objectName: "new-cover.webp");
+            var currentPictureName = album.Pictures?.OriginalName;
             await SeedAsync(owner, album, intent);
 
             var command = new ChangeAlbumImageCommand(owner.Id, album.Id, intent.Id);
@@ -45,12 +47,14 @@ namespace Musify.Application.Tests.Albums
             Assert.Equal("Old Title", result.AssertSuccess<AlbumApplicationResponse>().Title);
             var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
-            Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);
+            Assert.NotNull(currentPictureName);
+            Assert.Equal(currentPictureName, stored.Pictures?.OriginalName);
             await _eventBus.Received(1).PublishAsync(
                 Arg.Is<ChangeAlbumPictureSourceEvent>(message =>
                     message.AlbumId == album.Id
                     && message.PictureIntentId == intent.Id
-                    && message.PictureSourceKey == intent.Key),
+                    && message.PictureSourceKey == intent.Key
+                    && message.PictureDestinationKey.EndsWith("new-cover.webp")),
                 Arg.Any<CancellationToken>());
         }
 
@@ -66,7 +70,7 @@ namespace Musify.Application.Tests.Albums
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsTheUpload()
         {
             StorageContainsUploadedObject();
             var owner = TestEntities.User(1, "owner");
@@ -80,6 +84,8 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            var storedIntent = await StoredData.UploadIntents.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(UploadIntentStatus.Issued, storedIntent.Status);
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangeAlbumPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 

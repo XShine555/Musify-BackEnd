@@ -19,6 +19,7 @@ namespace Musify.Infrastructure.MassTransit
 
         internal static class Picture
         {
+            internal const string OriginalKey = "Picture.OriginalKey";
             internal const string OriginalFilePath = "Picture.OriginalFilePath";
             internal const string SmallResizedFilePath = "Picture.SmallResizedFilePath";
             internal const string MediumResizedFilePath = "Picture.MediumResizedFilePath";

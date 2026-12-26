@@ -10,7 +10,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public union AddTrackToAlbumResult(Success, NotFound, Forbidden, Conflict);
+    public union AddTrackToAlbumResult(Success, NotFound, Forbidden, Conflict, Failure);
 
     public record AddTrackToAlbumCommand(long UserId, Guid AlbumId, Guid TrackId)
         : ICommand<AddTrackToAlbumResult>;
@@ -70,15 +70,31 @@ namespace Musify.Application.Albums
                 ? await albumTracksQuery.MaxAsync(albumTrack => albumTrack.TrackNumber, cancellationToken) + 1
                 : 1;
 
-            await database.AlbumHasTracks.AddAsync(new AlbumHasTrack
+            var link = new AlbumHasTrack
             {
                 AddedAt = timeProvider.GetUtcNow().UtcDateTime,
                 AlbumId = request.AlbumId,
                 TrackId = request.TrackId,
                 TrackNumber = nextTrackNumber
-            }, cancellationToken);
+            };
 
-            await database.SaveChangesAsync(cancellationToken);
+            await database.AlbumHasTracks.AddAsync(link, cancellationToken);
+
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (database.IsUniqueConstraintViolation(exception))
+            {
+                database.AlbumHasTracks.Entry(link).State = EntityState.Detached;
+                logger.LogInformation("Track {TrackId} was added to album {AlbumId} by another request", request.TrackId, request.AlbumId);
+                return new Conflict("Track is already in the album.");
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(exception, "Failed to add track {TrackId} to album {AlbumId}", request.TrackId, request.AlbumId);
+                return new Failure($"Failed to add track {request.TrackId} to album {request.AlbumId}");
+            }
 
             logger.LogInformation("Added track {TrackId} to album {AlbumId} as number {TrackNumber}",
                 request.TrackId, request.AlbumId, nextTrackNumber);

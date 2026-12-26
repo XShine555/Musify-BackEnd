@@ -62,6 +62,23 @@ namespace Musify.Application.Tracks
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation(
+                    "Co-author {UserId} of track {TrackId} was changed by another request",
+                    coAuthor.UserId,
+                    request.TrackId);
+
+                var stillExists = await database.TrackCoAuthors.AnyAsync(item => item.Id == coAuthor.Id, cancellationToken);
+                if (!stillExists)
+                {
+                    return new NotFound(
+                        $"Invitation of user {request.UserId} to track {request.TrackId} not found");
+                }
+
+                return new Conflict(
+                    $"User {request.UserId} already accepted the invitation to track {request.TrackId}");
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(

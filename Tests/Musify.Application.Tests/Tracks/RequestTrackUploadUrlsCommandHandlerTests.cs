@@ -80,5 +80,39 @@ namespace Musify.Application.Tests.Tracks
             Assert.IsAssignableFrom<ValidationFailed>(result.Value);
             Assert.Equal(1, await Database.UploadIntents.CountAsync(TestContext.Current.CancellationToken));
         }
+
+        [Fact]
+        public async Task Handle_IntentsOutliveTheUploadUrl()
+        {
+            var user = TestEntities.User();
+            await SeedAsync(user);
+            var config = TestConfigurations.UploadIntent();
+            config.UploadUrlExpiresInSeconds = 120;
+            config.UploadIntentExpiresInSeconds = 1800;
+
+            var result = await CreateHandler(config).Handle(
+                new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg"),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(120, result.AssertSuccess<TrackUploadUrlsResponse>().ExpiresInSeconds);
+            var intents = await Database.UploadIntents.ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(2, intents.Count);
+            Assert.All(intents, intent => Assert.Equal(TestClock.Now.AddSeconds(1800), intent.ExpiresAt));
+        }
+
+        [Fact]
+        public async Task Handle_RequestCanceled_IsNotReportedAsAFailure()
+        {
+            var user = TestEntities.User();
+            await SeedAsync(user);
+            using var cancellation = new CancellationTokenSource();
+            var handler = CreateHandler();
+            _storageService
+                .When(storage => storage.GetUploadUrlAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()))
+                .Do(_ => cancellation.Cancel());
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                handler.Handle(new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg"), cancellation.Token).AsTask());
+        }
     }
 }

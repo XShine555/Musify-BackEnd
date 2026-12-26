@@ -142,5 +142,23 @@ namespace Musify.Application.Tests.PlayLists
 
             Assert.IsAssignableFrom<Conflict>(result.Value);
         }
+
+        [Fact]
+        public async Task Handle_InvitedConcurrently_ReturnsConflictAndNotifiesOnce()
+        {
+            var owner = TestEntities.User(1, "owner");
+            var invitee = TestEntities.User(2, "invitee");
+            var playList = TestEntities.PlayList(owner.Id);
+            await SeedAsync(owner, invitee, playList);
+            StoreBeforeNextSave(TestEntities.PlayListCoAuthor(playList, invitee, owner, CoAuthorStatus.Pending));
+
+            var result = await CreateHandler().Handle(
+                new InvitePlayListCoAuthorCommand(owner.Id, playList.Id, invitee.Id),
+                TestContext.Current.CancellationToken);
+
+            result.AssertError<Conflict>();
+            Assert.Single(await StoredData.PlayListCoAuthors.ToListAsync(TestContext.Current.CancellationToken));
+            Assert.Empty(await StoredData.Notifications.ToListAsync(TestContext.Current.CancellationToken));
+        }
     }
 }

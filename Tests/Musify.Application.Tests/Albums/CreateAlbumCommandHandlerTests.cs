@@ -52,6 +52,7 @@ namespace Musify.Application.Tests.Albums
             Assert.NotNull(stored);
             Assert.Equal("MY ALBUM", stored.NormalizedTitle);
             Assert.Equal("cover.webp", stored.Pictures?.OriginalName);
+            Assert.Equal($"uploads/{owner.Id}/Albums/OriginalPictures/cover.webp", stored.Pictures?.OriginalKey);
             await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreateAlbumResourcesEvent>(), Arg.Any<CancellationToken>());
         }
 

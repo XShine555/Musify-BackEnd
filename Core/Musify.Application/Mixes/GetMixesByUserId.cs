@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Mixes.Responses;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Mixes
 {
@@ -19,7 +20,7 @@ namespace Musify.Application.Mixes
             var mixes = await database.Mixes
                 .AsNoTracking()
                 .Where(mix => mix.UserId == request.UserId)
-                .Include(mix => mix.Items)
+                .Include(mix => mix.Items.Where(item => item.Track.LifeCycleStatus == LifeCycleStatus.Active))
                 .OrderBy(mix => mix.Position)
                 .ToListAsync(cancellationToken);
 

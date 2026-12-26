@@ -22,7 +22,7 @@ namespace Musify.Application.Tests.Tracks
                 TestEntities.ListeningHistory(owner.Id, older.Id, TestClock.Now.AddMinutes(-10)),
                 TestEntities.ListeningHistory(owner.Id, newer.Id, TestClock.Now));
 
-            var result = await CreateHandler().Handle(new GetLastTrackListenedByUserIdQuery(owner.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetLastTrackListenedByUserIdQuery(owner.Id, owner.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.Equal("Newer listen", result.AssertSuccess<TrackApplicationResponse>().Title);
@@ -34,9 +34,19 @@ namespace Musify.Application.Tests.Tracks
             var owner = TestEntities.User();
             await SeedAsync(owner);
 
-            var result = await CreateHandler().Handle(new GetLastTrackListenedByUserIdQuery(owner.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetLastTrackListenedByUserIdQuery(owner.Id, owner.Id), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
+        }
+
+        [Fact]
+        public async Task Handle_AnotherUser_ReturnsForbidden()
+        {
+            var result = await CreateHandler().Handle(
+                new GetLastTrackListenedByUserIdQuery(ViewerId: 2, UserId: 1),
+                TestContext.Current.CancellationToken);
+
+            result.AssertError<Forbidden>();
         }
     }
 }

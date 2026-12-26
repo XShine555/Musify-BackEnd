@@ -233,5 +233,24 @@ namespace Musify.Application.Tests.Administration
 
             result.AssertError<Conflict>();
         }
+
+        [Fact]
+        public async Task Handle_NewOwnerGetsTheTrackConcurrently_ReturnsConflict()
+        {
+            var owner = TestEntities.User(1, "owner");
+            var newOwner = TestEntities.User(2, "new-owner");
+            var track = TestEntities.Track(owner);
+            await SeedAsync(owner, newOwner, track);
+
+            Database.SavingChanges += (_, _) => Database.Database.ExecuteSql($"""
+                INSERT INTO "UserHasTrack" ("Id", "UserId", "TrackId") VALUES ({Guid.NewGuid()}, {newOwner.Id}, {track.Id})
+                """);
+
+            var result = await CreateHandler().Handle(
+                new AdminChangeTrackCommand(owner.Id, track.Id, newOwner.Id, "Title", [Genre.Pop], IsExplicit: null, "Transfer"),
+                TestContext.Current.CancellationToken);
+
+            result.AssertError<Conflict>();
+        }
     }
 }

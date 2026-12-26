@@ -23,8 +23,9 @@ namespace Musify.Api.Extensions
             services.AddStreamTicketService(configuration);
             services.AddMassTransitClient(configuration, registration =>
             {
-                registration.AddConsumer<PlayBackChangedConsumer>();
-                registration.AddConsumer<PlayBackDevicesChangedConsumer>();
+                // Each instance notifies its own connections, so its queues go away with it.
+                registration.AddConsumer<PlayBackChangedConsumer>().Endpoint(endpoint => endpoint.Temporary = true);
+                registration.AddConsumer<PlayBackDevicesChangedConsumer>().Endpoint(endpoint => endpoint.Temporary = true);
             });
             services.AddAuthenticationConfiguration(configuration);
             services.AddOpenApiConfiguration();

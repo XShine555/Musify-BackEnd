@@ -328,5 +328,67 @@ namespace Musify.Application.Tests.PlayBack
 
             Assert.True(Assert.Single(devices).IsActive);
         }
+
+        [Fact]
+        public async Task DeviceUnregisteredTwiceAtOnce_Succeeds()
+        {
+            await RegisterAsync();
+            Database.SavingChanges += (_, _) => Database.PlayBackDevices.ExecuteDelete();
+
+            var result = await new UnregisterPlayBackDeviceCommandHandler(Database, Leadership, _eventBus)
+                .Handle(new UnregisterPlayBackDeviceCommand(UserId, _deviceId), Token);
+
+            result.AssertSuccess();
+        }
+
+        PlayBackDevice CreateDevice(string name) => new PlayBackDevice
+        {
+            UserId = UserId,
+            DeviceId = _deviceId,
+            Name = name,
+            Type = PlayBackDeviceType.Web,
+            ConnectedAt = TestClock.Now,
+            LastSeenAt = TestClock.Now
+        };
+
+        [Fact]
+        public async Task Register_TheSameDeviceTwiceAtOnce_SucceedsAndKeepsOneDevice()
+        {
+            StoreBeforeNextSave(CreateDevice("First connection"));
+
+            var result = await RegisterAsync(name: "Second connection");
+
+            result.AssertSuccess();
+            var device = await StoredData.PlayBackDevices.SingleAsync(Token);
+            Assert.Equal("First connection", device.Name);
+        }
+
+        [Fact]
+        public async Task Promotion_WhenAnotherDeviceCreatesTheSessionFirst_KeepsThatLeader()
+        {
+            var otherDeviceId = Guid.NewGuid();
+            StoreBeforeNextSave(new PlayBackSession { UserId = UserId, ActiveDeviceId = otherDeviceId, UpdatedAt = TestClock.Now });
+
+            await Leadership.PromoteIfLeaderIsUnavailableAsync(UserId, _deviceId, Token);
+
+            var session = await StoredData.PlayBackSessions.SingleAsync(Token);
+            Assert.Equal(otherDeviceId, session.ActiveDeviceId);
+        }
+
+        [Fact]
+        public async Task Promotion_WhenACommandChangesTheSessionFirst_KeepsTheResultOfTheCommand()
+        {
+            var otherDeviceId = Guid.NewGuid();
+            await SeedAsync(new PlayBackSession { UserId = UserId, Version = 3, UpdatedAt = TestClock.Now });
+            OnNextSave(() => StoredData.PlayBackSessions.ExecuteUpdate(updates => updates
+                .SetProperty(session => session.ActiveDeviceId, otherDeviceId)
+                .SetProperty(session => session.Version, 4)));
+
+            await Leadership.PromoteIfLeaderIsUnavailableAsync(UserId, _deviceId, Token);
+
+            var session = await StoredData.PlayBackSessions.SingleAsync(Token);
+            Assert.Equal(otherDeviceId, session.ActiveDeviceId);
+            Assert.Equal(4, session.Version);
+        }
     }
 }

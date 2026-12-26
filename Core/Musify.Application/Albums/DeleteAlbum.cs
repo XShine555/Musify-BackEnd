@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Musify.Application.Albums.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 
@@ -13,6 +14,7 @@ namespace Musify.Application.Albums
 
     public class DeleteAlbumCommandHandler(
         IDatabase database,
+        IEventBus eventBus,
         ILogger<DeleteAlbumCommandHandler> logger)
         : ICommandHandler<DeleteAlbumCommand, DeleteAlbumResult>
     {
@@ -32,13 +34,17 @@ namespace Musify.Application.Albums
                 return new Forbidden($"Album {request.AlbumId} does not belong to user {request.UserId}");
             }
 
-            database.Albums.Remove(album);
-
             try
             {
+                await AlbumDeletionService.DeleteAsync(database, eventBus, album, cancellationToken);
                 await database.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception exception)
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation("Album {AlbumId} was deleted by another request", request.AlbumId);
+                return new NotFound($"Album {request.AlbumId} not found");
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to delete album {AlbumId}", request.AlbumId);
                 return new Failure($"Failed to delete album {request.AlbumId}");

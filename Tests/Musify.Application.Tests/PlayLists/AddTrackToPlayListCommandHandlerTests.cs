@@ -57,16 +57,18 @@ namespace Musify.Application.Tests.PlayLists
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndAddsNothing()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
             var playList = TestEntities.PlayList(owner.Id);
-            await SeedAsync(owner, stranger, playList);
+            var track = TestEntities.Track(owner);
+            await SeedAsync(owner, stranger, playList, track);
 
-            var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(stranger.Id, playList.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(stranger.Id, playList.Id, track.Id), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            Assert.Empty(await StoredData.PlayListHasTracks.ToListAsync(TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -92,6 +94,22 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(owner.Id, playList.Id, track.Id), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Conflict>(result.Value);
+        }
+
+        [Fact]
+        public async Task Handle_TrackAddedConcurrently_ReturnsConflictAndKeepsOneLink()
+        {
+            var owner = TestEntities.User();
+            var playList = TestEntities.PlayList(owner.Id);
+            var track = TestEntities.Track(owner);
+            await SeedAsync(owner, playList, track);
+
+            StoreBeforeNextSave(new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = track.Id, Position = 0 });
+
+            var result = await CreateHandler().Handle(new AddTrackToPlayListCommand(owner.Id, playList.Id, track.Id), TestContext.Current.CancellationToken);
+
+            Assert.IsAssignableFrom<Conflict>(result.Value);
+            Assert.Equal(1, await Database.PlayListHasTracks.CountAsync(TestContext.Current.CancellationToken));
         }
     }
 }

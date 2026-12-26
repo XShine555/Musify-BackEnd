@@ -62,6 +62,8 @@ namespace Musify.Application.Tests.Tracks
             var stored = await Database.Tracks.FindAsync([result.AssertSuccess<TrackApplicationResponse>().Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal(ProcessingStatus.Pending, stored.Audio.TranscodeStatus);
+            Assert.Equal($"uploads/{user.Id}/Tracks/OriginalPictures/cover.webp", stored.Pictures.OriginalKey);
+            Assert.Equal($"uploads/{user.Id}/Tracks/OriginalAudios/song.mp3", stored.Audio.OriginalKey);
         }
 
         [Theory]

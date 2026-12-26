@@ -37,7 +37,7 @@ In Docker use `CoAuthor__MaximumPerResource`. The section is read by the API.
 2. The invitee accepts (`.../co-author-invitation/accept`) or rejects (`.../co-author-invitation/reject`). Acceptance sets `Accepted` and notifies the owner (`CoAuthorInvitationAccepted`). Rejection deletes the row and notifies the owner (`CoAuthorInvitationRejected`).
 3. `DELETE /<resource>/{id}/co-authors/{userId}` covers three cases through one use case (`RemoveTrackCoAuthor`, `RemovePlayListCoAuthor`): the owner cancels a pending invitation (the invitation notification is withdrawn, nobody is notified), the owner removes an accepted co-author (the co-author gets `CoAuthorRemoved`), or a co-author leaves (the owner gets `CoAuthorLeft`). Any other caller gets 403, and the owner id is never a valid target (404).
 
-Errors: 404 for a missing resource, user or invitation, 403 when the caller lacks the permission, 409 for a duplicate invitation, a reached limit or an invitation that was already accepted, 400 for inviting the owner or an invalid body.
+Errors: 404 for a missing resource, user or invitation, 403 when the caller lacks the permission, 409 for a duplicate invitation, a reached limit or an invitation that was already accepted, 400 for inviting the owner or an invalid body. Two simultaneous answers to one invitation, or an answer while it is removed, only save once: the second gets 409, or 404 when the co-author no longer exists.
 
 ## Routes
 

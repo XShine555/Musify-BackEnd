@@ -107,6 +107,12 @@ namespace Musify.Application.Administration
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+                || database.IsUniqueConstraintViolation(exception))
+            {
+                logger.LogInformation("Playlist {PlayListId} was changed by another request", request.PlayListId);
+                return new Conflict($"Playlist {request.PlayListId} was changed by another request. Try again.");
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to change playlist {PlayListId} as administrator", playList.Id);

@@ -8,6 +8,7 @@ using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Jobs;
+using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Messaging
@@ -20,10 +21,10 @@ namespace Musify.Infrastructure.Tests.Messaging
             await using var database = await TestDatabase.CreateAsync();
             var user = TestEntities.User();
             database.Users.Add(user);
-            var expired = CreateIntent(user.Id, UploadIntentStatus.Issued, DateTime.UtcNow.AddHours(-1));
-            var active = CreateIntent(user.Id, UploadIntentStatus.Issued, DateTime.UtcNow.AddHours(1));
-            var consumed = CreateIntent(user.Id, UploadIntentStatus.Consumed, DateTime.UtcNow.AddDays(-3));
-            var oldExpired = CreateIntent(user.Id, UploadIntentStatus.Expired, DateTime.UtcNow.AddDays(-3));
+            var expired = CreateIntent(user.Id, UploadIntentStatus.Issued, TestClock.Now.AddHours(-1));
+            var active = CreateIntent(user.Id, UploadIntentStatus.Issued, TestClock.Now.AddHours(1));
+            var consumed = CreateIntent(user.Id, UploadIntentStatus.Consumed, TestClock.Now.AddDays(-3));
+            var oldExpired = CreateIntent(user.Id, UploadIntentStatus.Expired, TestClock.Now.AddDays(-3));
             database.UploadIntents.AddRange(expired, active, consumed, oldExpired);
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -33,7 +34,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             var job = new UploadIntentExpirationJob(provider.GetRequiredService<IServiceScopeFactory>(),
                 NullLogger<UploadIntentExpirationJob>.Instance,
                 new UploadIntentConfiguration { ExpiredIntentsRetentionDays = 1 },
-                TimeProvider.System);
+                TestClock.Create());
 
             await job.RunAsync(TestContext.Current.CancellationToken);
 
@@ -49,7 +50,7 @@ namespace Musify.Infrastructure.Tests.Messaging
         {
             return new UploadIntent
             {
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = TestClock.Now,
                 UserId = userId,
                 Bucket = "bucket",
                 Key = Guid.NewGuid().ToString(),

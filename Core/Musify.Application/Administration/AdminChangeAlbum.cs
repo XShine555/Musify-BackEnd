@@ -13,6 +13,7 @@ namespace Musify.Application.Administration
     public union AdminChangeAlbumResult(
         AdminAlbumApplicationResponse,
         NotFound,
+        Conflict,
         ValidationFailed,
         Failure);
 
@@ -95,6 +96,12 @@ namespace Musify.Application.Administration
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+                || database.IsUniqueConstraintViolation(exception))
+            {
+                logger.LogInformation("Album {AlbumId} was changed by another request", request.AlbumId);
+                return new Conflict($"Album {request.AlbumId} was changed by another request. Try again.");
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

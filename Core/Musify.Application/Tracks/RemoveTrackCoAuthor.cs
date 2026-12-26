@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union RemoveTrackCoAuthorResult(Success, NotFound, Forbidden, Failure);
+    public union RemoveTrackCoAuthorResult(Success, NotFound, Forbidden, Conflict, Failure);
 
     public record RemoveTrackCoAuthorCommand(long UserId, Guid TrackId, long CoAuthorUserId)
         : ICommand<RemoveTrackCoAuthorResult>;
@@ -83,6 +83,23 @@ namespace Musify.Application.Tracks
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation(
+                    "Co-author {UserId} of track {TrackId} was changed by another request",
+                    coAuthor.UserId,
+                    request.TrackId);
+
+                var stillExists = await database.TrackCoAuthors.AnyAsync(item => item.Id == coAuthor.Id, cancellationToken);
+                if (!stillExists)
+                {
+                    return new NotFound(
+                        $"User {request.CoAuthorUserId} is not a co-author or invitee of track {request.TrackId}");
+                }
+
+                return new Conflict(
+                    $"Co-author {request.CoAuthorUserId} of track {request.TrackId} was changed by another request. Try again.");
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

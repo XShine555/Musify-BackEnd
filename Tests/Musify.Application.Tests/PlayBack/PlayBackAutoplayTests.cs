@@ -324,5 +324,18 @@ namespace Musify.Application.Tests.PlayBack
             var hidden = await PlayBackTestServices.CreateSnapshotReader(Database).GetAsync(UserId, Token);
             Assert.Null(hidden.ContextTitle);
         }
+
+        [Fact]
+        public async Task Autoplay_RepeatsASmallCatalog_WhenAQueuedTrackWasDeleted()
+        {
+            var tracks = await SeedTracksAsync(4);
+            var snapshot = await StartTrackAsync(tracks[0]);
+            await Database.Tracks.Where(track => track.Id == tracks[0].Id).ExecuteDeleteAsync(Token);
+
+            snapshot = await NextAsync(snapshot);
+
+            Assert.True(snapshot.State.IsPlaying);
+            Assert.DoesNotContain(tracks[0].Id, await Database.PlayBackAutoplayTracks.Select(track => track.TrackId).ToListAsync(Token));
+        }
     }
 }

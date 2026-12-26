@@ -5,6 +5,7 @@ using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
 using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
@@ -36,6 +37,12 @@ namespace Musify.Application.PlayLists
             {
                 logger.LogWarning("User {UserId} is not an owner or co-author of playlist {PlayListId}", request.UserId, request.PlayListId);
                 return new Forbidden($"User {request.UserId} is not an owner or co-author of playlist {request.PlayListId}");
+            }
+
+            if (playListEntity.LifeCycleStatus == LifeCycleStatus.Removing)
+            {
+                logger.LogInformation("Playlist {PlayListId} is being removed and cannot be changed", request.PlayListId);
+                return new Conflict($"Playlist {request.PlayListId} is being removed");
             }
 
             var change = await pictureService.ChangeAsync(playListEntity, request.UserId, request.ImageIntentId, cancellationToken);

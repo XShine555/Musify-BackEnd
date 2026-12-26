@@ -53,6 +53,38 @@ namespace Musify.Infrastructure.MassTransit.Consumers
                     await context.Publish(new AlbumPictureProcessingFailed(subjectId), context.CancellationToken);
                     break;
             }
+
+            if (variables.TryGetValue(RoutingSlipVariableNames.Picture.OriginalKey, out var originalKeyObject))
+                await PublishOriginalDeletionAsync(context, kind, originalKeyObject?.ToString());
+        }
+
+        // The slip undoes its own uploads, but its original was copied by the slip before it. When a creation fails the
+        // resource still names that original, so it is kept and the failure workflow of the creation removes it.
+        static async Task PublishOriginalDeletionAsync(
+            ConsumeContext<RoutingSlipFaulted> context,
+            ProcessingWorkflowKind kind,
+            string? originalKey)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(originalKey);
+
+            var purpose = kind switch
+            {
+                ProcessingWorkflowKind.TrackPicture => UploadIntentPurpose.TrackPicture,
+                ProcessingWorkflowKind.AlbumPicture => UploadIntentPurpose.AlbumPicture,
+                ProcessingWorkflowKind.PlayListPicture => UploadIntentPurpose.PlayListPicture,
+                _ => throw new InvalidOperationException($"A {kind} workflow has no picture to delete.")
+            };
+
+            await context.Publish(
+                new DeletePicturesEvent(
+                    purpose,
+                    OwnerUserId: null,
+                    originalKey,
+                    Path.GetFileName(originalKey),
+                    SmallName: null,
+                    MediumName: null,
+                    LargeName: null),
+                context.CancellationToken);
         }
 
         async Task MarkUnfinishedTrackProcessingFailedAsync(

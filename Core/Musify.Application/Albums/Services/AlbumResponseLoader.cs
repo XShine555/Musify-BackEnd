@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
 using Musify.Domain.Entities.Albums;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums.Services
 {
@@ -14,7 +15,8 @@ namespace Musify.Application.Albums.Services
         {
             var albumTracks = database.AlbumHasTracks
                 .AsNoTracking()
-                .Where(albumTrack => albumTrack.AlbumId == album.Id);
+                .Where(albumTrack => albumTrack.AlbumId == album.Id
+                    && albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
             var trackCount = await albumTracks.CountAsync(cancellationToken);
             var coverTrackIds = await albumTracks

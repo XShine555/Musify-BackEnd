@@ -30,7 +30,8 @@ namespace Musify.Domain.Entities.PlayLists
         [ForeignKey(nameof(InvitedByUserId))]
         public User InvitedByUser { get; set; }
 
-        [Required]
+        /// <summary>Concurrency token, so an invitation is only accepted, rejected or removed once.</summary>
+        [Required, ConcurrencyCheck]
         public CoAuthorStatus Status { get; set; } = CoAuthorStatus.Pending;
 
         [Required]

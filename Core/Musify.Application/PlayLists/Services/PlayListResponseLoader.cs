@@ -23,6 +23,7 @@ namespace Musify.Application.PlayLists.Services
                     TrackCount = candidate.PlayListTracks.Count(track =>
                         track.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = candidate.PlayListTracks
+                        .Where(track => track.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .OrderBy(track => track.Position)
                         .Take(PlayListApplicationResponse.CoverTrackCount)
                         .Select(track => track.TrackId)

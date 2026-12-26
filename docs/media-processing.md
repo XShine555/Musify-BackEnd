@@ -15,7 +15,9 @@ Activities of one workflow must see the same filesystem at the same absolute pat
 
 ## Pictures
 
-`ResizePictureAsWebp` fits the image in the requested box keeping its aspect ratio. `Picture:WebpQuality` (0-100, default 75, `Picture__WebpQuality` in the environment) applies to newly processed pictures only; restart the worker after changing it.
+`ResizePictureAsWebp` fits the image in the requested box keeping its aspect ratio. `Picture:WebpQuality` (0-100, default 75, `Picture__WebpQuality` in the environment) applies to newly processed pictures only; restart the worker after changing it. A picture with more than `Picture:MaximumPixels` (width by height, 64 million by default) is rejected by its header, before it is decoded: each pixel takes four bytes of memory.
+
+A cover is replaced in the database when the new one is processed, and only then the previous files are deleted. See [storage.md](storage.md).
 
 ## Audio
 
@@ -33,9 +35,9 @@ No file is encoded above the source bitrate. The bitrate is read from the audio 
 
 ## Failures
 
-- Receive endpoints retry five times with exponential backoff (1-30 seconds). Argument errors and missing S3 objects are not retried.
+- Receive endpoints retry five times with exponential backoff (1-30 seconds). Argument errors, invalid pictures and missing S3 objects are not retried.
 - `ProcessingSlipFaultConsumer` marks unfinished track branches failed and publishes the matching picture or audio failure event. Malformed metadata faults instead of being acknowledged.
-- Failed sagas are kept and ignore late events. Failure workflows mark the entity failed before storage cleanup.
+- Failed sagas are kept and ignore late events. Failure workflows mark a track as failed before storage cleanup. A playlist or album whose first picture fails stays active without a picture, because nothing else in it depends on the picture.
 - Compensation restores the values the activity recorded. An already deleted entity or removed file is a valid outcome.
 - Partial transfers attempt bounded cleanup of the object keys they tried. A crash can still leave orphaned objects, since S3 cannot join the database transaction.
 - Monitor the `_error` queues, routing-slip fault events, failed saga rows and outbox backlog. A business failure can produce a routing-slip fault instead of an `_error` message, so check both. Repair the cause before replaying; never replay a failed creation with a new message id.

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Mixes.Responses;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Mixes
 {
@@ -18,7 +19,7 @@ namespace Musify.Application.Mixes
         {
             var mix = await database.Mixes
                 .AsNoTracking()
-                .Include(mix => mix.Items)
+                .Include(mix => mix.Items.Where(item => item.Track.LifeCycleStatus == LifeCycleStatus.Active))
                 .SingleOrDefaultAsync(mix => mix.Id == request.MixId && mix.UserId == request.UserId, cancellationToken);
 
             if (mix == null)

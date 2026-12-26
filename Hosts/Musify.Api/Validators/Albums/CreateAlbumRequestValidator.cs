@@ -7,16 +7,11 @@ namespace Musify.Api.Validators.Albums
     {
         public CreateAlbumRequestValidator(TimeProvider timeProvider)
         {
-            RuleFor(x => x.Title)
-                .NotEmpty()
-                .MaximumLength(200);
+            RuleFor(x => x.Title).AlbumTitle();
 
-            RuleFor(x => x.Description)
-                .MaximumLength(256);
+            RuleFor(x => x.Description).AlbumDescription();
 
-            RuleFor(x => x.ReleaseYear)
-                .InclusiveBetween(AlbumReleaseYear.Earliest, AlbumReleaseYear.GetLatest(timeProvider))
-                .When(x => x.ReleaseYear.HasValue);
+            RuleFor(x => x.ReleaseYear).AlbumReleaseYearValue(timeProvider);
 
             RuleFor(x => x.PictureIntentId)
                 .NotEmpty();

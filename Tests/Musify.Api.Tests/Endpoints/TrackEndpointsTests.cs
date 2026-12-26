@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Musify.Api.DataTransferObjects.Shared;
 using Musify.Api.DataTransferObjects.Tracks;
-using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
 using Musify.Application.Contracts;
 using Musify.Application.Tracks.Responses;
@@ -25,9 +24,7 @@ namespace Musify.Api.Tests.Endpoints
         async Task<long> CreateUserAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            var response = await fixture.CreateAnonymousClient()
-                .PostAsJsonAsync("/users", new CreateUserRequest(userId, $"user-{userId}", null, null));
-            response.EnsureSuccessStatusCode();
+            await fixture.CreateUserAsync(userId, $"user-{userId}", TestContext.Current.CancellationToken);
             return userId;
         }
 

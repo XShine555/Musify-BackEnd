@@ -4,7 +4,6 @@ using Musify.Api.DataTransferObjects.Shared;
 using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Extensions;
-using Musify.Api.Filters;
 using Musify.Api.Mappers;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
@@ -28,7 +27,8 @@ namespace Musify.Api.Endpoints
             group.MapGet("/", GetUsers)
                 .WithName("GetUsers")
                 .WithSummary("Get Paginated Users.")
-                .Produces<PageResponse<UserSummaryResponse>>();
+                .Produces<PageResponse<UserSummaryResponse>>()
+                .ProducesValidationProblem();
 
             group.MapGet("/{id}", GetUserById)
                 .WithName("GetUserById")
@@ -38,19 +38,27 @@ namespace Musify.Api.Endpoints
 
             group.MapGet("/{id}/listening-history", GetListeningHistory)
                 .WithName("GetListeningHistory")
-                .WithSummary("Get A User'S Listening History.")
+                .WithSummary("Get The Listening History Of The Current User.")
+                .RequireAuthorization()
                 .Produces<IReadOnlyList<TrackResponse>>()
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden);
 
             group.MapGet("/{id}/listening-stats", GetListeningStats)
                 .WithName("GetListeningStats")
-                .WithSummary("Get A User'S Listening Stats For The Current Week And Streak.")
-                .Produces<ListeningStatsResponse>();
+                .WithSummary("Get The Listening Stats Of The Current User For The Current Week And Streak.")
+                .RequireAuthorization()
+                .Produces<ListeningStatsResponse>()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden);
 
             group.MapGet("/{id}/last-listened-track", GetLastTrackListenedByUserId)
                 .WithName("GetLastTrackListenedByUserId")
-                .WithSummary("Get The Last Track A User Listened To.")
+                .WithSummary("Get The Last Track The Current User Listened To.")
+                .RequireAuthorization()
                 .Produces<TrackResponse>()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status403Forbidden)
                 .Produces(StatusCodes.Status404NotFound);
 
             group.MapGet("/{id}/profile", GetUserProfile)
@@ -64,13 +72,15 @@ namespace Musify.Api.Endpoints
                 .WithSummary("Get The Users Following A User. Visible To The User And To Mutual Followers.")
                 .Produces<PageResponse<UserSummaryResponse>>()
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .ProducesValidationProblem();
 
             group.MapGet("/{id}/following", GetFollowing)
                 .WithName("GetUserFollowing")
                 .WithSummary("Get The Users A User Follows.")
                 .Produces<PageResponse<UserSummaryResponse>>()
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .ProducesValidationProblem();
 
             group.MapGet("/{id}/is-following", IsFollowing)
                 .WithName("IsFollowingUser")
@@ -95,14 +105,6 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized);
 
-            group.MapPost("/", CreateUser)
-                .WithName("CreateUser")
-                .WithSummary("Create A New User.")
-                .AddEndpointFilter<ValidationFilter<CreateUserRequest>>()
-                .Produces<UserResponse>(StatusCodes.Status201Created)
-                .ProducesValidationProblem()
-                .Produces(StatusCodes.Status409Conflict);
-
             return app;
         }
 
@@ -118,6 +120,7 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 PaginatedResponse<UserSummaryResult> value => Results.Ok(UserResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
             };
         }
 
@@ -134,29 +137,41 @@ namespace Musify.Api.Endpoints
             };
         }
 
-        static async Task<IReadOnlyList<TrackResponse>> GetListeningHistory(
+        static async Task<IResult> GetListeningHistory(
             IMediator mediator,
+            CurrentUser currentUser,
             long id,
             CancellationToken cancellationToken)
         {
-            var tracks = await mediator.Send(new GetListeningHistoryQuery(id), cancellationToken);
-            return TrackResponseMapper.ToResponse(tracks);
+            var result = await mediator.Send(new GetListeningHistoryQuery(currentUser.RequiredId, id), cancellationToken);
+            return result switch
+            {
+                IReadOnlyList<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
-        static async Task<ListeningStatsResponse> GetListeningStats(
+        static async Task<IResult> GetListeningStats(
             IMediator mediator,
+            CurrentUser currentUser,
             long id,
             CancellationToken cancellationToken)
         {
-            return await mediator.Send(new GetListeningStatsQuery(id), cancellationToken);
+            var result = await mediator.Send(new GetListeningStatsQuery(currentUser.RequiredId, id), cancellationToken);
+            return result switch
+            {
+                ListeningStatsResponse value => Results.Ok(value),
+                IAppError error => error.ToHttpResult(),
+            };
         }
 
         static async Task<IResult> GetLastTrackListenedByUserId(
             IMediator mediator,
+            CurrentUser currentUser,
             long id,
             CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(new GetLastTrackListenedByUserIdQuery(id), cancellationToken);
+            var result = await mediator.Send(new GetLastTrackListenedByUserIdQuery(currentUser.RequiredId, id), cancellationToken);
             return result switch
             {
                 TrackApplicationResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
@@ -243,22 +258,6 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 Success => Results.NoContent(),
-            };
-        }
-
-        static async Task<IResult> CreateUser(
-            IMediator mediator,
-            CreateUserRequest request,
-            CancellationToken cancellationToken)
-        {
-            var result = await mediator.Send(
-                new CreateUserCommand(request.Id, request.Name, request.FirstName, request.SecondName),
-                cancellationToken);
-
-            return result switch
-            {
-                UserApplicationResponse value => Results.Created($"/users/{value.Id}", UserResponseMapper.ToResponse(value)),
-                IAppError error => error.ToHttpResult(),
             };
         }
     }

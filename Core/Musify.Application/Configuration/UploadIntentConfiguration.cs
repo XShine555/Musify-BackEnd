@@ -9,6 +9,12 @@ namespace Musify.Application.Configuration
         [Range(10, 3600)]
         public int UploadUrlExpiresInSeconds { get; set; } = 120;
 
+        /// <summary>
+        /// Time to finish the upload and use it. Longer than the URL, which only has to be valid when the upload starts.
+        /// </summary>
+        [Range(60, 86400)]
+        public int UploadIntentExpiresInSeconds { get; set; } = 1800;
+
         [Range(1, 100)]
         public int MaxActiveUploadIntentsPerUser { get; set; } = 5;
 
@@ -17,6 +23,9 @@ namespace Musify.Application.Configuration
 
         [Range(1, long.MaxValue)]
         public long MaxUploadBytes { get; set; } = 100L * 1024 * 1024;
+
+        [Range(1, long.MaxValue)]
+        public long MaxPictureUploadBytes { get; set; } = 10L * 1024 * 1024;
 
         [Range(1, long.MaxValue)]
         public long DefaultExpectedPictureSizeBytes { get; set; } = 10L * 1024 * 1024;

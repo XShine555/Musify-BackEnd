@@ -55,5 +55,20 @@ namespace Musify.Application.Tests.Likes
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }
+
+        [Fact]
+        public async Task Handle_TrackLikedConcurrently_ReturnsConflictAndKeepsOneLike()
+        {
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner);
+            await SeedAsync(owner, track);
+            StoreBeforeNextSave(new TrackLike { CreatedAt = TestClock.Now, UserId = owner.Id, TrackId = track.Id });
+
+            var result = await CreateHandler().Handle(
+                new ToggleTrackLikeCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
+
+            result.AssertError<Conflict>();
+            Assert.Single(await StoredData.TrackLikes.ToListAsync(TestContext.Current.CancellationToken));
+        }
     }
 }

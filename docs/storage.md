@@ -4,8 +4,8 @@ SeaweedFS holds the uploaded originals and their derivatives, through its S3 API
 
 ## Key layout
 
-- `temp/{userId}/...`: temporary uploads, the target of presigned PUTs before an intent is consumed.
-- `uploads/{userId}/...`: originals already consumed.
+- `temporal/{userId}/...`: temporary uploads, the target of presigned PUTs before an intent is consumed. `UploadIntent:TemporalRootPrefix` sets the prefix; the cleanup job only looks at the current one, so changing it leaves the objects of the previous prefix behind.
+- `uploads/{userId}/...`: originals already consumed. The user is the owner of the resource when the file was uploaded, and an ownership transfer does not move it. The row stores the whole key (`OriginalPictureKey`, `OriginalAudioKey`) so the file can be deleted later.
 - `Tracks/...`: generated thumbnails and transcoded audio (`audio.m4a`, AAC with faststart).
 
 Keys are always built with `StorageKey.Combine`. In the filer, objects live under `/buckets/{bucket}/{key}`, so the gateway rewrites `/media/{key}` to that path.
@@ -18,7 +18,18 @@ Keys are always built with `StorageKey.Combine`. In the filer, objects live unde
 - Images: keys with an image extension (`.webp`, `.jpg`, `.jpeg`, `.png`, `.gif`, `.avif`) that are not audio.
 - Metadata: any other object under those roots.
 
-`temp/...` is excluded because it is transient. Configuration is in the `StorageUsage` section, see [administration.md](administration.md). The job lists the whole bucket content, so keep the interval long (hourly by default).
+`temporal/...` is excluded because it is transient. Configuration is in the `StorageUsage` section, see [administration.md](administration.md). The job lists the whole bucket content, so keep the interval long (hourly by default).
+
+## Deleting files
+
+Files are deleted by the worker, only after the database change that stops using them is committed:
+
+- Deleting a track or playlist marks it `Removing` and publishes `DeleteTrackEvent` or `DeletePlayListEvent`; a routing slip deletes its files and then the row.
+- Deleting an album removes the row and publishes `DeletePicturesEvent` with its four pictures.
+- A processed cover change publishes `DeletePicturesEvent` with the pictures it replaced. Simultaneous changes of one resource wait for each other, so each one deletes the pictures of the one before.
+- A cover change that fails publishes `DeletePicturesEvent` with its own original. The sizes it uploaded are removed by the compensation of the workflow.
+
+`DeletePicturesConsumer` keeps the default pictures and every file that a row of the same kind still names, so repeating the event is safe. Rows from before the key was stored have it empty: the original is then deleted from the folder of the current owner and from the one of the user whose upload intent has that object name.
 
 ## Presigned URLs
 
@@ -29,7 +40,7 @@ The client talks to S3 directly with short-lived signed URLs, so large files nev
 
 ## Upload intents and quota
 
-Each upload-urls call creates intents (reservations) that are consumed when the track or playlist is created. A per-user quota limits active intents and sizes. `UploadIntentExpirationJob` (in the worker) expires old intents and frees quota; if it is not running, stale intents block new uploads.
+Each upload-urls call creates intents (reservations) that are consumed when the track or playlist is created. The signed URL is short (`UploadIntent:UploadUrlExpiresInSeconds`, 120 by default) because it only has to be valid when the upload starts; the intent lasts longer (`UploadIntent:UploadIntentExpiresInSeconds`, 1800) so a slow upload can still be used. File types are a closed list (`UploadRules`). An uploaded audio may have up to `UploadIntent:MaxUploadBytes` (100 MiB) and a picture up to `UploadIntent:MaxPictureUploadBytes` (10 MiB); it is checked when the intent is used. A per-user quota limits the size and number of intents issued while their URL is valid. `UploadIntentExpirationJob` (in the worker) marks old intents as expired and later deletes them.
 
 ## What is public
 

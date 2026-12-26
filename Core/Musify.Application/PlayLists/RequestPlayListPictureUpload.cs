@@ -83,7 +83,7 @@ namespace Musify.Application.PlayLists
                     ContentType = request.ContentType,
                     ExpectedSizeBytes = effectiveSizeBytes,
                     Purpose = UploadIntentPurpose.PlayListPicture,
-                    ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds),
+                    ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadIntentExpiresInSeconds),
                 };
 
                 await database.UploadIntents.AddAsync(intent, cancellationToken);
@@ -101,7 +101,7 @@ namespace Musify.Application.PlayLists
                     uploadIntentConfiguration.UploadUrlExpiresInSeconds,
                     uploadUrl);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to generate playlist picture upload URL for user {UserId}", request.UserId);
                 return new Failure("Failed to generate upload URL");

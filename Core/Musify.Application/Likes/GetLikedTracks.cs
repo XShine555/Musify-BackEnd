@@ -10,7 +10,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Likes
 {
-    public union GetLikedTracksResult(PaginatedResponse<AddedTrackApplicationResponse>);
+    public union GetLikedTracksResult(PaginatedResponse<AddedTrackApplicationResponse>, ValidationFailed);
 
     public record GetLikedTracksQuery(
         long UserId,
@@ -23,6 +23,10 @@ namespace Musify.Application.Likes
     {
         public async ValueTask<GetLikedTracksResult> Handle(GetLikedTracksQuery request, CancellationToken cancellationToken)
         {
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
+            if (pagingError != null)
+                return pagingError;
+
             var likesQuery = database.TrackLikes
                 .AsNoTracking()
                 .Include(like => like.Track.Owner)
@@ -37,6 +41,7 @@ namespace Musify.Application.Likes
 
             var pagedEntities = await likesQuery
                 .OrderByDescending(like => like.CreatedAt)
+                .ThenBy(like => like.Id)
                 .Select(like => new
                 {
                     like.Track,

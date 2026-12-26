@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Notifications;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
@@ -28,7 +29,8 @@ namespace Musify.Application.Tests.Notifications
                 TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(TestClock.Now, notification.ReadAt);
+            var stored = await StoredData.Notifications.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(TestClock.Now, stored.ReadAt);
         }
 
         [Fact]
@@ -45,7 +47,8 @@ namespace Musify.Application.Tests.Notifications
                 TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(originalReadAt, notification.ReadAt);
+            var stored = await StoredData.Notifications.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(originalReadAt, stored.ReadAt);
         }
 
         [Fact]
@@ -61,7 +64,8 @@ namespace Musify.Application.Tests.Notifications
                 TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
-            Assert.Null(notification.ReadAt);
+            var stored = await StoredData.Notifications.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Null(stored.ReadAt);
         }
 
         [Fact]

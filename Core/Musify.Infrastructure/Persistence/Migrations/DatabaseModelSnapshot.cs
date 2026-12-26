@@ -760,9 +760,10 @@ namespace Musify.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PlayListId");
-
                     b.HasIndex("TrackId");
+
+                    b.HasIndex("PlayListId", "TrackId")
+                        .IsUnique();
 
                     b.ToTable("PlayListHasTrack");
                 });
@@ -1057,7 +1058,8 @@ namespace Musify.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TrackId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "TrackId")
+                        .IsUnique();
 
                     b.ToTable("UserHasTrack");
                 });
@@ -1199,6 +1201,11 @@ namespace Musify.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)")
                                 .HasColumnName("MediumPictureName");
+
+                            b1.Property<string>("OriginalKey")
+                                .HasMaxLength(512)
+                                .HasColumnType("character varying(512)")
+                                .HasColumnName("OriginalPictureKey");
 
                             b1.Property<string>("OriginalName")
                                 .IsRequired()
@@ -1368,6 +1375,11 @@ namespace Musify.Infrastructure.Persistence.Migrations
                                 .HasColumnType("character varying(64)")
                                 .HasColumnName("MediumPictureName");
 
+                            b1.Property<string>("OriginalKey")
+                                .HasMaxLength(512)
+                                .HasColumnType("character varying(512)")
+                                .HasColumnName("OriginalPictureKey");
+
                             b1.Property<string>("OriginalName")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)")
@@ -1463,6 +1475,11 @@ namespace Musify.Infrastructure.Persistence.Migrations
                                 .HasColumnType("timestamp with time zone")
                                 .HasColumnName("LastRetryAt");
 
+                            b1.Property<string>("OriginalKey")
+                                .HasMaxLength(512)
+                                .HasColumnType("character varying(512)")
+                                .HasColumnName("OriginalAudioKey");
+
                             b1.Property<string>("OriginalName")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)")
@@ -1498,6 +1515,11 @@ namespace Musify.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)")
                                 .HasColumnName("MediumPictureName");
+
+                            b1.Property<string>("OriginalKey")
+                                .HasMaxLength(512)
+                                .HasColumnType("character varying(512)")
+                                .HasColumnName("OriginalPictureKey");
 
                             b1.Property<string>("OriginalName")
                                 .HasMaxLength(64)

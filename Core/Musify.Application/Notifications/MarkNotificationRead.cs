@@ -41,6 +41,11 @@ namespace Musify.Application.Notifications
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation("Notification {NotificationId} was removed by another request", request.NotificationId);
+                return new NotFound($"Notification {request.NotificationId} not found");
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to mark notification {NotificationId} as read", request.NotificationId);

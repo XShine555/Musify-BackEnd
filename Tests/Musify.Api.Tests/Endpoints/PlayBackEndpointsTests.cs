@@ -7,7 +7,6 @@ using Musify.Api.DataTransferObjects.PlayBack.Contexts;
 using Musify.Api.DataTransferObjects.PlayBack.Operations;
 using Musify.Api.DataTransferObjects.PlayBack.Settings;
 using Musify.Api.DataTransferObjects.PlayBack.Starts;
-using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
 using Musify.Application.PlayBack.Models.Enums;
 using Musify.Domain.Entities.Tracks;
@@ -28,8 +27,7 @@ namespace Musify.Api.Tests.Endpoints
         async Task<SeededPlayBack> SeedAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            var created = await fixture.CreateAnonymousClient().PostAsJsonAsync("/users", new CreateUserRequest(userId, $"queue-{userId}", null, null), Token);
-            created.EnsureSuccessStatusCode();
+            await fixture.CreateUserAsync(userId, $"queue-{userId}", Token);
             using var scope = fixture.Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();
             var track = new Track

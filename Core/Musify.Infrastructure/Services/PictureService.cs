@@ -17,7 +17,7 @@ namespace Musify.Infrastructure.Services
             try
             {
                 logger.LogDebug("Resizing picture to {Width}x{Height}", width, height);
-                var resizedPicture = ResizePicture(pictureStream, width, height, configuration.WebpQuality, cancellationToken);
+                var resizedPicture = ResizePicture(pictureStream, width, height, cancellationToken);
 
                 logger.LogDebug(
                     "Picture resized to {Width}x{Height}, length: {Length}",
@@ -37,11 +37,10 @@ namespace Musify.Infrastructure.Services
             }
         }
 
-        static MemoryStream ResizePicture(
+        MemoryStream ResizePicture(
             Stream pictureStream,
             int width,
             int height,
-            int quality,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -53,7 +52,17 @@ namespace Musify.Infrastructure.Services
                 pictureStream.Position = 0;
 
             using var managedStream = new SKManagedStream(pictureStream, disposeManagedStream: false);
-            using var picture = SKBitmap.Decode(managedStream)
+            using var codec = SKCodec.Create(managedStream)
+                ?? throw new InvalidDataException("The picture could not be decoded.");
+
+            // Checked before decoding: a small file can hold a picture that does not fit in memory.
+            if ((long)codec.Info.Width * codec.Info.Height > configuration.MaximumPixels)
+            {
+                throw new InvalidDataException(
+                    $"The picture of {codec.Info.Width}x{codec.Info.Height} exceeds {configuration.MaximumPixels} pixels.");
+            }
+
+            using var picture = SKBitmap.Decode(codec)
                 ?? throw new InvalidDataException("The picture could not be decoded.");
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -73,7 +82,7 @@ namespace Musify.Infrastructure.Services
             var memoryStream = new MemoryStream();
             try
             {
-                if (!resizedPicture.Encode(memoryStream, SKEncodedImageFormat.Webp, quality))
+                if (!resizedPicture.Encode(memoryStream, SKEncodedImageFormat.Webp, configuration.WebpQuality))
                 {
                     throw new InvalidOperationException("The picture could not be encoded as WebP.");
                 }

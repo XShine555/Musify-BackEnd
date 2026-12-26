@@ -8,7 +8,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Users
 {
-    public union GetUserFollowersResult(PaginatedResponse<UserSummaryResponse>, NotFound, Forbidden);
+    public union GetUserFollowersResult(PaginatedResponse<UserSummaryResponse>, NotFound, Forbidden, ValidationFailed);
 
     public record GetUserFollowersQuery(long? ViewerId, long UserId, int PageNumber, int PageSize)
         : IQuery<GetUserFollowersResult>;
@@ -18,6 +18,10 @@ namespace Musify.Application.Users
     {
         public async ValueTask<GetUserFollowersResult> Handle(GetUserFollowersQuery request, CancellationToken cancellationToken)
         {
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
+            if (pagingError != null)
+                return pagingError;
+
             if (!await database.Users.AnyAsync(u => u.Id == request.UserId, cancellationToken))
                 return new NotFound($"User {request.UserId} not found");
 
@@ -35,6 +39,7 @@ namespace Musify.Application.Users
 
             var page = await followsQuery
                 .OrderByDescending(f => f.CreatedAt)
+                .ThenBy(f => f.Id)
                 .Select(f => new UserSummaryResponse(
                     f.Follower.Id,
                     f.Follower.Name,

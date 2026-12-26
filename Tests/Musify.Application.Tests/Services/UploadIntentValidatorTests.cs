@@ -107,7 +107,7 @@ namespace Musify.Application.Tests.Services
         public async Task ValidateAndLoadAsync_UploadedObjectExceedsMaxSize_ReturnsValidationError()
         {
             var config = TestConfigurations.UploadIntent();
-            config.MaxUploadBytes = 1024;
+            config.MaxPictureUploadBytes = 1024;
 
             _storageService
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -156,6 +156,40 @@ namespace Musify.Application.Tests.Services
             var result = await CreateValidator().CheckQuotaAsync(config, _owner.Id, requiredBytes: 1, requiredIntentCount: 1, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
+        }
+
+        [Fact]
+        public async Task CheckQuotaAsync_IntentsWhoseUrlExpiredDoNotCountTowardsTheLimit()
+        {
+            var config = TestConfigurations.UploadIntent();
+            config.MaxActiveUploadIntentsPerUser = 1;
+            var abandoned = TestEntities.UploadIntent(_owner.Id, expiresAt: TestClock.Now.AddMinutes(20));
+            abandoned.CreatedAt = TestClock.Now.AddSeconds(-config.UploadUrlExpiresInSeconds - 1);
+            await SeedAsync(_owner, abandoned);
+
+            var result = await CreateValidator().CheckQuotaAsync(config, _owner.Id, requiredBytes: 1, requiredIntentCount: 1, TestContext.Current.CancellationToken);
+
+            result.AssertSuccess();
+        }
+
+        [Theory]
+        [InlineData(UploadIntentPurpose.TrackPicture, 10 * 1024 * 1024, true)]
+        [InlineData(UploadIntentPurpose.TrackPicture, 10 * 1024 * 1024 + 1, false)]
+        [InlineData(UploadIntentPurpose.TrackAudio, 10 * 1024 * 1024 + 1, true)]
+        public async Task ValidateAndLoadAsync_PicturesHaveTheirOwnSizeLimit(
+            UploadIntentPurpose purpose,
+            long sizeBytes,
+            bool isAccepted)
+        {
+            _storageService
+                .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new ObjectMetaData("application/octet-stream", sizeBytes));
+            var intent = TestEntities.UploadIntent(_owner.Id, purpose);
+            await SeedAsync(_owner, intent);
+
+            var result = await CreateValidator().ValidateAndLoadAsync(TestConfigurations.UploadIntent(), intent.Id, _owner.Id, purpose, TestContext.Current.CancellationToken);
+
+            Assert.Equal(isAccepted, result.Value is UploadIntent);
         }
     }
 }

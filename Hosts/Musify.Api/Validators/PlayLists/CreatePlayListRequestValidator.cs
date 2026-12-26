@@ -7,12 +7,11 @@ namespace Musify.Api.Validators.PlayLists
     {
         public CreatePlayListRequestValidator()
         {
-            RuleFor(x => x.Name)
-                .NotEmpty()
-                .MaximumLength(50);
+            RuleFor(x => x.Name).PlayListName();
 
-            RuleFor(x => x.Description)
-                .MaximumLength(256);
+            RuleFor(x => x.Description).PlayListDescription();
+
+            RuleFor(x => x.Visibility).PlayListVisibility();
         }
     }
 }

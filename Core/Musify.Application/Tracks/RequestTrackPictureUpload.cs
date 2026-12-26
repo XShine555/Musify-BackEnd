@@ -87,7 +87,7 @@ namespace Musify.Application.Tracks
                     ContentType = request.ContentType,
                     ExpectedSizeBytes = expectedSizeBytes,
                     Purpose = UploadIntentPurpose.TrackPicture,
-                    ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds)
+                    ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadIntentExpiresInSeconds)
                 };
 
                 await database.UploadIntents.AddAsync(intent, cancellationToken);
@@ -105,7 +105,7 @@ namespace Musify.Application.Tracks
                     uploadIntentConfiguration.UploadUrlExpiresInSeconds,
                     uploadUrl);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to generate track picture upload URL for user {UserId}", request.UserId);
                 return new Failure("Failed to generate upload URL");

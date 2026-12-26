@@ -35,9 +35,14 @@ namespace Musify.Application.Services
             int requiredIntentCount,
             CancellationToken cancellationToken)
         {
+            // Only intents whose URL can still start an upload count. Otherwise a few failed uploads would block
+            // the user until the intents expire, which takes much longer.
+            var oldestActiveCreation = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(-config.UploadUrlExpiresInSeconds);
             var activeIntents = await database.UploadIntents
                 .AsNoTracking()
-                .Where(i => i.UserId == userId && i.Status == UploadIntentStatus.Issued)
+                .Where(i => i.UserId == userId
+                    && i.Status == UploadIntentStatus.Issued
+                    && i.CreatedAt > oldestActiveCreation)
                 .ToListAsync(cancellationToken);
 
             if (activeIntents.Count + requiredIntentCount > config.MaxActiveUploadIntentsPerUser)
@@ -133,10 +138,11 @@ namespace Musify.Application.Services
                 return new NotFound("Uploaded object not found in storage. Upload the file first.");
             }
 
-            if (metadata.ContentLength > config.MaxUploadBytes)
-            {
-                return new ValidationFailed($"Uploaded file exceeds the maximum allowed size of {config.MaxUploadBytes} bytes.");
-            }
+            var maxBytes = expectedPurpose == UploadIntentPurpose.TrackAudio
+                ? config.MaxUploadBytes
+                : config.MaxPictureUploadBytes;
+            if (metadata.ContentLength > maxBytes)
+                return new ValidationFailed($"Uploaded file exceeds the maximum allowed size of {maxBytes} bytes.");
 
             return intent;
         }

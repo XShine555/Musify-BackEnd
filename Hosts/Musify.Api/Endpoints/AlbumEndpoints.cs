@@ -25,7 +25,8 @@ namespace Musify.Api.Endpoints
             group.MapGet("/", GetAlbums)
                 .WithName("GetAlbums")
                 .WithSummary("Get Paginated Albums, Optionally Filtered By Title.")
-                .Produces<AlbumSearchResultsResponse>();
+                .Produces<AlbumSearchResultsResponse>()
+                .ProducesValidationProblem();
 
             group.MapGet("/{id}", GetAlbumById)
                 .WithName("GetAlbumById")
@@ -37,20 +38,23 @@ namespace Musify.Api.Endpoints
                 .WithName("GetAlbumsByUserId")
                 .WithSummary("Get Paginated Albums For A User.")
                 .Produces<PageResponse<AlbumResponse>>()
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .ProducesValidationProblem();
 
             group.MapGet("/recent", GetRecentlyListenedAlbums)
                 .WithName("GetRecentlyListenedAlbums")
                 .WithSummary("Get The Albums The Current User Listened To Most Recently.")
                 .RequireAuthorization()
                 .Produces<IReadOnlyList<AlbumResponse>>()
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces(StatusCodes.Status401Unauthorized)
+                .ProducesValidationProblem();
 
             group.MapGet("/{albumId}/tracks", GetAlbumTracks)
                 .WithName("GetAlbumTracks")
                 .WithSummary("Get The Tracks Of An Album Ordered By Track Number.")
                 .Produces<PageResponse<TrackResponse>>()
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .ProducesValidationProblem();
 
             group.MapGet("/{id}/cover", GetAlbumCover)
                 .WithName("GetAlbumCover")
@@ -126,7 +130,8 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             return app;
         }
@@ -142,6 +147,7 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 AlbumsSearchResponse value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
             };
         }
 
@@ -183,6 +189,7 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 IReadOnlyList<AlbumApplicationResponse> value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
             };
         }
 

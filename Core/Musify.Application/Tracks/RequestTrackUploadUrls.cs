@@ -78,7 +78,7 @@ namespace Musify.Application.Tracks
                     expiresIn,
                     cancellationToken);
 
-                var expiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds);
+                var expiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadIntentExpiresInSeconds);
 
                 await using var transaction = await database.BeginTransactionAsync(
                     System.Data.IsolationLevel.Serializable, cancellationToken);
@@ -140,7 +140,7 @@ namespace Musify.Application.Tracks
                     audioUploadUrl,
                     uploadIntentConfiguration.UploadUrlExpiresInSeconds);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to generate track upload URLs for user {UserId}", request.UserId);
                 return new Failure("Failed to generate upload URLs");

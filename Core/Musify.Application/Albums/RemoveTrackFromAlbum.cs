@@ -6,7 +6,7 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Albums
 {
-    public union RemoveTrackFromAlbumResult(Success, NotFound, Forbidden);
+    public union RemoveTrackFromAlbumResult(Success, NotFound, Forbidden, Conflict, Failure);
 
     public record RemoveTrackFromAlbumCommand(long UserId, Guid AlbumId, Guid TrackId)
         : ICommand<RemoveTrackFromAlbumResult>;
@@ -53,7 +53,30 @@ namespace Musify.Application.Albums
                 remaining.TrackNumber = trackNumber++;
             }
 
-            await database.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation("Album {AlbumId} was changed by another request", request.AlbumId);
+
+                var isStillInAlbum = await database.AlbumHasTracks
+                    .AnyAsync(albumTrack => albumTrack.Id == link.Id, cancellationToken);
+                if (!isStillInAlbum)
+                    return new NotFound("Track is not in the album.");
+
+                return new Conflict($"Album {request.AlbumId} was changed by another request. Try again.");
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(
+                    exception,
+                    "Failed to remove track {TrackId} from album {AlbumId}",
+                    request.TrackId,
+                    request.AlbumId);
+                return new Failure($"Failed to remove track {request.TrackId} from album {request.AlbumId}");
+            }
 
             logger.LogInformation("Removed track {TrackId} from album {AlbumId}", request.TrackId, request.AlbumId);
 

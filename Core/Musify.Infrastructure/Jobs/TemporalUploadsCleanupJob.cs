@@ -40,7 +40,7 @@ namespace Musify.Infrastructure.Jobs
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
 
-        async Task RunAsync(CancellationToken cancellationToken)
+        internal async Task RunAsync(CancellationToken cancellationToken)
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var storageService = scope.ServiceProvider.GetRequiredService<IStorageService>();

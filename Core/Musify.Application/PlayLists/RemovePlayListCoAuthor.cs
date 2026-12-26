@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union RemovePlayListCoAuthorResult(Success, NotFound, Forbidden, Failure);
+    public union RemovePlayListCoAuthorResult(Success, NotFound, Forbidden, Conflict, Failure);
 
     public record RemovePlayListCoAuthorCommand(long UserId, Guid PlayListId, long CoAuthorUserId)
         : ICommand<RemovePlayListCoAuthorResult>;
@@ -78,6 +78,23 @@ namespace Musify.Application.PlayLists
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation(
+                    "Co-author {UserId} of playlist {PlayListId} was changed by another request",
+                    coAuthor.UserId,
+                    request.PlayListId);
+
+                var stillExists = await database.PlayListCoAuthors.AnyAsync(item => item.Id == coAuthor.Id, cancellationToken);
+                if (!stillExists)
+                {
+                    return new NotFound(
+                        $"User {request.CoAuthorUserId} is not a co-author or invitee of playlist {request.PlayListId}");
+                }
+
+                return new Conflict(
+                    $"Co-author {request.CoAuthorUserId} of playlist {request.PlayListId} was changed by another request. Try again.");
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

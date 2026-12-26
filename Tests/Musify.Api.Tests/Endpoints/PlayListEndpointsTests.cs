@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Musify.Api.DataTransferObjects.PlayLists;
 using Musify.Api.DataTransferObjects.Shared;
-using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
@@ -26,9 +25,7 @@ namespace Musify.Api.Tests.Endpoints
         async Task<long> CreateUserAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            var response = await fixture.CreateAnonymousClient()
-                .PostAsJsonAsync("/users", new CreateUserRequest(userId, $"user-{userId}", null, null));
-            response.EnsureSuccessStatusCode();
+            await fixture.CreateUserAsync(userId, $"user-{userId}", TestContext.Current.CancellationToken);
             return userId;
         }
 
@@ -40,6 +37,23 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();
             return (await response.Content.ReadFromJsonAsync<PlayListResponse>(_responseJsonOptions, TestContext.Current.CancellationToken))!;
+        }
+
+        async Task PublishPlayListAsync(HttpClient owner, PlayListResponse playList)
+        {
+            var response = await owner.PutAsJsonAsync(
+                $"/playlists/{playList.Id}",
+                new ChangePlayListRequest(playList.Name, null, PlaylistVisibility.Public),
+                TestContext.Current.CancellationToken);
+            response.EnsureSuccessStatusCode();
+        }
+
+        static async Task<IReadOnlyCollection<Guid>> GetPlayListIdsOfUserAsync(HttpClient client, long userId, string query)
+        {
+            var page = await client.GetFromJsonAsync<PageResponse<PlayListResponse>>(
+                $"/playlists/users/{userId}{query}", _responseJsonOptions, TestContext.Current.CancellationToken);
+            Assert.NotNull(page);
+            return page.Items.Select(item => item.Id).ToList();
         }
 
         async Task<Guid> CreatePictureIntentAsync(HttpClient client)
@@ -182,11 +196,7 @@ namespace Musify.Api.Tests.Endpoints
             var name = $"search-{ownerId}";
             var published = await CreatePlayListAsync(owner, name, null);
             await CreatePlayListAsync(owner, $"{name}-hidden", null);
-            var publication = await owner.PutAsJsonAsync(
-                $"/playlists/{published.Id}",
-                new ChangePlayListRequest(name, null, PlaylistVisibility.Public),
-                TestContext.Current.CancellationToken);
-            publication.EnsureSuccessStatusCode();
+            await PublishPlayListAsync(owner, published);
 
             var page = await fixture.CreateAnonymousClient().GetFromJsonAsync<PageResponse<PlayListResponse>>(
                 $"/playlists?name={name}", _responseJsonOptions, TestContext.Current.CancellationToken);
@@ -196,6 +206,37 @@ namespace Musify.Api.Tests.Endpoints
             Assert.Equal(published.Id, found.Id);
             Assert.Equal(ownerId.ToString(CultureInfo.InvariantCulture), found.OwnerUserId);
             Assert.Equal($"user-{ownerId}", found.OwnerName);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("?onlyPublic=false")]
+        public async Task GetPlayListsByUserId_PrivatePlayLists_AreReturnedOnlyToTheirOwner(string query)
+        {
+            var ownerId = await CreateUserAsync();
+            var owner = fixture.CreateAuthenticatedClient(ownerId);
+            var stranger = fixture.CreateAuthenticatedClient(await CreateUserAsync());
+            var hidden = await CreatePlayListAsync(owner, "Hidden", null);
+            var published = await CreatePlayListAsync(owner, "Published", null);
+            await PublishPlayListAsync(owner, published);
+
+            var seenByOwner = await GetPlayListIdsOfUserAsync(owner, ownerId, query);
+            var seenByStranger = await GetPlayListIdsOfUserAsync(stranger, ownerId, query);
+            var seenByVisitor = await GetPlayListIdsOfUserAsync(fixture.CreateAnonymousClient(), ownerId, query);
+
+            Assert.Equal([hidden.Id, published.Id], seenByOwner);
+            Assert.Equal([published.Id], seenByStranger);
+            Assert.Equal([published.Id], seenByVisitor);
+        }
+
+        [Fact]
+        public async Task GetPlayListsByUserId_OwnerAsksForThePublicOnes_LeavesThePrivateOnesOut()
+        {
+            var ownerId = await CreateUserAsync();
+            var owner = fixture.CreateAuthenticatedClient(ownerId);
+            await CreatePlayListAsync(owner, "Hidden", null);
+
+            Assert.Empty(await GetPlayListIdsOfUserAsync(owner, ownerId, "?onlyPublic=true"));
         }
     }
 }

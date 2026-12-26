@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
@@ -29,7 +30,8 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<ValidationFailed>(result.Value);
-            Assert.Equal("Original", track.Title);
+            var stored = await StoredData.Tracks.SingleAsync(item => item.Id == track.Id, TestContext.Current.CancellationToken);
+            Assert.Equal("Original", stored.Title);
         }
 
         [Fact]
@@ -48,12 +50,13 @@ namespace Musify.Application.Tests.Tracks
             Assert.Equal([Genre.Rock, Genre.Indie], result.AssertSuccess<TrackApplicationResponse>().Tags);
             Assert.True(result.AssertSuccess<TrackApplicationResponse>().IsExplicit);
 
-            var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.Tracks
+                .Include(item => item.Tags)
+                .SingleAsync(item => item.Id == track.Id, TestContext.Current.CancellationToken);
             Assert.Equal("NEW TITLE", stored.NormalizedTitle);
             Assert.Equal("original.webp", stored.Pictures.OriginalName);
             Assert.Equal("original.mp3", stored.Audio.OriginalName);
-            Assert.Equal(2, stored.Tags.Count);
+            Assert.Equal([Genre.Rock, Genre.Indie], stored.Tags.Select(tag => tag.Tag).Order());
         }
 
         [Fact]
@@ -69,6 +72,8 @@ namespace Musify.Application.Tests.Tracks
 
             result.AssertSuccess();
             Assert.Equal([Genre.Jazz], result.AssertSuccess<TrackApplicationResponse>().Tags);
+            var storedTag = await StoredData.TrackTags.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(Genre.Jazz, storedTag.Tag);
         }
 
         [Fact]
@@ -110,11 +115,11 @@ namespace Musify.Application.Tests.Tracks
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsTheTrack()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
-            var track = TestEntities.Track(owner);
+            var track = TestEntities.Track(owner, "Original", tags: [Genre.Pop]);
             await SeedAsync(owner, stranger, track);
 
             var result = await CreateHandler().Handle(
@@ -122,6 +127,9 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            var stored = await StoredData.Tracks.Include(item => item.Tags).SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal("Original", stored.Title);
+            Assert.Equal(Genre.Pop, Assert.Single(stored.Tags).Tag);
         }
     }
 }

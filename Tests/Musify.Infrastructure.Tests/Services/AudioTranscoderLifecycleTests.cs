@@ -1,85 +1,91 @@
 using System.Diagnostics;
-using System.Globalization;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.Services;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Services
 {
-    public sealed class AudioTranscoderLifecycleTests
+    public sealed class AudioTranscoderLifecycleTests : IDisposable
     {
-        public static bool SupportsExecutableScripts => !OperatingSystem.IsWindows();
+        readonly string _directory = Directory.CreateTempSubdirectory("musify-transcoder-").FullName;
 
-        [Fact(Skip = "This test requires executable Unix scripts.", SkipUnless = nameof(SupportsExecutableScripts))]
-        public async Task CancellationDuringExecution_StopsTheProcess()
-        {
-            await VerifyStoppedProcessAsync(triggerTimeout: false);
-        }
+        public void Dispose() => Directory.Delete(_directory, recursive: true);
 
-        [Fact(Skip = "This test requires executable Unix scripts.", SkipUnless = nameof(SupportsExecutableScripts))]
-        public async Task TimeoutDuringExecution_StopsTheProcess()
-        {
-            await VerifyStoppedProcessAsync(triggerTimeout: true);
-        }
-
-        static async Task VerifyStoppedProcessAsync(bool triggerTimeout)
+        // Stands in for ffmpeg: ignores its arguments and never ends by itself.
+        async Task<string> CreateEndlessExecutableAsync()
         {
             if (OperatingSystem.IsWindows())
             {
-                throw new PlatformNotSupportedException("This test uses an executable shell script.");
+                var script = Path.Combine(_directory, "fake-ffmpeg.cmd");
+                await File.WriteAllTextAsync(script, "@echo off\r\n:loop\r\ngoto loop\r\n", TestContext.Current.CancellationToken);
+                return script;
             }
 
-            var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(directory);
+            var executable = Path.Combine(_directory, "fake-ffmpeg");
+            await File.WriteAllTextAsync(executable, "#!/bin/sh\nexec sleep 60\n", TestContext.Current.CancellationToken);
+            File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            return executable;
+        }
 
-            try
+        async Task<AudioTranscoderService> CreateServiceAsync(ProcessStartLogger logger, TimeSpan timeout) =>
+            new AudioTranscoderService(logger, new AudioConfiguration
             {
-                var executable = Path.Combine(directory, "fake-ffmpeg");
-                await File.WriteAllTextAsync(executable, "#!/bin/sh\necho $$ > fake.pid\nsleep 60\n",
-                    TestContext.Current.CancellationToken);
-                File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                TranscodingTimeout = timeout,
+                Ffmpeg = new FfmpegConfiguration { ExecutableName = await CreateEndlessExecutableAsync() }
+            });
 
-                var configuration = new AudioConfiguration
-                {
-                    TranscodingTimeout = triggerTimeout ? TimeSpan.FromSeconds(2) : TimeSpan.FromSeconds(10),
-                    Ffmpeg = new FfmpegConfiguration { ExecutableName = executable }
-                };
-                var service = new AudioTranscoderService(NullLogger<AudioTranscoderService>.Instance, configuration);
-                using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-                var sourcePath = Path.Combine(directory, "source.mp3");
-                await File.WriteAllBytesAsync(
-                    sourcePath,
-                    new byte[2 * 1024 * 1024],
-                    TestContext.Current.CancellationToken);
-                var execution = service.TranscodeToAudioFilesAsync(sourcePath, directory, cancellation.Token);
+        Task TranscodeAsync(AudioTranscoderService service, CancellationToken cancellationToken) =>
+            service.TranscodeToAudioFilesAsync(Path.Combine(_directory, "source.mp3"), _directory, cancellationToken);
 
-                var pidPath = Path.Combine(directory, "fake.pid");
-                using var startupTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                while (!File.Exists(pidPath))
-                {
-                    await Task.Delay(25, startupTimeout.Token);
-                }
+        [Fact]
+        public async Task CancellationDuringExecution_StopsTheProcess()
+        {
+            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            using var logger = new ProcessStartLogger(onStarted: cancellation.Cancel);
+            var service = await CreateServiceAsync(logger, timeout: TimeSpan.FromMinutes(1));
 
-                var processId = int.Parse(await File.ReadAllTextAsync(pidPath, TestContext.Current.CancellationToken), CultureInfo.InvariantCulture);
-                using var process = Process.GetProcessById(processId);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => TranscodeAsync(service, cancellation.Token));
 
-                if (triggerTimeout)
-                {
-                    await Assert.ThrowsAsync<TimeoutException>(() => execution.WaitAsync(TimeSpan.FromSeconds(10)));
-                }
-                else
-                {
-                    await cancellation.CancelAsync();
-                    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => execution.WaitAsync(TimeSpan.FromSeconds(10)));
-                }
+            Assert.True(logger.StartedProcess?.HasExited);
+        }
 
-                Assert.True(process.HasExited);
-            }
-            finally
+        [Fact]
+        public async Task TimeoutDuringExecution_StopsTheProcess()
+        {
+            using var logger = new ProcessStartLogger(onStarted: () => { });
+            var service = await CreateServiceAsync(logger, timeout: TimeSpan.FromMilliseconds(200));
+
+            await Assert.ThrowsAsync<TimeoutException>(() => TranscodeAsync(service, TestContext.Current.CancellationToken));
+
+            Assert.True(logger.StartedProcess?.HasExited);
+        }
+
+        // The service logs the id of every process it starts, which is the only way to find it from outside.
+        sealed class ProcessStartLogger(Action onStarted) : ILogger<AudioTranscoderService>, IDisposable
+        {
+            public Process? StartedProcess { get; private set; }
+
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(
+                LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
             {
-                Directory.Delete(directory, recursive: true);
+                if (StartedProcess != null || state is not IReadOnlyList<KeyValuePair<string, object?>> values)
+                    return;
+
+                var processId = values.FirstOrDefault(value => value.Key == "ProcessId").Value;
+                if (processId is not int id)
+                    return;
+
+                StartedProcess = Process.GetProcessById(id);
+                onStarted();
             }
+
+            public void Dispose() => StartedProcess?.Dispose();
         }
     }
 }

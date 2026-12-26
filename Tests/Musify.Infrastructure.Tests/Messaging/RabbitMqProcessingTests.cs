@@ -1,231 +1,170 @@
-using System.Net;
-using Amazon.Runtime;
-using Amazon.S3;
-using Amazon.S3.Model;
-using DotNet.Testcontainers.Builders;
-using MassTransit;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Shared;
 using Musify.Application.Tests.TestSupport;
+using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
-using Musify.Infrastructure.Configuration;
-using Musify.Infrastructure.MassTransit;
 using Musify.Infrastructure.MassTransit.Sagas;
 using Musify.Infrastructure.Persistence;
-using Musify.Infrastructure.Services;
 using Musify.Infrastructure.Tests.TestSupport;
-using NSubstitute;
 using SkiaSharp;
 using Xunit;
 
 namespace Musify.Infrastructure.Tests.Messaging
 {
     [Collection(InfrastructureCollection.Name)]
-    public sealed class RabbitMqProcessingTests(InfrastructureTestFixture fixture)
+    public sealed class RabbitMqProcessingTests(InfrastructureTestFixture fixture, WorkerHostFixture worker)
+        : IClassFixture<WorkerHostFixture>
     {
-        [Fact]
-        public async Task ProductionRegistration_ProcessesRetriesFailuresAndFolderDeletion()
+        static readonly TimeSpan _processingTimeout = TimeSpan.FromMinutes(1);
+
+        readonly Guid _albumId = Guid.NewGuid();
+
+        string SourceKey => $"queue-tests/{_albumId}/source.png";
+
+        async Task UploadSourceAsync()
         {
-            await using var rabbit = new ContainerBuilder("rabbitmq:4-management-alpine")
-                .WithEnvironment("RABBITMQ_DEFAULT_USER", "musify-test")
-                .WithEnvironment("RABBITMQ_DEFAULT_PASS", "musify-test-password")
-                .WithPortBinding(5672, assignRandomHostPort: true)
-                .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server startup complete"))
-                .Build();
-            await rabbit.StartAsync(TestContext.Current.CancellationToken);
-
-            var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(directory);
-            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Database:ConnectionString"] = fixture.ConnectionString,
-                ["MassTransit:Address"] = $"rabbitmq://{rabbit.Hostname}:{rabbit.GetMappedPublicPort(5672)}",
-                ["MassTransit:Username"] = "musify-test",
-                ["MassTransit:Password"] = "musify-test-password",
-                ["Workers:Routes:TemporaryFilesDirectory"] = directory
-            }).Build();
-
-            using var s3 = new TransientCopyFailureS3Client(fixture.S3ServiceUrl);
-
-            using var host = new HostBuilder().ConfigureServices(services =>
-            {
-                services.AddLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Warning));
-                services.AddSingleton(new ApplicationStorageConfiguration { Bucket = InfrastructureTestFixture.S3Bucket });
-                services.AddSingleton(new TrackConfiguration());
-                services.AddSingleton(new PlayListConfiguration());
-                services.AddSingleton(new InfrastructureStorageConfiguration
-                {
-                    Address = fixture.S3ServiceUrl,
-                    AccessKey = InfrastructureTestFixture.S3AccessKey,
-                    SecretAccessKey = InfrastructureTestFixture.S3SecretKey,
-                    ForcePathStyle = true,
-                    UseHttp = true
-                });
-                services.AddSingleton<IAmazonS3>(s3);
-                services.AddScoped<IStorageService, StorageService>();
-                services.AddPictureService(configuration);
-                services.AddSingleton(Substitute.For<IAudioTranscoderService>());
-                services.AddHttpClient();
-                services.AddDatabase(configuration);
-                services.AddMassTransitConsumers(configuration);
-                services.AddScoped<IEventBus, MassTransitEventBus>();
-                services.Configure<MassTransitHostOptions>(options => options.WaitUntilStarted = true);
-            }).Build();
-
-            try
-            {
-                await host.StartAsync(TestContext.Current.CancellationToken);
-
-                var succeeded = await PublishAlbumAsync(host.Services, uploadSource: true);
-                await WaitForAlbumAsync(succeeded, expectFailure: false);
-                Assert.Equal(2, s3.CopyAttempts);
-
-                var failed = await PublishAlbumAsync(host.Services, uploadSource: false);
-                await WaitForAlbumAsync(failed, expectFailure: true);
-                Assert.Equal(3, s3.CopyAttempts);
-
-                await VerifyTrackDeletionAsync(host.Services);
-            }
-            finally
-            {
-                await host.StopAsync(TimeSpan.FromSeconds(30));
-                Directory.Delete(directory, recursive: true);
-            }
+            await using var scope = worker.Services.CreateAsyncScope();
+            var storage = scope.ServiceProvider.GetRequiredService<IStorageService>();
+            using var image = new SKBitmap(32, 32);
+            image.Erase(SKColors.Transparent);
+            await using var source = new MemoryStream();
+            Assert.True(image.Encode(source, SKEncodedImageFormat.Png, quality: 100));
+            source.Position = 0;
+            await storage.UploadFileAsync(
+                source, "image/png", InfrastructureTestFixture.S3Bucket, SourceKey, TestContext.Current.CancellationToken);
         }
 
-        async Task<Guid> PublishAlbumAsync(IServiceProvider services, bool uploadSource)
+        async Task CreateAlbumAsync()
         {
-            await using var scope = services.CreateAsyncScope();
+            await using var scope = worker.Services.CreateAsyncScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();
-            var storage = scope.ServiceProvider.GetRequiredService<IStorageService>();
-            var user = TestEntities.User(DateTime.UtcNow.Ticks);
-            var album = TestEntities.Album(user.Id);
-            var prefix = $"queue-tests/{album.Id}";
-            var sourceKey = $"{prefix}/source.png";
-            var intent = new UploadIntent
+            var user = TestEntities.User(Random.Shared.NextInt64(1, long.MaxValue));
+            // A new album has the name of its original picture in every size until it is processed.
+            var album = TestEntities.Album(user.Id, pictures: new AlbumPictures
             {
-                CreatedAt = DateTime.UtcNow,
-                UserId = user.Id,
-                Bucket = InfrastructureTestFixture.S3Bucket,
-                Key = sourceKey,
-                ObjectName = "source.png",
-                ContentType = "image/png",
-                Purpose = UploadIntentPurpose.AlbumPicture,
-                ExpiresAt = DateTime.UtcNow.AddHours(1)
-            };
+                OriginalName = "original.png",
+                SmallName = "original.png",
+                MediumName = "original.png",
+                LargeName = "original.png"
+            });
+            album.Id = _albumId;
+            var intent = TestEntities.UploadIntent(
+                user.Id,
+                UploadIntentPurpose.AlbumPicture,
+                InfrastructureTestFixture.S3Bucket,
+                SourceKey,
+                "source.png",
+                "image/png");
+            database.AddRange(user, album, intent);
 
-            if (uploadSource)
-            {
-                using var image = new SKBitmap(32, 32);
-                image.Erase(SKColors.Transparent);
-                await using var source = new MemoryStream();
-                Assert.True(image.Encode(source, SKEncodedImageFormat.Png, quality: 100));
-                source.Position = 0;
-                await storage.UploadFileAsync(source, "image/png", intent.Bucket, sourceKey, TestContext.Current.CancellationToken);
-            }
-
-            database.Users.Add(user);
-            database.Albums.Add(album);
-            database.UploadIntents.Add(intent);
-            var size = new ImageSize($"{prefix}/resized", 16, 16);
+            var size = new ImageSize($"queue-tests/{_albumId}/resized", 16, 16);
             await scope.ServiceProvider.GetRequiredService<IEventBus>().PublishAsync(
-                new CreateAlbumResourcesEvent(album.Id, intent.Id, intent.Bucket, sourceKey,
-                    $"{prefix}/original.png", size, size, size), TestContext.Current.CancellationToken);
+                new CreateAlbumResourcesEvent(
+                    _albumId, intent.Id, intent.Bucket, SourceKey, $"queue-tests/{_albumId}/original.png", size, size, size),
+                TestContext.Current.CancellationToken);
 
             await using (var observer = fixture.CreateDatabase())
             {
-                Assert.False(await observer.Albums.AnyAsync(entity => entity.Id == album.Id, TestContext.Current.CancellationToken));
+                Assert.False(await observer.Albums.AnyAsync(item => item.Id == _albumId, TestContext.Current.CancellationToken));
             }
 
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
-            return album.Id;
         }
 
-        async Task WaitForAlbumAsync(Guid albumId, bool expectFailure)
+        // The worker runs on its own, so the only signal of its progress is the database.
+        async Task WaitUntilAsync(Func<Database, CancellationToken, Task<bool>> isDone)
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-            timeout.CancelAfter(TimeSpan.FromMinutes(3));
+            timeout.CancelAfter(_processingTimeout);
             await using var database = fixture.CreateDatabase();
 
-            while (true)
+            while (!await isDone(database, timeout.Token))
             {
-                var album = await database.Albums.AsNoTracking().SingleAsync(entity => entity.Id == albumId, timeout.Token);
-                var saga = await database.Set<AlbumProcessingState>().AsNoTracking()
-                    .SingleOrDefaultAsync(state => state.CorrelationId == albumId, timeout.Token);
-
-                if (expectFailure && album.LifeCycleStatus == LifeCycleStatus.Failed && saga?.CurrentState == "Failed")
-                {
-                    return;
-                }
-
-                if (!expectFailure && album.Pictures != null && album.Pictures.SmallName != "small.webp" && saga == null)
-                {
-                    Assert.EndsWith(".webp", album.Pictures.SmallName);
-                    return;
-                }
-
                 await Task.Delay(100, timeout.Token);
             }
         }
 
-        async Task VerifyTrackDeletionAsync(IServiceProvider services)
+        Task WaitUntilWorkflowEndsAsync() =>
+            WaitUntilAsync(async (database, cancellationToken) =>
+                await database.Albums.AnyAsync(
+                    album => album.Id == _albumId && album.Pictures != null && album.Pictures.SmallName != "original.png",
+                    cancellationToken)
+                && !await database.Set<AlbumProcessingState>().AnyAsync(state => state.CorrelationId == _albumId, cancellationToken));
+
+        async Task<Album> ReadAlbumAsync()
         {
-            await using var scope = services.CreateAsyncScope();
+            await using var database = fixture.CreateDatabase();
+            return await database.Albums.SingleAsync(album => album.Id == _albumId, TestContext.Current.CancellationToken);
+        }
+
+        [Fact]
+        public async Task UploadedPicture_IsProcessedInOneAttempt()
+        {
+            await UploadSourceAsync();
+
+            await CreateAlbumAsync();
+            await WaitUntilWorkflowEndsAsync();
+
+            var album = await ReadAlbumAsync();
+            Assert.Equal(LifeCycleStatus.Active, album.LifeCycleStatus);
+            Assert.EndsWith(".webp", album.Pictures?.SmallName, StringComparison.Ordinal);
+            Assert.Equal(1, worker.S3.GetCopyAttempts(SourceKey));
+        }
+
+        [Fact]
+        public async Task TransientStorageFailure_IsRetried()
+        {
+            await UploadSourceAsync();
+            worker.S3.FailFirstCopyOf(SourceKey);
+
+            await CreateAlbumAsync();
+            await WaitUntilWorkflowEndsAsync();
+
+            Assert.Equal(2, worker.S3.GetCopyAttempts(SourceKey));
+        }
+
+        [Fact]
+        public async Task MissingUpload_LeavesTheAlbumWithoutPicturesWithoutRetrying()
+        {
+            await CreateAlbumAsync();
+            await WaitUntilAsync((database, cancellationToken) => database.Albums.AnyAsync(
+                album => album.Id == _albumId && album.Pictures == null, cancellationToken));
+
+            await using var database = fixture.CreateDatabase();
+            var saga = await database.Set<AlbumProcessingState>()
+                .SingleAsync(state => state.CorrelationId == _albumId, TestContext.Current.CancellationToken);
+            Assert.Equal("Failed", saga.CurrentState);
+            Assert.Equal(1, worker.S3.GetCopyAttempts(SourceKey));
+        }
+
+        [Fact]
+        public async Task TrackDeletion_RemovesTheTrackAndItsProcessedFolder()
+        {
+            await using var scope = worker.Services.CreateAsyncScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();
             var storage = scope.ServiceProvider.GetRequiredService<IStorageService>();
-            var user = TestEntities.User(DateTime.UtcNow.Ticks);
-            var track = TestEntities.Track(user, audio: TestEntities.ProcessedAudio(Guid.NewGuid().ToString()));
-            Assert.NotNull(track.Audio.FolderName);
-            var folderKey = new TrackConfiguration().Routes.BuildProcessedAudioPath(track.Audio.FolderName);
-            var audioKey = $"{folderKey}/audio.m4a";
+            var user = TestEntities.User(Random.Shared.NextInt64(1, long.MaxValue));
+            var folderName = Guid.NewGuid().ToString();
+            var track = TestEntities.Track(user, audio: TestEntities.ProcessedAudio(folderName));
+            var audioKey = $"{new TrackConfiguration().Routes.BuildProcessedAudioPath(folderName)}/audio.m4a";
             await using var audio = new MemoryStream("test-audio"u8.ToArray());
-            await storage.UploadFileAsync(audio, "audio/mp4", InfrastructureTestFixture.S3Bucket, audioKey,
-                TestContext.Current.CancellationToken);
+            await storage.UploadFileAsync(
+                audio, "audio/mp4", InfrastructureTestFixture.S3Bucket, audioKey, TestContext.Current.CancellationToken);
 
-            database.Users.Add(user);
-            database.Tracks.Add(track);
+            database.AddRange(user, track);
             await scope.ServiceProvider.GetRequiredService<IEventBus>().PublishAsync(
                 new DeleteTrackEvent(track.Id, user.Id), TestContext.Current.CancellationToken);
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await WaitUntilAsync(async (observer, cancellationToken) =>
+                !await observer.Tracks.AnyAsync(entity => entity.Id == track.Id, cancellationToken));
 
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(30));
-            await using var observer = fixture.CreateDatabase();
-            while (await observer.Tracks.AnyAsync(entity => entity.Id == track.Id, timeout.Token))
-            {
-                await Task.Delay(100, timeout.Token);
-            }
-
-            Assert.Null(await storage.HeadObjectAsync(InfrastructureTestFixture.S3Bucket, audioKey, timeout.Token));
-        }
-
-        // Only the first copy fails synthetically; subsequent requests use the real test S3 service.
-        sealed class TransientCopyFailureS3Client(string serviceUrl)
-            : AmazonS3Client(InfrastructureTestFixture.S3AccessKey, InfrastructureTestFixture.S3SecretKey,
-                new AmazonS3Config { ServiceURL = serviceUrl, ForcePathStyle = true, UseHttp = true })
-        {
-            int _copyAttempts;
-
-            public int CopyAttempts => Volatile.Read(ref _copyAttempts);
-
-            public override Task<CopyObjectResponse> CopyObjectAsync(CopyObjectRequest request, CancellationToken cancellationToken)
-            {
-                if (Interlocked.Increment(ref _copyAttempts) == 1)
-                {
-                    throw new AmazonS3Exception("Transient test failure.", ErrorType.Receiver,
-                        "ServiceUnavailable", "test-request", HttpStatusCode.ServiceUnavailable);
-                }
-
-                return base.CopyObjectAsync(request, cancellationToken);
-            }
+            Assert.Null(await storage.HeadObjectAsync(
+                InfrastructureTestFixture.S3Bucket, audioKey, TestContext.Current.CancellationToken));
         }
     }
 }

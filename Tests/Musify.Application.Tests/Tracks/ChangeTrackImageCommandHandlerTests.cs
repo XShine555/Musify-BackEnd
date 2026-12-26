@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
@@ -101,7 +102,7 @@ namespace Musify.Application.Tests.Tracks
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsTheUpload()
         {
             StorageContainsUploadedObject();
             var owner = TestEntities.User(1, "owner");
@@ -115,6 +116,8 @@ namespace Musify.Application.Tests.Tracks
                 TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            var storedIntent = await StoredData.UploadIntents.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(UploadIntentStatus.Issued, storedIntent.Status);
             await _eventBus.DidNotReceive().PublishAsync(
                 Arg.Any<ChangeTrackPictureSourceEvent>(),
                 Arg.Any<CancellationToken>());

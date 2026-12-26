@@ -147,7 +147,7 @@ namespace Musify.Infrastructure.Services
         }
 
         async Task<FfmpegExecutionResult> ExecuteFfmpegAsync(
-            string arguments,
+            IReadOnlyList<string> arguments,
             string workingDirectory,
             string operationName,
             CancellationToken cancellationToken)
@@ -205,66 +205,65 @@ namespace Musify.Infrastructure.Services
             }
         }
 
-        Process BuildProcess(string arguments, string workingDirectory)
-            => new Process()
+        Process BuildProcess(IReadOnlyList<string> arguments, string workingDirectory)
+        {
+            var startInfo = new ProcessStartInfo
             {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = audioConfiguration.Ffmpeg.ExecutableName,
-                    WorkingDirectory = workingDirectory,
-                    Arguments = arguments,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                }
+                FileName = audioConfiguration.Ffmpeg.ExecutableName,
+                WorkingDirectory = workingDirectory,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
             };
 
-        static string BuildAudioFileArguments(
+            // One entry per argument: a file name can never add options to the command line.
+            foreach (var argument in arguments)
+                startInfo.ArgumentList.Add(argument);
+
+            return new Process { StartInfo = startInfo };
+        }
+
+        internal static IReadOnlyList<string> BuildAudioFileArguments(
             string sourceFilePath,
             string outputDirectory,
             FfmpegConfiguration ffmpegConfiguration,
-            IReadOnlyList<AudioRendition> renditions)
-        {
-            var inputArguments = BuildSourceInputArguments(sourceFilePath);
-            var outputs = renditions.Select(rendition =>
-                BuildOutputArguments(outputDirectory, ffmpegConfiguration, rendition));
+            IReadOnlyList<AudioRendition> renditions) =>
+            [
+                "-y", "-hide_banner", "-loglevel", "error",
+                .. BuildSourceInputArguments(sourceFilePath),
+                .. renditions.SelectMany(rendition =>
+                    BuildOutputArguments(outputDirectory, ffmpegConfiguration, rendition))
+            ];
 
-            return $"-y -hide_banner -loglevel error {inputArguments} {string.Join(' ', outputs)}";
-        }
-
-        static string BuildOutputArguments(
+        static IReadOnlyList<string> BuildOutputArguments(
             string outputDirectory,
             FfmpegConfiguration ffmpegConfiguration,
-            AudioRendition rendition)
-        {
-            var outputPath = Path.Combine(outputDirectory, rendition.FileName);
-            var additionalArguments = string.IsNullOrWhiteSpace(ffmpegConfiguration.AdditionalArguments)
-                ? string.Empty
-                : $" {ffmpegConfiguration.AdditionalArguments.Trim()}";
+            AudioRendition rendition) =>
+            [
+                "-vn",
+                "-map", "0:a",
+                "-c:a", ffmpegConfiguration.AudioCodec,
+                "-b:a", $"{rendition.BitrateKbps}k",
+                "-ac", ffmpegConfiguration.AudioChannels.ToString(CultureInfo.InvariantCulture),
+                "-ar", ffmpegConfiguration.AudioSampleRate.ToString(CultureInfo.InvariantCulture),
+                "-profile:a", ffmpegConfiguration.AudioProfile,
+                "-movflags", "+faststart",
+                // Separated by spaces. A value that contains a space is not supported.
+                .. ffmpegConfiguration.AdditionalArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries),
+                Path.Combine(outputDirectory, rendition.FileName)
+            ];
 
-            return "-vn " +
-                   "-map 0:a " +
-                   $"-c:a {ffmpegConfiguration.AudioCodec} " +
-                   $"-b:a {rendition.BitrateKbps}k " +
-                   $"-ac {ffmpegConfiguration.AudioChannels} " +
-                   $"-ar {ffmpegConfiguration.AudioSampleRate} " +
-                   $"-profile:a {ffmpegConfiguration.AudioProfile} " +
-                   "-movflags +faststart" +
-                   additionalArguments +
-                   $" \"{outputPath}\"";
-        }
+        static IReadOnlyList<string> BuildProbeSourceArguments(string filePath) =>
+            ["-hide_banner", .. BuildSourceInputArguments(filePath)];
 
-        static string BuildProbeSourceArguments(string filePath)
-            => $"-hide_banner {BuildSourceInputArguments(filePath)}";
+        static IReadOnlyList<string> BuildSourceInputArguments(string filePath) =>
+            ["-nostdin", "-protocol_whitelist", "file", "-format_whitelist", SourceFormats, "-i", filePath];
 
-        static string BuildSourceInputArguments(string filePath)
-            => $"-nostdin -protocol_whitelist file -format_whitelist {SourceFormats} -i \"{filePath}\"";
+        static IReadOnlyList<string> BuildValidateAudioArguments(string filePath) =>
+            ["-v", "error", "-i", filePath, "-map", "0:a:0", "-f", "null", "-"];
 
-        static string BuildValidateAudioArguments(string filePath)
-            => $"-v error -i \"{filePath}\" -map 0:a:0 -f null -";
-
-        static string BuildProbeDurationArguments(string filePath)
-            => $"-hide_banner -i \"{filePath}\" -f null -";
+        static IReadOnlyList<string> BuildProbeDurationArguments(string filePath) =>
+            ["-hide_banner", "-i", filePath, "-f", "null", "-"];
     }
 }

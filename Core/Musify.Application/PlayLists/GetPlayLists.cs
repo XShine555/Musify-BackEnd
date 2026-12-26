@@ -11,7 +11,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.PlayLists
 {
-    public union GetPlayListsResult(PaginatedResponse<PlayListApplicationResponse>);
+    public union GetPlayListsResult(PaginatedResponse<PlayListApplicationResponse>, ValidationFailed);
 
     public record GetPlayListsQuery(string? Name, int PageNumber, int PageSize, long? RequestingUserId)
         : IQuery<GetPlayListsResult>;
@@ -21,6 +21,10 @@ namespace Musify.Application.PlayLists
     {
         public async ValueTask<GetPlayListsResult> Handle(GetPlayListsQuery request, CancellationToken cancellationToken)
         {
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
+            if (pagingError != null)
+                return pagingError;
+
             var playListsQuery = database.PlayLists
                 .AsNoTracking()
                 .IncludeAcceptedCoAuthors()
@@ -43,6 +47,7 @@ namespace Musify.Application.PlayLists
                     OwnerName = p.User.Name,
                     TrackCount = p.PlayListTracks.Count(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = p.PlayListTracks
+                        .Where(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .OrderBy(plt => plt.Position)
                         .Take(PlayListApplicationResponse.CoverTrackCount)
                         .Select(plt => plt.TrackId)

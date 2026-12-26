@@ -39,6 +39,12 @@ namespace Musify.Application.PlayLists
                 return new Forbidden($"User {request.UserId} is not an owner or co-author of playlist {request.PlayListId}");
             }
 
+            if (playList.LifeCycleStatus == LifeCycleStatus.Removing)
+            {
+                logger.LogInformation("Playlist {PlayListId} is being removed and cannot be changed", request.PlayListId);
+                return new Conflict($"Playlist {request.PlayListId} is being removed");
+            }
+
             var trackExists = await database.Tracks
                 .AsNoTracking()
                 .AnyAsync(t => t.Id == request.TrackId && t.LifeCycleStatus == LifeCycleStatus.Active, cancellationToken);
@@ -65,17 +71,25 @@ namespace Musify.Application.PlayLists
                 ? await playListTracksQuery.MaxAsync(plt => plt.Position, cancellationToken) + 1
                 : 0;
 
-            await database.PlayListHasTracks.AddAsync(new PlayListHasTrack
+            var link = new PlayListHasTrack
             {
                 AddedAt = timeProvider.GetUtcNow().UtcDateTime,
                 PlayListId = request.PlayListId,
                 TrackId = request.TrackId,
                 Position = nextPosition
-            }, cancellationToken);
+            };
+
+            await database.PlayListHasTracks.AddAsync(link, cancellationToken);
 
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (database.IsUniqueConstraintViolation(exception))
+            {
+                database.PlayListHasTracks.Entry(link).State = EntityState.Detached;
+                logger.LogInformation("Track {TrackId} was added to playlist {PlayListId} by another request", request.TrackId, request.PlayListId);
+                return new Conflict("Track is already in the playlist.");
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

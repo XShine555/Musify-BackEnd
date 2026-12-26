@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Musify.Api.DataTransferObjects.CoAuthors;
 using Musify.Api.DataTransferObjects.PlayLists;
-using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
@@ -26,9 +25,7 @@ namespace Musify.Api.Tests.Endpoints
         async Task<long> CreateUserAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            using var response = await fixture.CreateAnonymousClient()
-                .PostAsJsonAsync("/users", new CreateUserRequest(userId, $"user-{userId}", null, null), Token);
-            response.EnsureSuccessStatusCode();
+            await fixture.CreateUserAsync(userId, $"user-{userId}", Token);
             return userId;
         }
 

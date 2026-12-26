@@ -118,11 +118,20 @@ namespace Musify.Application.PlayBack.Services
                 .Distinct()
                 .Take(recentTrackCount);
 
-            return state.Items
+            var heldTrackIds = state.Items
                 .Skip(currentIndex)
                 .Select(entry => entry.TrackId)
                 .Union(recentTrackIds)
                 .ToArray();
+
+            // The queue keeps deleted tracks, but a suggested track must exist to be stored.
+            var existingTrackIds = await database.Tracks
+                .AsNoTracking()
+                .Where(track => heldTrackIds.Contains(track.Id))
+                .Select(track => track.Id)
+                .ToListAsync(cancellationToken);
+
+            return heldTrackIds.Intersect(existingTrackIds).ToArray();
         }
 
         static void AppendEntries(PlayBackState state, IReadOnlyList<Guid> trackIds)

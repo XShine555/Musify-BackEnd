@@ -74,7 +74,7 @@ namespace Musify.Application.PlayLists
 
             if (resolvedPictures.Intent != null)
             {
-                var finalPictureKey = playListConfiguration.Routes.BuildOriginalPicturePath(request.UserId, resolvedPictures.Intent.ObjectName);
+                var finalPictureKey = BuildFinalPictureKey(resolvedPictures.Intent);
                 var publishResult = await PublishCreatePlayListEventAsync(playList.Id, resolvedPictures.Intent, finalPictureKey, cancellationToken);
                 if (publishResult != null)
                     return publishResult;
@@ -136,11 +136,15 @@ namespace Musify.Application.PlayLists
             return new ResolvedPlayListPictures(new PlayListPictures
             {
                 OriginalName = pictureIntent.ObjectName,
+                OriginalKey = BuildFinalPictureKey(pictureIntent),
                 SmallName = pictureIntent.ObjectName,
                 MediumName = pictureIntent.ObjectName,
                 LargeName = pictureIntent.ObjectName
             }, pictureIntent);
         }
+
+        string BuildFinalPictureKey(UploadIntent pictureIntent) =>
+            playListConfiguration.Routes.BuildOriginalPicturePath(pictureIntent.UserId, pictureIntent.ObjectName);
 
         async Task<Failure?> PublishCreatePlayListEventAsync(
             Guid playListId,

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
@@ -24,8 +25,7 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.Tracks.SingleAsync(item => item.Id == track.Id, TestContext.Current.CancellationToken);
             Assert.Equal(LifeCycleStatus.Removing, stored.LifeCycleStatus);
             await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.DeleteTrackEvent>(), Arg.Any<CancellationToken>());
         }
@@ -39,7 +39,7 @@ namespace Musify.Application.Tests.Tracks
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsTheTrack()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
@@ -49,6 +49,9 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new DeleteTrackCommand(stranger.Id, track.Id), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            var stored = await StoredData.Tracks.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(LifeCycleStatus.Active, stored.LifeCycleStatus);
+            await _eventBus.DidNotReceive().PublishAsync(Arg.Any<Musify.Application.Events.DeleteTrackEvent>(), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -76,8 +79,7 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new DeleteTrackCommand(owner.Id, track.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var stored = await Database.Tracks.FindAsync([track.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.Tracks.SingleAsync(item => item.Id == track.Id, TestContext.Current.CancellationToken);
             Assert.Equal(LifeCycleStatus.Removing, stored.LifeCycleStatus);
         }
 

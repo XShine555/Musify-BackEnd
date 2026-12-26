@@ -193,5 +193,23 @@ namespace Musify.Application.Tests.Tracks
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }
+
+        [Fact]
+        public async Task Handle_InvitedConcurrently_ReturnsConflictAndNotifiesOnce()
+        {
+            var owner = TestEntities.User(1, "owner");
+            var invitee = TestEntities.User(2, "invitee");
+            var track = TestEntities.Track(owner);
+            await SeedAsync(owner, invitee, track);
+            StoreBeforeNextSave(TestEntities.TrackCoAuthor(track, invitee, owner, CoAuthorStatus.Pending));
+
+            var result = await CreateHandler().Handle(
+                new InviteTrackCoAuthorCommand(owner.Id, track.Id, invitee.Id),
+                TestContext.Current.CancellationToken);
+
+            result.AssertError<Conflict>();
+            Assert.Single(await StoredData.TrackCoAuthors.ToListAsync(TestContext.Current.CancellationToken));
+            Assert.Empty(await StoredData.Notifications.ToListAsync(TestContext.Current.CancellationToken));
+        }
     }
 }

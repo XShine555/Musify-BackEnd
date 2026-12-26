@@ -4,10 +4,11 @@ using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union RemoveTrackFromPlayListResult(Success, NotFound, Forbidden, Failure);
+    public union RemoveTrackFromPlayListResult(Success, NotFound, Forbidden, Conflict, Failure);
 
     public record RemoveTrackFromPlayListCommand(long UserId, Guid PlayListId, Guid TrackId)
         : ICommand<RemoveTrackFromPlayListResult>;
@@ -34,6 +35,12 @@ namespace Musify.Application.PlayLists
                 return new Forbidden($"User {request.UserId} is not an owner or co-author of playlist {request.PlayListId}");
             }
 
+            if (playList.LifeCycleStatus == LifeCycleStatus.Removing)
+            {
+                logger.LogInformation("Playlist {PlayListId} is being removed and cannot be changed", request.PlayListId);
+                return new Conflict($"Playlist {request.PlayListId} is being removed");
+            }
+
             var link = await database.PlayListHasTracks
                 .SingleOrDefaultAsync(plt => plt.PlayListId == request.PlayListId && plt.TrackId == request.TrackId, cancellationToken);
             if (link == null)
@@ -47,6 +54,11 @@ namespace Musify.Application.PlayLists
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation("Track {TrackId} was removed from playlist {PlayListId} by another request", request.TrackId, request.PlayListId);
+                return new NotFound("Track is not in the playlist.");
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

@@ -17,10 +17,12 @@ namespace Musify.Infrastructure.Tests.Messaging
     public sealed class PictureActivityTests
     {
         [Theory]
-        [InlineData(ProcessingWorkflowKind.TrackPicture)]
-        [InlineData(ProcessingWorkflowKind.AlbumPicture)]
-        [InlineData(ProcessingWorkflowKind.PlayListPicture)]
-        public async Task LaterFailure_CompensatesPersistedPictureNames(ProcessingWorkflowKind kind)
+        [InlineData(ProcessingWorkflowKind.TrackPicture, true)]
+        [InlineData(ProcessingWorkflowKind.AlbumPicture, true)]
+        [InlineData(ProcessingWorkflowKind.AlbumPicture, false)]
+        [InlineData(ProcessingWorkflowKind.PlayListPicture, true)]
+        [InlineData(ProcessingWorkflowKind.PlayListPicture, false)]
+        public async Task LaterFailure_CompensatesPersistedPictureNames(ProcessingWorkflowKind kind, bool hadPicture)
         {
             await using var database = await TestDatabase.CreateAsync();
             var user = TestEntities.User();
@@ -29,6 +31,12 @@ namespace Musify.Infrastructure.Tests.Messaging
             var track = TestEntities.Track(user);
             var album = TestEntities.Album(user.Id);
             var playList = TestEntities.PlayList(user.Id);
+            if (!hadPicture)
+            {
+                album.Pictures = null;
+                playList.Pictures = null;
+            }
+
             database.Tracks.Add(track);
             database.Albums.Add(album);
             database.PlayLists.Add(playList);
@@ -95,18 +103,64 @@ namespace Musify.Infrastructure.Tests.Messaging
                 case ProcessingWorkflowKind.AlbumPicture:
                     var restoredAlbum = await database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
                     Assert.NotNull(restoredAlbum);
-                    Assert.NotNull(restoredAlbum.Pictures);
-                    Assert.Equal("original.webp", restoredAlbum.Pictures.OriginalName);
-                    Assert.Equal("small.webp", restoredAlbum.Pictures.SmallName);
+                    Assert.Equal(hadPicture ? "original.webp" : null, restoredAlbum.Pictures?.OriginalName);
+                    Assert.Equal(hadPicture ? "small.webp" : null, restoredAlbum.Pictures?.SmallName);
                     break;
                 case ProcessingWorkflowKind.PlayListPicture:
                     var restoredPlayList = await database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
                     Assert.NotNull(restoredPlayList);
-                    Assert.NotNull(restoredPlayList.Pictures);
-                    Assert.Equal("original.webp", restoredPlayList.Pictures.OriginalName);
-                    Assert.Equal("small.webp", restoredPlayList.Pictures.SmallName);
+                    Assert.Equal(hadPicture ? "original.webp" : null, restoredPlayList.Pictures?.OriginalName);
+                    Assert.Equal(hadPicture ? "small.webp" : null, restoredPlayList.Pictures?.SmallName);
                     break;
             }
+        }
+
+        [Fact]
+        public async Task FirstPicture_IsStoredWhenTheResourceHadNone()
+        {
+            await using var database = await TestDatabase.CreateAsync();
+            var user = TestEntities.User();
+            var album = TestEntities.Album(user.Id);
+            var playList = TestEntities.PlayList(user.Id);
+            album.Pictures = null;
+            playList.Pictures = null;
+            database.AddRange(user, album, playList);
+            await database.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            var services = new ServiceCollection();
+            services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Warning));
+            services.AddSingleton<IDatabase>(database);
+            services.AddMassTransitTestHarness(registration =>
+            {
+                registration.SetKebabCaseEndpointNameFormatter();
+                registration.AddActivity<ChangeAlbumPictureActivity, ChangeAlbumPictureArguments, ChangeAlbumPictureLog>();
+                registration.AddActivity<ChangePlayListPictureActivity, ChangePlayListPictureArguments, ChangePlayListPictureLog>();
+            });
+
+            await using var provider = services.BuildServiceProvider(validateScopes: true);
+            var harness = provider.GetRequiredService<ITestHarness>();
+            harness.TestTimeout = TimeSpan.FromSeconds(10);
+            await harness.Start();
+
+            var builder = new RoutingSlipBuilder(NewId.NextGuid());
+            builder.AddVariable("small", "new-small.webp");
+            builder.AddVariable("medium", "new-medium.webp");
+            builder.AddVariable("large", "new-large.webp");
+            builder.AddActivity("ChangeAlbum", new Uri("queue:change-album-picture_execute"),
+                new ChangeAlbumPictureArguments(album.Id, "new-original.webp", "small", "medium", "large"));
+            builder.AddActivity("ChangePlayList", new Uri("queue:change-play-list-picture_execute"),
+                new ChangePlayListPictureArguments(playList.Id, "new-original.webp", "small", "medium", "large"));
+            var slip = builder.Build();
+            await harness.Bus.Execute(slip);
+
+            Assert.True(await harness.Published.Any<RoutingSlipCompleted>(message =>
+                message.Context.Message.TrackingNumber == slip.TrackingNumber, cancellationToken: TestContext.Current.CancellationToken));
+
+            database.ChangeTracker.Clear();
+            var storedAlbum = await database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
+            var storedPlayList = await database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
+            Assert.Equal("new-original.webp", storedAlbum?.Pictures?.OriginalName);
+            Assert.Equal("new-large.webp", storedPlayList?.Pictures?.LargeName);
         }
 
         // This activity exists only to force compensation in the enclosing workflow test.

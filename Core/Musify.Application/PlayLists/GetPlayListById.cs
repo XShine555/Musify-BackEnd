@@ -28,6 +28,7 @@ namespace Musify.Application.PlayLists
                     OwnerName = p.User.Name,
                     TrackCount = p.PlayListTracks.Count(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = p.PlayListTracks
+                        .Where(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .OrderBy(plt => plt.Position)
                         .Take(PlayListApplicationResponse.CoverTrackCount)
                         .Select(plt => plt.TrackId)

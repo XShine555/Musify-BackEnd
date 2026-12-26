@@ -66,6 +66,11 @@ namespace Musify.Application.Administration
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation("Playlist {PlayListId} was deleted by another request", request.PlayListId);
+                return new NotFound($"Playlist {request.PlayListId} not found");
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to mark playlist {PlayListId} as removing", playList.Id);

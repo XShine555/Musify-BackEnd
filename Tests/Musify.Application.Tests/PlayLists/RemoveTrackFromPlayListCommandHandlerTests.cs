@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
@@ -37,16 +38,20 @@ namespace Musify.Application.Tests.PlayLists
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsTheTrack()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
             var playList = TestEntities.PlayList(owner.Id);
-            await SeedAsync(owner, stranger, playList);
+            var track = TestEntities.Track(owner);
+            await SeedAsync(
+                owner, stranger, playList, track,
+                new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = track.Id, Position = 0 });
 
-            var result = await CreateHandler().Handle(new RemoveTrackFromPlayListCommand(stranger.Id, playList.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new RemoveTrackFromPlayListCommand(stranger.Id, playList.Id, track.Id), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            Assert.Single(await StoredData.PlayListHasTracks.ToListAsync(TestContext.Current.CancellationToken));
         }
 
         [Fact]

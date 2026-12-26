@@ -61,6 +61,7 @@ namespace Musify.Application.Tests.PlayLists
             var stored = await Database.PlayLists.FindAsync([result.AssertSuccess<PlayListApplicationResponse>().Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
             Assert.Equal("cover.webp", stored.Pictures?.OriginalName);
+            Assert.Equal($"uploads/{user.Id}/PlayLists/OriginalPictures/cover.webp", stored.Pictures?.OriginalKey);
             await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreatePlayListResourcesEvent>(), Arg.Any<CancellationToken>());
         }
 

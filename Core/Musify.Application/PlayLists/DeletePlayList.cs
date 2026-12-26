@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union DeletePlayListResult(Success, NotFound, Forbidden, Failure);
+    public union DeletePlayListResult(Success, NotFound, Forbidden, Conflict, Failure);
 
     public record DeletePlayListCommand(long UserId, Guid PlayListId)
         : ICommand<DeletePlayListResult>;
@@ -35,6 +35,12 @@ namespace Musify.Application.PlayLists
                 return new Forbidden($"Playlist {request.PlayListId} does not belong to user {request.UserId}");
             }
 
+            if (playList.LifeCycleStatus == LifeCycleStatus.Removing)
+            {
+                logger.LogInformation("Playlist {PlayListId} is already being removed", request.PlayListId);
+                return new Conflict($"Playlist {request.PlayListId} is already being removed");
+            }
+
             playList.LifeCycleStatus = LifeCycleStatus.Removing;
 
             try
@@ -52,6 +58,11 @@ namespace Musify.Application.PlayLists
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation("Playlist {PlayListId} was deleted by another request", request.PlayListId);
+                return new NotFound($"Playlist {request.PlayListId} not found");
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

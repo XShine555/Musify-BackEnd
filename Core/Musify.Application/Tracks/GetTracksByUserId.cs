@@ -30,7 +30,7 @@ namespace Musify.Application.Tracks
         public async ValueTask<GetTracksByUserIdResult> Handle(GetTracksByUserIdQuery request, CancellationToken cancellationToken)
         {
             var pageNumber = request.PageNumber < 1 ? 1 : request.PageNumber;
-            var pageSize = request.PageSize < 1 ? 10 : request.PageSize;
+            var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, Paging.MaximumPageSize);
 
             var tracksQuery = database.Tracks
                 .AsNoTracking()

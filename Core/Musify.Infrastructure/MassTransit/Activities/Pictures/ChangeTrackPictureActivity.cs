@@ -25,11 +25,16 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
             var largeResizedVariable = executeContext.GetVariable<string>(executeContext.Arguments.LargePictureVariable);
             ArgumentNullException.ThrowIfNull(largeResizedVariable, nameof(largeResizedVariable));
 
+            await using var transaction = await PictureChangeLock.AcquireAsync(
+                database,
+                database.Tracks.Where(track => track.Id == executeContext.Arguments.TrackId),
+                executeContext.CancellationToken);
+
             var track = await database.Tracks.FindAsync(
                 [executeContext.Arguments.TrackId],
                 cancellationToken: executeContext.CancellationToken);
 
-            if (track == null)
+            if (track == null || track.LifeCycleStatus == LifeCycleStatus.Removing)
             {
                 logger.LogWarning("Track {TrackId} not found",
                     executeContext.Arguments.TrackId);
@@ -44,13 +49,24 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 track.Pictures.LargeName,
                 track.Pictures.ProcessingStatus);
 
+            var deletePrevious = new DeletePicturesEvent(
+                UploadIntentPurpose.TrackPicture,
+                track.OwnerUserId,
+                track.Pictures.OriginalKey,
+                track.Pictures.OriginalName,
+                track.Pictures.SmallName,
+                track.Pictures.MediumName,
+                track.Pictures.LargeName);
+
             track.Pictures.OriginalName = Path.GetFileName(executeContext.Arguments.OriginalPictureKey);
+            track.Pictures.OriginalKey = executeContext.Arguments.OriginalPictureKey;
             track.Pictures.SmallName = Path.GetFileName(smallResizedVariable);
             track.Pictures.MediumName = Path.GetFileName(mediumResizedVariable);
             track.Pictures.LargeName = Path.GetFileName(largeResizedVariable);
             track.Pictures.ProcessingStatus = ProcessingStatus.Completed;
 
             await database.SaveChangesAsync(executeContext.CancellationToken);
+            await transaction.CommitAsync(executeContext.CancellationToken);
 
             logger.LogInformation("Changed track {TrackId} pictures",
                 executeContext.Arguments.TrackId);
@@ -58,6 +74,10 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
             await publishEndpoint.Publish(
                 new TrackPictureProcessed(executeContext.Arguments.TrackId),
                 executeContext.CancellationToken);
+
+            // A creation stores the name of its picture before it is processed: nothing was replaced then.
+            if (deletePrevious.OriginalName != track.Pictures.OriginalName)
+                await publishEndpoint.Publish(deletePrevious, executeContext.CancellationToken);
 
             return executeContext.Completed(log);
         }
@@ -74,6 +94,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                     return compensateContext.Compensated();
 
                 track.Pictures.OriginalName = compensateContext.Log.PreviousOriginalPictureKey;
+                track.Pictures.OriginalKey = null;
                 track.Pictures.SmallName = compensateContext.Log.PreviousSmallPictureKey;
                 track.Pictures.MediumName = compensateContext.Log.PreviousMediumPictureKey;
                 track.Pictures.LargeName = compensateContext.Log.PreviousLargePictureKey;

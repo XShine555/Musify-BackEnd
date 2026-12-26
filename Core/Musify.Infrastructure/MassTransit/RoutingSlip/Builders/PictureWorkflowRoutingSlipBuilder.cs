@@ -103,6 +103,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
             Guid? correlationId)
         {
             var routingSlipBuilder = RoutingSlipBuilderFactory.Create(correlationId);
+            routingSlipBuilder.AddVariable(RoutingSlipVariableNames.Picture.OriginalKey, sourceKey);
 
             routingSlipBuilder.AddActivity(
                 ActivityNames.GeneratePictureWorkflowPaths,

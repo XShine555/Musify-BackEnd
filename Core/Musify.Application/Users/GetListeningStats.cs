@@ -1,16 +1,22 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 
 namespace Musify.Application.Users
 {
-    public record GetListeningStatsQuery(long UserId) : IQuery<ListeningStatsResponse>;
+    public union GetListeningStatsResult(ListeningStatsResponse, Forbidden);
+
+    public record GetListeningStatsQuery(long ViewerId, long UserId) : IQuery<GetListeningStatsResult>;
 
     public class GetListeningStatsQueryHandler(IDatabase database, TimeProvider timeProvider)
-        : IQueryHandler<GetListeningStatsQuery, ListeningStatsResponse>
+        : IQueryHandler<GetListeningStatsQuery, GetListeningStatsResult>
     {
-        public async ValueTask<ListeningStatsResponse> Handle(GetListeningStatsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<GetListeningStatsResult> Handle(GetListeningStatsQuery request, CancellationToken cancellationToken)
         {
+            if (request.ViewerId != request.UserId)
+                return new Forbidden($"Listening stats of user {request.UserId} are not visible to viewer {request.ViewerId}");
+
             var weekAgo = timeProvider.GetUtcNow().UtcDateTime.AddDays(-7);
 
             var thisWeekHistory = database.ListeningHistories

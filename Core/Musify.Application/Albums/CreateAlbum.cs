@@ -61,6 +61,7 @@ namespace Musify.Application.Albums
                 };
             intent.Consume();
             var title = request.Title.Trim();
+            var finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, intent.ObjectName);
 
             var album = new Album
             {
@@ -72,6 +73,7 @@ namespace Musify.Application.Albums
                 Pictures = new AlbumPictures
                 {
                     OriginalName = intent.ObjectName,
+                    OriginalKey = finalPictureKey,
                     SmallName = intent.ObjectName,
                     MediumName = intent.ObjectName,
                     LargeName = intent.ObjectName
@@ -80,7 +82,6 @@ namespace Musify.Application.Albums
 
             await database.Albums.AddAsync(album, cancellationToken);
 
-            var finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, intent.ObjectName);
             var publishResult = await PublishCreateAlbumEventAsync(album.Id, intent, finalPictureKey, cancellationToken);
             if (publishResult != null)
                 return publishResult;

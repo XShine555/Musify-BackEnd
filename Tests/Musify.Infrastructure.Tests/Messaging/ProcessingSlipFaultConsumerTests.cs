@@ -1,7 +1,9 @@
 using MassTransit;
 using MassTransit.Courier.Contracts;
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Events;
 using Musify.Application.Tests.TestSupport;
+using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.MassTransit;
 using Musify.Infrastructure.MassTransit.Consumers;
 using NSubstitute;
@@ -49,6 +51,27 @@ namespace Musify.Infrastructure.Tests.Messaging
             {
                 await context.Received(1).Publish(new TrackPictureProcessingFailed(id), TestContext.Current.CancellationToken);
             }
+        }
+
+        [Theory]
+        [InlineData("TrackSource", ProcessingStatus.Failed, ProcessingStatus.Failed)]
+        [InlineData("TrackPicture", ProcessingStatus.Failed, ProcessingStatus.Pending)]
+        [InlineData("TrackAudio", ProcessingStatus.Pending, ProcessingStatus.Failed)]
+        public async Task TrackFailure_IsStoredOnlyInTheWorkThatFailed(
+            string kind, ProcessingStatus expectedPictures, ProcessingStatus expectedAudio)
+        {
+            await using var database = await TestDatabase.CreateAsync();
+            var owner = TestEntities.User();
+            var track = TestEntities.Track(owner, pictures: TestEntities.PendingPictures(), audio: TestEntities.PendingAudio());
+            database.AddRange(owner, track);
+            await database.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            await new ProcessingSlipFaultConsumer(database).Consume(CreateContext(kind, track.Id.ToString()));
+
+            await using var reader = database.OpenReader();
+            var stored = await reader.Tracks.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(expectedPictures, stored.Pictures.ProcessingStatus);
+            Assert.Equal(expectedAudio, stored.Audio.TranscodeStatus);
         }
 
         [Theory]

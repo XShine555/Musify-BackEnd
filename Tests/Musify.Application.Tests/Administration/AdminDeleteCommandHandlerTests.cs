@@ -25,7 +25,7 @@ namespace Musify.Application.Tests.Administration
             Database, _eventBus, CreateRecorder(), NoOpLogger<AdminDeletePlayListCommandHandler>());
 
         AdminDeleteAlbumCommandHandler CreateAlbumHandler() => new AdminDeleteAlbumCommandHandler(
-            Database, CreateRecorder(), NoOpLogger<AdminDeleteAlbumCommandHandler>());
+            Database, _eventBus, CreateRecorder(), NoOpLogger<AdminDeleteAlbumCommandHandler>());
 
         [Fact]
         public async Task DeleteTrack_ExistingTrack_MarksRemovingPublishesEventForTheOwnerAndRecordsActivity()
@@ -190,6 +190,9 @@ namespace Musify.Application.Tests.Administration
             result.AssertSuccess();
             Database.ChangeTracker.Clear();
             Assert.Empty(await Database.Albums.ToListAsync(TestContext.Current.CancellationToken));
+            await _eventBus.Received(1).PublishAsync(
+                Arg.Is<DeletePicturesEvent>(item => item.OwnerUserId == owner.Id && item.LargeName == "large.webp"),
+                Arg.Any<CancellationToken>());
             var activity = await Database.AdminActivities.SingleAsync(TestContext.Current.CancellationToken);
             Assert.Equal(AdminChange.Deleted, activity.Change);
             Assert.Equal(AdminResourceKind.Album, activity.ResourceKind);

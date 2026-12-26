@@ -113,13 +113,7 @@ namespace Musify.Infrastructure.Services
 
         public static IServiceCollection AddAudioTranscoder(this IServiceCollection serviceDescriptors, IConfiguration configuration)
         {
-            serviceDescriptors
-                .AddOptionsWithValidateOnStart<AudioConfiguration>()
-                .Bind(configuration.GetRequiredSection(AudioConfiguration.SectionName))
-                .ValidateDataAnnotations();
-
-            serviceDescriptors.AddSingleton(serviceProvider =>
-                serviceProvider.GetRequiredService<IOptions<AudioConfiguration>>().Value);
+            serviceDescriptors.AddValidatedOptions<AudioConfiguration>(configuration, AudioConfiguration.SectionName);
 
             serviceDescriptors.AddScoped<IAudioTranscoderService, AudioTranscoderService>();
             return serviceDescriptors;

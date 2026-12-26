@@ -5,6 +5,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
@@ -41,6 +42,12 @@ namespace Musify.Application.Tracks
             {
                 logger.LogWarning("User {UserId} unauthorized to change picture of track {TrackId}", request.UserId, request.TrackId);
                 return new Forbidden($"User {request.UserId} is not an owner or co-author of track {request.TrackId}");
+            }
+
+            if (track.LifeCycleStatus == LifeCycleStatus.Removing)
+            {
+                logger.LogInformation("Track {TrackId} is being removed and cannot be changed", request.TrackId);
+                return new Conflict($"Track {request.TrackId} is being removed");
             }
 
             var change = await pictureService.ChangeAsync(track, request.UserId, request.ImageIntentId, cancellationToken);

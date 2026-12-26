@@ -48,6 +48,7 @@ namespace Musify.Infrastructure.Persistence
                 .OwnsOne(track => track.Pictures, pictures =>
                 {
                     pictures.Property(p => p.OriginalName).HasColumnName("OriginalPictureName").HasMaxLength(64);
+                    pictures.Property(p => p.OriginalKey).HasColumnName("OriginalPictureKey").HasMaxLength(512);
                     pictures.Property(p => p.SmallName).HasColumnName("SmallPictureName").HasMaxLength(64);
                     pictures.Property(p => p.MediumName).HasColumnName("MediumPictureName").HasMaxLength(64);
                     pictures.Property(p => p.LargeName).HasColumnName("LargePictureName").HasMaxLength(64);
@@ -59,6 +60,7 @@ namespace Musify.Infrastructure.Persistence
                 .OwnsOne(track => track.Audio, audio =>
                 {
                     audio.Property(a => a.OriginalName).HasColumnName("OriginalAudioName").HasMaxLength(64);
+                    audio.Property(a => a.OriginalKey).HasColumnName("OriginalAudioKey").HasMaxLength(512);
                     audio.Property(a => a.FolderName).HasColumnName("AudioFolderName").HasMaxLength(64);
                     audio.Property(a => a.TranscodeStatus).HasColumnName("AudioTranscodeProcessingStatus");
                     audio.Property(a => a.DownloadRequested).HasColumnName("DownloadRequested");
@@ -85,6 +87,7 @@ namespace Musify.Infrastructure.Persistence
                 .OwnsOne(playList => playList.Pictures, pictures =>
                 {
                     pictures.Property(p => p.OriginalName).HasColumnName("OriginalPictureName").HasMaxLength(64).IsRequired(required: false);
+                    pictures.Property(p => p.OriginalKey).HasColumnName("OriginalPictureKey").HasMaxLength(512);
                     pictures.Property(p => p.SmallName).HasColumnName("SmallPictureName").HasMaxLength(64).IsRequired(required: false);
                     pictures.Property(p => p.MediumName).HasColumnName("MediumPictureName").HasMaxLength(64).IsRequired(required: false);
                     pictures.Property(p => p.LargeName).HasColumnName("LargePictureName").HasMaxLength(64).IsRequired(required: false);
@@ -95,6 +98,7 @@ namespace Musify.Infrastructure.Persistence
                 .OwnsOne(album => album.Pictures, pictures =>
                 {
                     pictures.Property(p => p.OriginalName).HasColumnName("OriginalPictureName").HasMaxLength(64);
+                    pictures.Property(p => p.OriginalKey).HasColumnName("OriginalPictureKey").HasMaxLength(512);
                     pictures.Property(p => p.SmallName).HasColumnName("SmallPictureName").HasMaxLength(64);
                     pictures.Property(p => p.MediumName).HasColumnName("MediumPictureName").HasMaxLength(64);
                     pictures.Property(p => p.LargeName).HasColumnName("LargePictureName").HasMaxLength(64);
@@ -121,6 +125,14 @@ namespace Musify.Infrastructure.Persistence
 
             modelBuilder.Entity<AlbumHasTrack>()
                 .HasIndex(albumTrack => new { albumTrack.AlbumId, albumTrack.TrackId })
+                .IsUnique();
+
+            modelBuilder.Entity<PlayListHasTrack>()
+                .HasIndex(playListTrack => new { playListTrack.PlayListId, playListTrack.TrackId })
+                .IsUnique();
+
+            modelBuilder.Entity<UserHasTrack>()
+                .HasIndex(userTrack => new { userTrack.UserId, userTrack.TrackId })
                 .IsUnique();
 
             modelBuilder.Entity<Mix>()

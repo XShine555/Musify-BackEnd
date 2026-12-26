@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Musify.Domain.Abstractions;
 
@@ -27,6 +28,12 @@ namespace Musify.Infrastructure.Persistence
             context.ChangeTracker.DetectChanges();
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
+            var changedOwnedEntries = context.ChangeTracker.Entries()
+                .Where(entry => entry.Metadata.IsOwned()
+                    && (entry.State == EntityState.Added
+                        || entry.State == EntityState.Modified
+                        || entry.State == EntityState.Deleted))
+                .ToList();
 
             foreach (var entry in context.ChangeTracker.Entries<IAuditable>())
             {
@@ -35,11 +42,26 @@ namespace Musify.Infrastructure.Persistence
                     entry.Entity.CreatedAt = now;
                     entry.Entity.UpdatedAt = now;
                 }
-                else if (entry.State == EntityState.Modified)
+                else if (entry.State == EntityState.Modified
+                    || (entry.State == EntityState.Unchanged && changedOwnedEntries.Any(owned => IsOwnedBy(owned, entry))))
                 {
                     entry.Property(nameof(IAuditable.UpdatedAt)).CurrentValue = now;
                 }
             }
+        }
+
+        // Compares keys, not navigations: the owner no longer points to an owned entry that was replaced or removed.
+        static bool IsOwnedBy(EntityEntry owned, EntityEntry owner)
+        {
+            var ownership = owned.Metadata.FindOwnership();
+            if (ownership == null || ownership.PrincipalEntityType != owner.Metadata)
+                return false;
+
+            var ownerKey = ownership.PrincipalKey.Properties.Select(property => owner.Property(property).CurrentValue);
+
+            return ownership.Properties
+                .Select(property => owned.Property(property).CurrentValue)
+                .SequenceEqual(ownerKey);
         }
     }
 }

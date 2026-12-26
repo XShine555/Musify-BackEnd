@@ -156,7 +156,8 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapPost("/{trackId}/co-author-invitation/accept", AcceptTrackCoAuthorInvitation)
                 .WithName("AcceptTrackCoAuthorInvitation")
@@ -206,6 +207,7 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 TracksSearchResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
             };
         }
 

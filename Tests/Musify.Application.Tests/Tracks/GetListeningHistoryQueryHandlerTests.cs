@@ -1,5 +1,7 @@
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
+using Musify.Application.Tracks.Responses;
 using Musify.Tests.Shared;
 using Xunit;
 
@@ -21,9 +23,9 @@ namespace Musify.Application.Tests.Tracks
                 TestEntities.ListeningHistory(owner.Id, older.Id, TestClock.Now.AddMinutes(-5)),
                 TestEntities.ListeningHistory(owner.Id, newer.Id, TestClock.Now));
 
-            var result = await CreateHandler().Handle(new GetListeningHistoryQuery(owner.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetListeningHistoryQuery(owner.Id, owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(["Newer listen", "Older listen"], result.Select(track => track.Title));
+            Assert.Equal(["Newer listen", "Older listen"], result.AssertSuccess<IReadOnlyList<TrackApplicationResponse>>().Select(track => track.Title));
         }
 
         [Fact]
@@ -32,9 +34,9 @@ namespace Musify.Application.Tests.Tracks
             var owner = TestEntities.User();
             await SeedAsync(owner);
 
-            var result = await CreateHandler().Handle(new GetListeningHistoryQuery(owner.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetListeningHistoryQuery(owner.Id, owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.Empty(result);
+            Assert.Empty(result.AssertSuccess<IReadOnlyList<TrackApplicationResponse>>());
         }
 
         [Fact]
@@ -48,9 +50,19 @@ namespace Musify.Application.Tests.Tracks
                 TestEntities.ListeningHistory(owner.Id, counted.Id, TestClock.Now.AddMinutes(-5), playedSeconds: 90),
                 TestEntities.ListeningHistory(owner.Id, skipped.Id, TestClock.Now, playedSeconds: 2, isCounted: false));
 
-            var result = await CreateHandler().Handle(new GetListeningHistoryQuery(owner.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetListeningHistoryQuery(owner.Id, owner.Id), TestContext.Current.CancellationToken);
 
-            Assert.Equal(["Counted"], result.Select(track => track.Title));
+            Assert.Equal(["Counted"], result.AssertSuccess<IReadOnlyList<TrackApplicationResponse>>().Select(track => track.Title));
+        }
+
+        [Fact]
+        public async Task Handle_AnotherUser_ReturnsForbidden()
+        {
+            var result = await CreateHandler().Handle(
+                new GetListeningHistoryQuery(ViewerId: 2, UserId: 1),
+                TestContext.Current.CancellationToken);
+
+            result.AssertError<Forbidden>();
         }
     }
 }

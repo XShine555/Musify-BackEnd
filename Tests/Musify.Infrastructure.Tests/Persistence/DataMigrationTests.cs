@@ -1,0 +1,138 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Musify.Application.Tests.TestSupport;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.PlayLists;
+using Musify.Domain.ValueObjects;
+using Musify.Infrastructure.Configuration;
+using Musify.Infrastructure.Persistence;
+using Musify.Infrastructure.Tests.TestSupport;
+using Npgsql;
+using Xunit;
+
+namespace Musify.Infrastructure.Tests.Persistence
+{
+    [Collection(InfrastructureCollection.Name)]
+    public sealed class DataMigrationTests(InfrastructureTestFixture fixture) : IAsyncLifetime
+    {
+        const string OriginalFileKeysMigration = "20261224231853_AddOriginalFileKeys";
+
+        const string UniqueUserTrackMigration = "20261224231859_AddUniqueUserTrack";
+
+        const string DatabaseName = "musify_data_migration_test";
+
+        Database _database = null!;
+
+        CancellationToken Token => TestContext.Current.CancellationToken;
+
+        public async ValueTask InitializeAsync()
+        {
+            var connectionString = new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { Database = DatabaseName };
+            _database = new Database(
+                new DatabaseConfiguration { ConnectionString = connectionString.ConnectionString },
+                new AuditableEntityInterceptor(TimeProvider.System));
+            await _database.Database.EnsureDeletedAsync(Token);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _database.Database.EnsureDeletedAsync(CancellationToken.None);
+            await _database.DisposeAsync();
+        }
+
+        Task MigrateAsync(string? targetMigration) =>
+            _database.GetService<IMigrator>().MigrateAsync(targetMigration, Token);
+
+        Task InsertUserTrackAsync(long userId, Guid trackId) =>
+            _database.Database.ExecuteSqlAsync($"""
+                INSERT INTO "UserHasTrack" ("Id", "UserId", "TrackId") VALUES ({Guid.NewGuid()}, {userId}, {trackId})
+                """, Token);
+
+        [Fact]
+        public async Task RepeatedLibraryEntries_AreReducedToOne_AndCannotBeAddedAgain()
+        {
+            await MigrateAsync(OriginalFileKeysMigration);
+
+            // The entries are the subject of this test: skip the rows they point to.
+            await _database.Database.OpenConnectionAsync(Token);
+            await _database.Database.ExecuteSqlAsync($"SET session_replication_role = replica", Token);
+            var repeatedTrackId = Guid.NewGuid();
+            var trackId = Guid.NewGuid();
+            await InsertUserTrackAsync(1, repeatedTrackId);
+            await InsertUserTrackAsync(1, repeatedTrackId);
+            await InsertUserTrackAsync(1, repeatedTrackId);
+            await InsertUserTrackAsync(1, trackId);
+            await InsertUserTrackAsync(2, repeatedTrackId);
+
+            await MigrateAsync(targetMigration: null);
+
+            var entries = await _database.UserHasTracks.AsNoTracking().ToListAsync(Token);
+            Assert.Equal(3, entries.Count);
+            Assert.Equal(
+                new[] { repeatedTrackId, trackId }.Order(),
+                entries.Where(entry => entry.UserId == 1).Select(entry => entry.TrackId).Order());
+
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => InsertUserTrackAsync(2, repeatedTrackId));
+            Assert.Equal(PostgresErrorCodes.UniqueViolation, exception.SqlState);
+
+            await MigrateAsync(OriginalFileKeysMigration);
+            await InsertUserTrackAsync(2, repeatedTrackId);
+        }
+
+        [Fact]
+        public async Task ResourcesWithAFailedPicture_BecomeActive_AndOnlyLoseThePictureThatWasNeverProcessed()
+        {
+            await MigrateAsync(UniqueUserTrackMigration);
+            var user = TestEntities.User();
+            var unprocessedAlbum = CreateFailedAlbum(user.Id, smallName: "cover.webp");
+            var processedAlbum = CreateFailedAlbum(user.Id, smallName: "small.webp");
+            var unprocessedPlayList = CreateFailedPlayList(user.Id, smallName: "cover.webp");
+            var processedPlayList = CreateFailedPlayList(user.Id, smallName: "small.webp");
+            var removingPlayList = TestEntities.PlayList(user.Id, lifeCycleStatus: LifeCycleStatus.Removing);
+            _database.AddRange(
+                user, unprocessedAlbum, processedAlbum, unprocessedPlayList, processedPlayList, removingPlayList);
+            await _database.SaveChangesAsync(Token);
+            _database.ChangeTracker.Clear();
+
+            await MigrateAsync(targetMigration: null);
+
+            var albums = await _database.Albums.AsNoTracking().ToDictionaryAsync(album => album.Id, Token);
+            Assert.All(albums.Values, album => Assert.Equal(LifeCycleStatus.Active, album.LifeCycleStatus));
+            Assert.Null(albums[unprocessedAlbum.Id].Pictures);
+            Assert.Equal("small.webp", albums[processedAlbum.Id].Pictures?.SmallName);
+
+            var playLists = await _database.PlayLists.AsNoTracking().ToDictionaryAsync(playList => playList.Id, Token);
+            Assert.Equal(LifeCycleStatus.Active, playLists[unprocessedPlayList.Id].LifeCycleStatus);
+            Assert.Null(playLists[unprocessedPlayList.Id].Pictures);
+            Assert.Equal(LifeCycleStatus.Active, playLists[processedPlayList.Id].LifeCycleStatus);
+            Assert.Equal("small.webp", playLists[processedPlayList.Id].Pictures?.SmallName);
+            Assert.Equal(LifeCycleStatus.Removing, playLists[removingPlayList.Id].LifeCycleStatus);
+        }
+
+        static Album CreateFailedAlbum(long userId, string smallName)
+        {
+            var album = TestEntities.Album(userId, pictures: new AlbumPictures
+            {
+                OriginalName = "cover.webp",
+                SmallName = smallName,
+                MediumName = smallName,
+                LargeName = smallName
+            });
+            album.LifeCycleStatus = LifeCycleStatus.Failed;
+
+            return album;
+        }
+
+        static PlayList CreateFailedPlayList(long userId, string smallName) => TestEntities.PlayList(
+            userId,
+            pictures: new PlayListPictures
+            {
+                OriginalName = "cover.webp",
+                SmallName = smallName,
+                MediumName = smallName,
+                LargeName = smallName
+            },
+            lifeCycleStatus: LifeCycleStatus.Failed);
+    }
+}

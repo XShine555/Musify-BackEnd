@@ -1,3 +1,4 @@
+using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
 using Musify.Tests.Shared;
@@ -9,13 +10,22 @@ namespace Musify.Application.Tests.Users
     {
         GetListeningStatsQueryHandler CreateHandler() => new GetListeningStatsQueryHandler(Database, TestClock.Create());
 
+        async Task<ListeningStatsResponse> GetStatsAsync(long userId)
+        {
+            var result = await CreateHandler().Handle(
+                new GetListeningStatsQuery(userId, userId),
+                TestContext.Current.CancellationToken);
+
+            return result.AssertSuccess<ListeningStatsResponse>();
+        }
+
         [Fact]
         public async Task Handle_NoHistory_ReturnsZeroes()
         {
             var user = TestEntities.User();
             await SeedAsync(user);
 
-            var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
+            var result = await GetStatsAsync(user.Id);
 
             Assert.Equal(0, result.TracksThisWeek);
             Assert.Equal(0, result.SecondsThisWeek);
@@ -35,7 +45,7 @@ namespace Musify.Application.Tests.Users
                 TestEntities.ListeningHistory(user.Id, trackB.Id, TestClock.Now),
                 TestEntities.ListeningHistory(user.Id, trackB.Id, TestClock.Now.AddDays(-10)));
 
-            var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
+            var result = await GetStatsAsync(user.Id);
 
             Assert.Equal(2, result.TracksThisWeek);
             Assert.Equal(500, result.SecondsThisWeek);
@@ -51,7 +61,7 @@ namespace Musify.Application.Tests.Users
                 TestEntities.ListeningHistory(user.Id, track.Id, playedSeconds: 200),
                 TestEntities.ListeningHistory(user.Id, track.Id, playedSeconds: 12, isCounted: false));
 
-            var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
+            var result = await GetStatsAsync(user.Id);
 
             Assert.Equal(212, result.SecondsThisWeek);
         }
@@ -65,7 +75,7 @@ namespace Musify.Application.Tests.Users
                 user, track,
                 TestEntities.ListeningHistory(user.Id, track.Id, playedSeconds: 3, isCounted: false));
 
-            var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
+            var result = await GetStatsAsync(user.Id);
 
             Assert.Equal(0, result.TracksThisWeek);
             Assert.Equal(0, result.StreakDays);
@@ -82,7 +92,7 @@ namespace Musify.Application.Tests.Users
                 TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now),
                 TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now.AddDays(-1)));
 
-            var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
+            var result = await GetStatsAsync(user.Id);
 
             Assert.Equal(2, result.StreakDays);
         }
@@ -97,7 +107,7 @@ namespace Musify.Application.Tests.Users
                 TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now),
                 TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now.AddDays(-2)));
 
-            var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
+            var result = await GetStatsAsync(user.Id);
 
             Assert.Equal(1, result.StreakDays);
         }
@@ -111,9 +121,19 @@ namespace Musify.Application.Tests.Users
                 user, track,
                 TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now.AddDays(-1)));
 
-            var result = await CreateHandler().Handle(new GetListeningStatsQuery(user.Id), TestContext.Current.CancellationToken);
+            var result = await GetStatsAsync(user.Id);
 
             Assert.Equal(0, result.StreakDays);
+        }
+
+        [Fact]
+        public async Task Handle_AnotherUser_ReturnsForbidden()
+        {
+            var result = await CreateHandler().Handle(
+                new GetListeningStatsQuery(ViewerId: 2, UserId: 1),
+                TestContext.Current.CancellationToken);
+
+            result.AssertError<Forbidden>();
         }
     }
 }

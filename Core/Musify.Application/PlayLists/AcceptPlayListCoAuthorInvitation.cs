@@ -71,6 +71,23 @@ namespace Musify.Application.PlayLists
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation(
+                    "Co-author {UserId} of playlist {PlayListId} was changed by another request",
+                    coAuthor.UserId,
+                    request.PlayListId);
+
+                var stillExists = await database.PlayListCoAuthors.AnyAsync(item => item.Id == coAuthor.Id, cancellationToken);
+                if (!stillExists)
+                {
+                    return new NotFound(
+                        $"Invitation of user {request.UserId} to playlist {request.PlayListId} not found");
+                }
+
+                return new Conflict(
+                    $"User {request.UserId} already accepted the invitation to playlist {request.PlayListId}");
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(

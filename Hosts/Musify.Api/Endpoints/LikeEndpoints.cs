@@ -25,7 +25,8 @@ namespace Musify.Api.Endpoints
                 .WithName("GetLikedTracks")
                 .WithSummary("Get The Current User'S Liked Tracks.")
                 .Produces<PageResponse<AddedTrackResponse>>()
-                .Produces(StatusCodes.Status401Unauthorized);
+                .Produces(StatusCodes.Status401Unauthorized)
+                .ProducesValidationProblem();
 
             group.MapPost("/toggle", ToggleTrackLike)
                 .WithName("ToggleTrackLike")
@@ -49,6 +50,7 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 PaginatedResponse<AddedTrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
             };
         }
 

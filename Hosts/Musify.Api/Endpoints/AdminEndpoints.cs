@@ -124,7 +124,8 @@ namespace Musify.Api.Endpoints
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapPatch("/tracks/{trackId}/image", AdminChangeTrackImage)
                 .WithName("AdminChangeTrackImage")
@@ -210,7 +211,8 @@ namespace Musify.Api.Endpoints
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapPost("/playlists/{playlistId}/co-authors/{userId}/removal", AdminRemovePlayListCoAuthor)
                 .WithName("AdminRemovePlayListCoAuthor")
@@ -220,7 +222,8 @@ namespace Musify.Api.Endpoints
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             return app;
         }

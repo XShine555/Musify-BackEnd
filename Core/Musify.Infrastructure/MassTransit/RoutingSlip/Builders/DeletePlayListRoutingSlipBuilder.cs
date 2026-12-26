@@ -37,12 +37,20 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 
                 if (!string.IsNullOrEmpty(playList.Pictures.OriginalName))
                 {
-                    routingSlipBuilder.AddActivity(
-                        ActivityNames.RemovePlayListOriginalPicture,
-                        EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
-                        new RemoveFileFromBucketArguments(
-                            bucket,
-                            routes.BuildOriginalPicturePath(userId, playList.Pictures.OriginalName)));
+                    var originalKeys = await OriginalFileKeys.FindAsync(
+                        database,
+                        playList.Pictures.OriginalKey,
+                        playList.Pictures.OriginalName,
+                        userId,
+                        routes.BuildOriginalPicturePath,
+                        cancellationToken);
+                    foreach (var originalKey in originalKeys)
+                    {
+                        routingSlipBuilder.AddActivity(
+                            ActivityNames.RemovePlayListOriginalPicture,
+                            EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
+                            new RemoveFileFromBucketArguments(bucket, originalKey));
+                    }
                 }
 
                 if (!string.IsNullOrEmpty(playList.Pictures.SmallName))

@@ -25,37 +25,42 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
             var largeResizedVariable = executeContext.GetVariable<string>(executeContext.Arguments.LargePictureVariable);
             ArgumentNullException.ThrowIfNull(largeResizedVariable, nameof(largeResizedVariable));
 
+            await using var transaction = await PictureChangeLock.AcquireAsync(
+                database,
+                database.PlayLists.Where(playList => playList.Id == executeContext.Arguments.PlayListId),
+                executeContext.CancellationToken);
+
             var playList = await database.PlayLists.FindAsync(
                 [executeContext.Arguments.PlayListId],
                 cancellationToken: executeContext.CancellationToken);
 
-            if (playList == null)
+            if (playList == null || playList.LifeCycleStatus == LifeCycleStatus.Removing)
             {
                 logger.LogWarning("Playlist {PlayListId} not found",
                     executeContext.Arguments.PlayListId);
                 throw new InvalidOperationException($"PlayList with id {executeContext.Arguments.PlayListId} not found");
             }
 
-            if (playList.Pictures == null)
-            {
-                logger.LogWarning("Playlist {PlayListId} has no pending picture upload",
-                    executeContext.Arguments.PlayListId);
-                throw new InvalidOperationException($"PlayList with id {executeContext.Arguments.PlayListId} has no pending picture upload");
-            }
-
             var log = new ChangePlayListPictureLog(
                 playList.Id,
-                playList.Pictures.OriginalName,
-                playList.Pictures.SmallName,
-                playList.Pictures.MediumName,
-                playList.Pictures.LargeName);
+                playList.Pictures?.OriginalName,
+                playList.Pictures?.SmallName,
+                playList.Pictures?.MediumName,
+                playList.Pictures?.LargeName);
 
-            playList.Pictures.OriginalName = Path.GetFileName(executeContext.Arguments.OriginalPictureKey);
-            playList.Pictures.SmallName = Path.GetFileName(smallResizedVariable);
-            playList.Pictures.MediumName = Path.GetFileName(mediumResizedVariable);
-            playList.Pictures.LargeName = Path.GetFileName(largeResizedVariable);
+            var previousPictures = playList.Pictures;
+            var pictures = new PlayListPictures
+            {
+                OriginalName = Path.GetFileName(executeContext.Arguments.OriginalPictureKey),
+                OriginalKey = executeContext.Arguments.OriginalPictureKey,
+                SmallName = Path.GetFileName(smallResizedVariable),
+                MediumName = Path.GetFileName(mediumResizedVariable),
+                LargeName = Path.GetFileName(largeResizedVariable)
+            };
+            playList.Pictures = pictures;
 
             await database.SaveChangesAsync(executeContext.CancellationToken);
+            await transaction.CommitAsync(executeContext.CancellationToken);
 
             logger.LogInformation("Changed playlist {PlayListId} pictures",
                 executeContext.Arguments.PlayListId);
@@ -63,6 +68,21 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
             await publishEndpoint.Publish(
                 new PlayListPictureProcessed(executeContext.Arguments.PlayListId),
                 executeContext.CancellationToken);
+
+            // A creation stores the names of its picture before it is processed: nothing was replaced then.
+            if (previousPictures != null && previousPictures.OriginalName != pictures.OriginalName)
+            {
+                await publishEndpoint.Publish(
+                    new DeletePicturesEvent(
+                        UploadIntentPurpose.PlayListPicture,
+                        playList.UserId,
+                        previousPictures.OriginalKey,
+                        previousPictures.OriginalName,
+                        previousPictures.SmallName,
+                        previousPictures.MediumName,
+                        previousPictures.LargeName),
+                    executeContext.CancellationToken);
+            }
 
             return executeContext.Completed(log);
         }
@@ -78,13 +98,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 if (playList == null)
                     return compensateContext.Compensated();
 
-                playList.Pictures = new PlayListPictures
-                {
-                    OriginalName = compensateContext.Log.PreviousOriginalPictureKey,
-                    SmallName = compensateContext.Log.PreviousSmallPictureKey,
-                    MediumName = compensateContext.Log.PreviousMediumPictureKey,
-                    LargeName = compensateContext.Log.PreviousLargePictureKey
-                };
+                playList.Pictures = RestorePictures(compensateContext.Log);
 
                 await database.SaveChangesAsync(compensateContext.CancellationToken);
 
@@ -95,6 +109,25 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 logger.LogError(exception, "Failed to compensate playlist {PlayListId} pictures", compensateContext.Log.PlayListId);
                 return compensateContext.Failed(exception);
             }
+        }
+
+        static PlayListPictures? RestorePictures(ChangePlayListPictureLog log)
+        {
+            if (log.PreviousOriginalPictureKey == null
+                || log.PreviousSmallPictureKey == null
+                || log.PreviousMediumPictureKey == null
+                || log.PreviousLargePictureKey == null)
+            {
+                return null;
+            }
+
+            return new PlayListPictures
+            {
+                OriginalName = log.PreviousOriginalPictureKey,
+                SmallName = log.PreviousSmallPictureKey,
+                MediumName = log.PreviousMediumPictureKey,
+                LargeName = log.PreviousLargePictureKey
+            };
         }
     }
 }

@@ -24,14 +24,6 @@ namespace Musify.Application.PlayLists.Services
                 $"playlist {playList.Id}",
                 pictureIntent =>
                 {
-                    playList.Pictures = new PlayListPictures
-                    {
-                        OriginalName = pictureIntent.ObjectName,
-                        SmallName = pictureIntent.ObjectName,
-                        MediumName = pictureIntent.ObjectName,
-                        LargeName = pictureIntent.ObjectName
-                    };
-
                     return new ChangePlayListPictureSourceEvent(
                         playList.Id,
                         pictureIntent.Id,

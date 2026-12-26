@@ -83,6 +83,7 @@ namespace Musify.Application.Tests.Administration
         public async Task ChangePlayListImage_PublishesThePictureUnderTheOwnerAndRecordsTheActivity()
         {
             var playList = TestEntities.PlayList(OwnerId);
+            var currentPictureName = playList.Pictures?.SmallName;
             var intent = TestEntities.UploadIntent(
                 AdministratorId, UploadIntentPurpose.PlayListPicture, objectName: PictureName);
             await SeedAsync(
@@ -100,7 +101,7 @@ namespace Musify.Application.Tests.Administration
             await _eventBus.Received(1).PublishAsync(
                 Arg.Is<ChangePlayListPictureSourceEvent>(message => message.PictureDestinationKey == ownerPath),
                 Arg.Any<CancellationToken>());
-            Assert.Equal(PictureName, playList.Pictures?.SmallName);
+            Assert.Equal(currentPictureName, playList.Pictures?.SmallName);
             await AssertActivityAsync(AdminResourceKind.PlayList, playList.Id);
         }
 
@@ -108,6 +109,7 @@ namespace Musify.Application.Tests.Administration
         public async Task ChangeAlbumImage_PublishesThePictureUnderTheOwnerAndRecordsTheActivity()
         {
             var album = TestEntities.Album(OwnerId);
+            var currentPictureName = album.Pictures?.SmallName;
             var intent = TestEntities.UploadIntent(
                 AdministratorId, UploadIntentPurpose.AlbumPicture, objectName: PictureName);
             await SeedAsync(
@@ -125,7 +127,7 @@ namespace Musify.Application.Tests.Administration
             await _eventBus.Received(1).PublishAsync(
                 Arg.Is<ChangeAlbumPictureSourceEvent>(message => message.PictureDestinationKey == ownerPath),
                 Arg.Any<CancellationToken>());
-            Assert.Equal(PictureName, album.Pictures?.SmallName);
+            Assert.Equal(currentPictureName, album.Pictures?.SmallName);
             await AssertActivityAsync(AdminResourceKind.Album, album.Id);
         }
 

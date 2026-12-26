@@ -2,11 +2,13 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public union GetRecentlyListenedAlbumsResult(IReadOnlyList<AlbumApplicationResponse>);
+    public union GetRecentlyListenedAlbumsResult(IReadOnlyList<AlbumApplicationResponse>, ValidationFailed);
 
     public record GetRecentlyListenedAlbumsQuery(long UserId, int Limit)
         : IQuery<GetRecentlyListenedAlbumsResult>;
@@ -16,6 +18,10 @@ namespace Musify.Application.Albums
     {
         public async ValueTask<GetRecentlyListenedAlbumsResult> Handle(GetRecentlyListenedAlbumsQuery request, CancellationToken cancellationToken)
         {
+            var limitError = Paging.ValidateLimit(request.Limit);
+            if (limitError != null)
+                return limitError;
+
             var listenedTrackIds = database.ListeningHistories
                 .AsNoTracking()
                 .Where(history => history.UserId == request.UserId && history.IsCounted);
@@ -30,6 +36,7 @@ namespace Musify.Application.Albums
                 .GroupBy(entry => entry.AlbumId)
                 .Select(group => new { AlbumId = group.Key, LastListenedAt = group.Max(entry => entry.ListenedAt) })
                 .OrderByDescending(entry => entry.LastListenedAt)
+                .ThenBy(entry => entry.AlbumId)
                 .Take(request.Limit)
                 .ToListAsync(cancellationToken);
 
@@ -45,8 +52,10 @@ namespace Musify.Application.Albums
                 {
                     Album = album,
                     OwnerName = album.Owner.Name,
-                    TrackCount = album.AlbumTracks.Count,
+                    TrackCount = album.AlbumTracks.Count(albumTrack =>
+                        albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = album.AlbumTracks
+                        .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .OrderBy(albumTrack => albumTrack.TrackNumber)
                         .Take(AlbumApplicationResponse.CoverTrackCount)
                         .Select(albumTrack => albumTrack.TrackId)

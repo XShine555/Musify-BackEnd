@@ -14,7 +14,9 @@ namespace Musify.Application.Configuration
         {
             services
                 .AddOptionsWithValidateOnStart<T>()
-                .Bind(configuration.GetRequiredSection(sectionName))
+                .Bind(
+                    configuration.GetRequiredSection(sectionName),
+                    binder => binder.ErrorOnUnknownConfiguration = true)
                 .ValidateDataAnnotations();
 
             services.AddSingleton(serviceProvider =>

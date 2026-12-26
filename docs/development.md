@@ -44,6 +44,8 @@ The connection string comes from user-secrets or `Database__ConnectionString`.
 
 `ExpandGenreCatalog` adds the classifier's styles to the PostgreSQL `genre` enum. Apply the migration before deploying the API and Worker that use the expanded catalog. Regenerate and update client-side genre validation before switching clients to the expanded API. To roll back, first retag any tracks that use the new values. PostgreSQL rejects the rollback if any of those values remain in use.
 
+`AddOriginalFileKeys` only adds empty columns. `AddUniqueUserTrack` deletes repeated library entries. `KeepResourcesWithoutTheirFailedPicture` makes active the playlists and albums whose first picture failed and clears the names of the pictures that were never processed. Apply them before deploying the new version, and start the new Worker before the new API: RabbitMQ drops `DeletePicturesEvent` while no worker has its queue.
+
 ## Stream tickets
 
 The API signs with the private key and the gateway verifies with the public one. `keys-init` generates both in `../Deploy/keys/`. Configure `StreamTicket:PrivateKeyPath` (API) and `StreamTicket:PublicKeyPath` (gateway).
@@ -60,7 +62,7 @@ dotnet test BackEnd.slnx
 
 ## Configuration
 
-`appsettings.json` is the template, `appsettings.Development.json` holds development values, and in Docker everything is overridden with `Section__Key` environment variables.
+`appsettings.json` is the template, `appsettings.Development.json` holds development values, and in Docker everything is overridden with `Section__Key` environment variables. In the sections registered with `AddValidatedOptions`, a key that no class reads stops the start instead of being ignored. When a key is removed from a class, remove it from Deploy in the same release.
 
 ## Requirements
 

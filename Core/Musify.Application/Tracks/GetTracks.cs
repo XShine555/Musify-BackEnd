@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
@@ -11,7 +12,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Tracks
 {
-    public union GetTracksResult(TracksSearchResponse);
+    public union GetTracksResult(TracksSearchResponse, ValidationFailed);
 
     public record GetTracksQuery(string? Name, int PageNumber, int PageSize, long? RequestingUserId, Genre? Genre = null)
         : IQuery<GetTracksResult>;
@@ -23,6 +24,10 @@ namespace Musify.Application.Tracks
 
         public async ValueTask<GetTracksResult> Handle(GetTracksQuery request, CancellationToken cancellationToken)
         {
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
+            if (pagingError != null)
+                return pagingError;
+
             var tracksQuery = database.Tracks
                 .AsNoTracking()
                 .Include(track => track.Owner)

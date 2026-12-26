@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Shared.Results;
@@ -28,8 +29,7 @@ namespace Musify.Application.Tests.Albums
             Assert.Equal("New description", result.AssertSuccess<AlbumApplicationResponse>().Description);
             Assert.Equal(2025, result.AssertSuccess<AlbumApplicationResponse>().ReleaseYear);
 
-            var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.Albums.SingleAsync(item => item.Id == album.Id, TestContext.Current.CancellationToken);
             Assert.Equal("NEW TITLE", stored.NormalizedTitle);
         }
 
@@ -49,8 +49,7 @@ namespace Musify.Application.Tests.Albums
 
             result.AssertSuccess();
             Assert.Null(result.AssertSuccess<AlbumApplicationResponse>().Description);
-            var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.Albums.SingleAsync(item => item.Id == album.Id, TestContext.Current.CancellationToken);
             Assert.Null(stored.Description);
         }
 
@@ -67,8 +66,7 @@ namespace Musify.Application.Tests.Albums
 
             result.AssertSuccess();
             Assert.Null(result.AssertSuccess<AlbumApplicationResponse>().ReleaseYear);
-            var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.Albums.SingleAsync(item => item.Id == album.Id, TestContext.Current.CancellationToken);
             Assert.Null(stored.ReleaseYear);
         }
 
@@ -85,8 +83,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var stored = await Database.Albums.FindAsync([album.Id], TestContext.Current.CancellationToken);
-            Assert.NotNull(stored);
+            var stored = await StoredData.Albums.SingleAsync(item => item.Id == album.Id, TestContext.Current.CancellationToken);
             Assert.Equal(originalPictureName, stored.Pictures?.OriginalName);
         }
 
@@ -101,11 +98,11 @@ namespace Musify.Application.Tests.Albums
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsTheAlbum()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
-            var album = TestEntities.Album(owner.Id);
+            var album = TestEntities.Album(owner.Id, title: "Original", description: "Description", releaseYear: 2020);
             await SeedAsync(owner, stranger, album);
 
             var command = new ChangeAlbumCommand(stranger.Id, album.Id, "Hijacked", null, null);
@@ -113,6 +110,10 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            var stored = await StoredData.Albums.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal("Original", stored.Title);
+            Assert.Equal("Description", stored.Description);
+            Assert.Equal(2020, stored.ReleaseYear);
         }
     }
 }

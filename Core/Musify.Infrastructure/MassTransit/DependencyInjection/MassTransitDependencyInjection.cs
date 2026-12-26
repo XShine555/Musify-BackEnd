@@ -25,8 +25,9 @@ namespace Musify.Infrastructure.MassTransit
             serviceDescriptors.AddScoped<IEventBus, MassTransitEventBus>();
             serviceDescriptors.AddMassTransit(options =>
             {
+                // A temporary queue belongs to one connection, so two instances on a machine need different names.
                 options.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(
-                    $"api-{Environment.MachineName}-",
+                    $"api-{Environment.MachineName}-{Guid.NewGuid():N}-",
                     includeNamespace: false));
 
                 configureConsumers?.Invoke(options);
@@ -139,6 +140,7 @@ namespace Musify.Infrastructure.MassTransit
             endpointConfigurator.UseMessageRetry(retryConfigurator =>
             {
                 retryConfigurator.Ignore<ArgumentException>();
+                retryConfigurator.Ignore<InvalidDataException>();
                 retryConfigurator.Ignore<AmazonS3Exception>(exception =>
                     exception.StatusCode == HttpStatusCode.NotFound || exception.ErrorCode == "NoSuchKey");
 

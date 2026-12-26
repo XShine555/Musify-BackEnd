@@ -52,6 +52,7 @@ All routes require authentication and take the user from the identity.
 - `POST /playback/queue/checkpoint`: `Checkpoint` only, answering `204`. Success means the version advanced by one (also when a retry is deduplicated); on conflict, clients reload.
 - `GET /playback/devices`: the user's online devices (`id`, `name`, `type` as `Web`, `Desktop` or `Mobile`, `isActive`).
 - `/playback/hub`: SignalR. On connect the server sends `QueueSnapshot`. After a committed change to the queue, ownership or controls it sends `QueueChanged` with the new version to all the user's connections, and clients fetch the queue when that version is newer than theirs.
+- Every API instance has its own temporary queues (`api-<machine>-<random>-play-back-...`) for the events behind these notifications. RabbitMQ deletes them when the instance disconnects; clients get the current state when they reconnect.
 
 ### Commands
 

@@ -49,16 +49,20 @@ namespace Musify.Application.Tests.Albums
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsTheTrack()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
             var album = TestEntities.Album(owner.Id);
-            await SeedAsync(owner, stranger, album);
+            var track = TestEntities.Track(owner);
+            await SeedAsync(
+                owner, stranger, album, track,
+                new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 });
 
-            var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(stranger.Id, album.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(stranger.Id, album.Id, track.Id), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            Assert.Single(await StoredData.AlbumHasTracks.ToListAsync(TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -71,6 +75,40 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(owner.Id, album.Id, Guid.NewGuid()), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
+        }
+
+        [Fact]
+        public async Task Handle_AnotherTrackRemovedConcurrently_ReturnsConflict()
+        {
+            var owner = TestEntities.User();
+            var album = TestEntities.Album(owner.Id);
+            var first = TestEntities.Track(owner);
+            var second = TestEntities.Track(owner);
+            await SeedAsync(
+                owner, album, first, second,
+                new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = album.Id, TrackId = first.Id, TrackNumber = 1 },
+                new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = album.Id, TrackId = second.Id, TrackNumber = 2 });
+            Database.SavingChanges += (_, _) => Database.AlbumHasTracks.Where(link => link.TrackId == second.Id).ExecuteDelete();
+
+            var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(owner.Id, album.Id, first.Id), TestContext.Current.CancellationToken);
+
+            result.AssertError<Conflict>();
+        }
+
+        [Fact]
+        public async Task Handle_SaveFails_ReturnsFailure()
+        {
+            var owner = TestEntities.User();
+            var album = TestEntities.Album(owner.Id);
+            var track = TestEntities.Track(owner);
+            await SeedAsync(
+                owner, album, track,
+                new AlbumHasTrack { AddedAt = TestClock.Now, AlbumId = album.Id, TrackId = track.Id, TrackNumber = 1 });
+            Database.SavingChanges += (_, _) => throw new InvalidOperationException("The database is not available.");
+
+            var result = await CreateHandler().Handle(new RemoveTrackFromAlbumCommand(owner.Id, album.Id, track.Id), TestContext.Current.CancellationToken);
+
+            result.AssertError<Failure>();
         }
     }
 }

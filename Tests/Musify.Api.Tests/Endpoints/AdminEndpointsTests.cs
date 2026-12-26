@@ -2,12 +2,16 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Musify.Api.DataTransferObjects.Administration;
 using Musify.Api.DataTransferObjects.PlayLists;
 using Musify.Api.DataTransferObjects.Shared;
-using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
+using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.Tracks;
 using Musify.Domain.ValueObjects;
+using Musify.Infrastructure.Persistence;
 using Xunit;
 
 namespace Musify.Api.Tests.Endpoints
@@ -23,9 +27,7 @@ namespace Musify.Api.Tests.Endpoints
         async Task<long> CreateUserAsync()
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            var response = await fixture.CreateAnonymousClient()
-                .PostAsJsonAsync("/users", new CreateUserRequest(userId, $"user-{userId}", null, null));
-            response.EnsureSuccessStatusCode();
+            await fixture.CreateUserAsync(userId, $"user-{userId}", TestContext.Current.CancellationToken);
             return userId;
         }
 
@@ -110,19 +112,45 @@ namespace Musify.Api.Tests.Endpoints
             Assert.Equal(HttpStatusCode.Forbidden, deletion.StatusCode);
         }
 
-        [Fact]
-        public async Task GetOverview_AdministratorGetsTotalsAndRecentActivity()
+        static async Task<AdminOverviewResponse> GetOverviewAsync(HttpClient administrator)
         {
-            var administratorId = await CreateUserAsync();
-
-            using var response = await fixture.CreateAdministratorClient(administratorId)
-                .GetAsync("/admin/overview?recentActivityCount=5", TestContext.Current.CancellationToken);
-
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var overview = await response.Content.ReadFromJsonAsync<AdminOverviewResponse>(
-                _responseJsonOptions, TestContext.Current.CancellationToken);
+            var overview = await administrator.GetFromJsonAsync<AdminOverviewResponse>(
+                "/admin/overview?recentActivityCount=1", _responseJsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(overview);
-            Assert.True(overview.RecentActivity.Count <= 5);
+            return overview;
+        }
+
+        async Task SeedTrackAndAlbumAsync(long ownerId)
+        {
+            await using var scope = fixture.Services.CreateAsyncScope();
+            var database = scope.ServiceProvider.GetRequiredService<Database>();
+            var owner = await database.Users.SingleAsync(user => user.Id == ownerId, TestContext.Current.CancellationToken);
+            database.Tracks.Add(new Track { Title = "Track", NormalizedTitle = "TRACK", OwnerUserId = ownerId, Owner = owner });
+            database.Albums.Add(new Album { Title = "Album", NormalizedTitle = "ALBUM", OwnerUserId = ownerId, Owner = owner });
+            await database.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        [Fact]
+        public async Task GetOverview_AdministratorGetsTotalsAndTheRequestedActivity()
+        {
+            var ownerId = await CreateUserAsync();
+            var administrator = fixture.CreateAdministratorClient(await CreateUserAsync());
+            var before = await GetOverviewAsync(administrator);
+
+            await SeedTrackAndAlbumAsync(ownerId);
+            await CreatePlayListAsync(fixture.CreateAuthenticatedClient(ownerId));
+            var deletedPlayListId = await CreatePlayListAsync(fixture.CreateAuthenticatedClient(ownerId));
+            var deletion = await administrator.PostAsJsonAsync(
+                $"/admin/playlists/{deletedPlayListId}/deletion",
+                new AdminDeletionRequest("Reason"),
+                TestContext.Current.CancellationToken);
+            deletion.EnsureSuccessStatusCode();
+            var after = await GetOverviewAsync(administrator);
+
+            Assert.Equal(before.TrackCount + 1, after.TrackCount);
+            Assert.Equal(before.AlbumCount + 1, after.AlbumCount);
+            Assert.Equal(before.PlayListCount + 1, after.PlayListCount);
+            Assert.Equal(deletedPlayListId, Assert.Single(after.RecentActivity).ResourceId);
         }
 
         [Fact]
@@ -142,13 +170,15 @@ namespace Musify.Api.Tests.Endpoints
             var administratorId = await CreateUserAsync();
 
             using var response = await fixture.CreateAdministratorClient(administratorId)
-                .GetAsync("/admin/users?pageSize=100", TestContext.Current.CancellationToken);
+                .GetAsync($"/admin/users?search=user-{administratorId}", TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var page = await response.Content.ReadFromJsonAsync<PageResponse<AdminUserResponse>>(
                 _responseJsonOptions, TestContext.Current.CancellationToken);
             Assert.NotNull(page);
-            Assert.Contains(page.Items, user => user.Id == administratorId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var user = Assert.Single(page.Items);
+            Assert.Equal(administratorId.ToString(System.Globalization.CultureInfo.InvariantCulture), user.Id);
+            Assert.Equal(UserRole.Unknown, user.Role);
         }
 
         [Fact]

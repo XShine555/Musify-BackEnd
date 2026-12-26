@@ -26,7 +26,7 @@ namespace Musify.Infrastructure.Tests.TestSupport
             .WithPassword("postgres")
             .Build();
 
-        readonly IContainer _seaweedFs = new ContainerBuilder("chrislusf/seaweedfs:latest")
+        readonly IContainer _seaweedFs = new ContainerBuilder("chrislusf/seaweedfs:4.47")
             .WithEntrypoint("/bin/sh", "-c")
             .WithCommand(BuildSeaweedFsStartupScript())
             .WithPortBinding(9333, assignRandomHostPort: true)
@@ -56,13 +56,16 @@ namespace Musify.Infrastructure.Tests.TestSupport
             await _seaweedFs.DisposeAsync();
         }
 
-        public Database CreateDatabase()
+        public Database CreateDatabase() => CreateDatabase(TimeProvider.System);
+
+        public Database CreateDatabase(TimeProvider timeProvider)
         {
             var configuration = new ConfigurationBuilder()
                 .AddInMemoryCollection([new("Database:ConnectionString", ConnectionString)])
                 .Build();
 
             var services = new ServiceCollection();
+            services.AddSingleton(timeProvider);
             services.AddDatabase(configuration);
             return services.BuildServiceProvider().GetRequiredService<Database>();
         }

@@ -42,7 +42,7 @@ namespace Musify.Application.Tests.Albums
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndAddsNothing()
         {
             var owner = TestEntities.User(1, "owner");
             var stranger = TestEntities.User(2, "stranger");
@@ -53,6 +53,7 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new AddTrackToAlbumCommand(stranger.Id, album.Id, track.Id), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            Assert.Empty(await StoredData.AlbumHasTracks.ToListAsync(TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -110,6 +111,26 @@ namespace Musify.Application.Tests.Albums
             result.AssertSuccess();
             var newLink = await Database.AlbumHasTracks.SingleAsync(l => l.TrackId == secondTrack.Id, TestContext.Current.CancellationToken);
             Assert.Equal(4, newLink.TrackNumber);
+        }
+
+        [Fact]
+        public async Task Handle_TrackAddedConcurrently_ReturnsConflictAndKeepsOneLink()
+        {
+            var owner = TestEntities.User();
+            var album = TestEntities.Album(owner.Id);
+            var track = TestEntities.Track(owner);
+            await SeedAsync(owner, album, track);
+
+            // Another request adds the same track after the handler checked that it was missing.
+            Database.SavingChanges += (_, _) => Database.Database.ExecuteSql($"""
+                INSERT INTO "AlbumHasTrack" ("Id", "AlbumId", "TrackId", "TrackNumber", "AddedAt")
+                VALUES ({Guid.NewGuid()}, {album.Id}, {track.Id}, 1, {TestClock.Now})
+                """);
+
+            var result = await CreateHandler().Handle(new AddTrackToAlbumCommand(owner.Id, album.Id, track.Id), TestContext.Current.CancellationToken);
+
+            result.AssertError<Conflict>();
+            Assert.Equal(1, await Database.AlbumHasTracks.CountAsync(TestContext.Current.CancellationToken));
         }
     }
 }

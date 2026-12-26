@@ -24,7 +24,17 @@ namespace Musify.Application.Users
                 return new Success();
 
             database.UserFollows.Remove(follow);
-            await database.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                database.UserFollows.Entry(follow).State = EntityState.Detached;
+                logger.LogInformation("User {FollowerId} had already unfollowed user {FollowedId}", request.FollowerId, request.FollowedId);
+                return new Success();
+            }
 
             logger.LogInformation("User {FollowerId} unfollowed user {FollowedId}", request.FollowerId, request.FollowedId);
 

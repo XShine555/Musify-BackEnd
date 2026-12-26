@@ -10,7 +10,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumTracksResult(PaginatedResponse<TrackApplicationResponse>, NotFound);
+    public union GetAlbumTracksResult(PaginatedResponse<TrackApplicationResponse>, NotFound, ValidationFailed);
 
     public record GetAlbumTracksQuery(
         Guid AlbumId,
@@ -24,6 +24,10 @@ namespace Musify.Application.Albums
     {
         public async ValueTask<GetAlbumTracksResult> Handle(GetAlbumTracksQuery request, CancellationToken cancellationToken)
         {
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
+            if (pagingError != null)
+                return pagingError;
+
             var albumExists = await database.Albums
                 .AsNoTracking()
                 .AnyAsync(album => album.Id == request.AlbumId, cancellationToken);
@@ -45,6 +49,7 @@ namespace Musify.Application.Albums
 
             var pagedEntities = await tracksQuery
                 .OrderBy(albumTrack => albumTrack.TrackNumber)
+                .ThenBy(albumTrack => albumTrack.Id)
                 .Select(albumTrack => new { albumTrack.Track, ListensCount = albumTrack.Track.ListeningHistories.Count(l => l.IsCounted) })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 

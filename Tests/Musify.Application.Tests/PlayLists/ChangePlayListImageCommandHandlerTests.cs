@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayLists;
@@ -31,7 +32,7 @@ namespace Musify.Application.Tests.PlayLists
                 .Returns(new ObjectMetaData("image/webp", 1024));
 
         [Fact]
-        public async Task Handle_ValidPictureIntent_SetsPictureAndPublishesSourceEvent()
+        public async Task Handle_ValidPictureIntent_LeavesPictureUnsetAndPublishesSourceEvent()
         {
             StorageContainsUploadedObject();
             var owner = TestEntities.User();
@@ -45,15 +46,16 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("new-cover.webp", result.AssertSuccess<PlayListApplicationResponse>().SmallImageKeyName);
+            Assert.Null(result.AssertSuccess<PlayListApplicationResponse>().SmallImageKeyName);
             var stored = await Database.PlayLists.FindAsync([playList.Id], TestContext.Current.CancellationToken);
             Assert.NotNull(stored);
-            Assert.Equal("new-cover.webp", stored.Pictures?.OriginalName);
+            Assert.Null(stored.Pictures);
             await _eventBus.Received(1).PublishAsync(
                 Arg.Is<ChangePlayListPictureSourceEvent>(message =>
                     message.PlayListId == playList.Id
                     && message.PictureIntentId == intent.Id
-                    && message.PictureSourceKey == intent.Key),
+                    && message.PictureSourceKey == intent.Key
+                    && message.PictureDestinationKey.EndsWith("new-cover.webp")),
                 Arg.Any<CancellationToken>());
         }
 
@@ -87,7 +89,7 @@ namespace Musify.Application.Tests.PlayLists
         }
 
         [Fact]
-        public async Task Handle_NotOwner_ReturnsForbidden()
+        public async Task Handle_NotOwner_ReturnsForbiddenAndKeepsTheUpload()
         {
             StorageContainsUploadedObject();
             var owner = TestEntities.User(1, "owner");
@@ -101,6 +103,8 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Forbidden>(result.Value);
+            var storedIntent = await StoredData.UploadIntents.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(UploadIntentStatus.Issued, storedIntent.Status);
             await _eventBus.DidNotReceive().PublishAsync(Arg.Any<ChangePlayListPictureSourceEvent>(), Arg.Any<CancellationToken>());
         }
 

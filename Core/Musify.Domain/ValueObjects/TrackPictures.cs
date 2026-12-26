@@ -7,6 +7,9 @@ namespace Musify.Domain.ValueObjects
     {
         public string? OriginalName { get; set; }
 
+        /// <summary>Storage key of the original file. Null in rows from before it was stored.</summary>
+        public string? OriginalKey { get; set; }
+
         public string? SmallName { get; set; }
 
         public string? MediumName { get; set; }

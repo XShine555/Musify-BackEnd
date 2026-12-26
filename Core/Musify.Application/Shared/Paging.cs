@@ -1,8 +1,8 @@
 using Musify.Application.Shared.Results;
 
-namespace Musify.Application.Administration.Services
+namespace Musify.Application.Shared
 {
-    public static class AdminPaging
+    public static class Paging
     {
         public const int MaximumPageSize = 100;
 
@@ -20,6 +20,18 @@ namespace Musify.Application.Administration.Services
                 return new ValidationFailed([new ValidationIssue(
                     nameof(pageSize),
                     $"The page size must be between 1 and {MaximumPageSize}.")]);
+            }
+
+            return null;
+        }
+
+        public static ValidationFailed? ValidateLimit(int limit)
+        {
+            if (limit < 1 || limit > MaximumPageSize)
+            {
+                return new ValidationFailed([new ValidationIssue(
+                    nameof(limit),
+                    $"The limit must be between 1 and {MaximumPageSize}.")]);
             }
 
             return null;

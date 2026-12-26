@@ -10,13 +10,18 @@ namespace Musify.Application.Users
 {
     public union SyncUserResult(Success);
 
+    /// <param name="HasIdentityProfile">
+    /// False when the identity provider did not return the profile. The profile values are then only good enough
+    /// to create a missing user, and never replace the ones already stored.
+    /// </param>
     public record SyncUserCommand(
         long Id,
         string Name,
         string? FirstName,
         string? SecondName,
         string? ProfilePictureUrl,
-        UserRole Role)
+        UserRole Role,
+        bool HasIdentityProfile)
         : ICommand<SyncUserResult>;
 
     public class SyncUserCommandHandler(IDatabase database, ILogger<SyncUserCommandHandler> logger)
@@ -64,11 +69,15 @@ namespace Musify.Application.Users
                 return new Success();
             }
 
-            user.Name = name;
-            user.NormalizedName = normalizedName;
-            user.FirstName = firstName;
-            user.SecondName = secondName;
-            user.ProfilePictureUrl = profilePictureUrl;
+            if (request.HasIdentityProfile)
+            {
+                user.Name = name;
+                user.NormalizedName = normalizedName;
+                user.FirstName = firstName;
+                user.SecondName = secondName;
+                user.ProfilePictureUrl = profilePictureUrl;
+            }
+
             user.Role = request.Role;
 
             var written = await database.SaveChangesAsync(cancellationToken);

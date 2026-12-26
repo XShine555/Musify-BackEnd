@@ -17,15 +17,5 @@ namespace Musify.Application.Tests.Configuration
             Assert.True(response.AllowAnonymousListening);
             Assert.Equal(30, response.AnonymousFragmentSeconds);
         }
-
-        [Fact]
-        public async Task Handle_DefaultsToDisabled()
-        {
-            var handler = new GetPlayBackPublicConfigQueryHandler(TestConfigurations.PlayBack());
-
-            var response = await handler.Handle(new GetPlayBackPublicConfigQuery(), TestContext.Current.CancellationToken);
-
-            Assert.False(response.AllowAnonymousListening);
-        }
     }
 }

@@ -4,12 +4,13 @@ using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumsByUserIdResult(PaginatedResponse<AlbumApplicationResponse>, NotFound);
+    public union GetAlbumsByUserIdResult(PaginatedResponse<AlbumApplicationResponse>, NotFound, ValidationFailed);
 
     public record GetAlbumsByUserIdQuery(long UserId, int PageNumber, int PageSize)
         : IQuery<GetAlbumsByUserIdResult>;
@@ -19,6 +20,10 @@ namespace Musify.Application.Albums
     {
         public async ValueTask<GetAlbumsByUserIdResult> Handle(GetAlbumsByUserIdQuery request, CancellationToken cancellationToken)
         {
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
+            if (pagingError != null)
+                return pagingError;
+
             var userExists = await database.Users
                 .AsNoTracking()
                 .AnyAsync(user => user.Id == request.UserId, cancellationToken);
@@ -33,12 +38,15 @@ namespace Musify.Application.Albums
 
             var pagedEntities = await albumsQuery
                 .OrderByDescending(album => album.CreatedAt)
+                .ThenBy(album => album.Id)
                 .Select(album => new
                 {
                     Album = album,
                     OwnerName = album.Owner.Name,
-                    TrackCount = album.AlbumTracks.Count,
+                    TrackCount = album.AlbumTracks.Count(albumTrack =>
+                        albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = album.AlbumTracks
+                        .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .OrderBy(albumTrack => albumTrack.TrackNumber)
                         .Take(AlbumApplicationResponse.CoverTrackCount)
                         .Select(albumTrack => albumTrack.TrackId)

@@ -7,7 +7,6 @@ using Musify.Api.DataTransferObjects.PlayBack;
 using Musify.Api.DataTransferObjects.PlayBack.Contexts;
 using Musify.Api.DataTransferObjects.PlayBack.Operations;
 using Musify.Api.DataTransferObjects.PlayBack.Starts;
-using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Listening;
@@ -46,13 +45,10 @@ namespace Musify.Api.Tests.Endpoints
             var expected = userId.ToString(CultureInfo.InvariantCulture);
             var title = $"precision-{expected}";
             using var anonymous = fixture.CreateAnonymousClient();
-            using var created = await anonymous.PostAsJsonAsync("/users", new CreateUserRequest(userId, title, null, null), Token);
-            created.EnsureSuccessStatusCode();
-            AssertId(await created.Content.ReadFromJsonAsync<JsonElement>(Token), "id", expected);
-            Assert.Equal($"/users/{expected}", created.Headers.Location?.OriginalString);
+            await fixture.CreateUserAsync(userId, title, Token);
+            AssertId(await GetJsonAsync(anonymous, $"/users/{expected}"), "id", expected);
             var otherId = Random.Shared.NextInt64(1, 9007199254740991L);
-            using var otherResponse = await anonymous.PostAsJsonAsync("/users", new CreateUserRequest(otherId, $"other-{otherId}", null, null), Token);
-            otherResponse.EnsureSuccessStatusCode();
+            await fixture.CreateUserAsync(otherId, $"other-{otherId}", Token);
 
             using var scope = fixture.Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<Database>();

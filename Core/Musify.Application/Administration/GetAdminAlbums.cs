@@ -5,6 +5,7 @@ using Musify.Application.Administration.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
 
@@ -22,7 +23,7 @@ namespace Musify.Application.Administration
             GetAdminAlbumsQuery request,
             CancellationToken cancellationToken)
         {
-            var pagingError = AdminPaging.Validate(request.PageNumber, request.PageSize);
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
             if (pagingError != null)
                 return pagingError;
 
@@ -47,7 +48,8 @@ namespace Musify.Application.Administration
                 {
                     Album = album,
                     OwnerName = album.Owner.Name,
-                    TrackCount = album.AlbumTracks.Count
+                    TrackCount = album.AlbumTracks.Count(albumTrack =>
+                        albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active)
                 })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 

@@ -36,12 +36,20 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 
                 if (!string.IsNullOrEmpty(track.Pictures.OriginalName))
                 {
-                    routingSlipBuilder.AddActivity(
-                        ActivityNames.RemoveTrackOriginalPicture,
-                        EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
-                        new RemoveFileFromBucketArguments(
-                            bucket,
-                            trackConfiguration.Routes.BuildOriginalPicturePath(userId, track.Pictures.OriginalName)));
+                    var originalPictureKeys = await OriginalFileKeys.FindAsync(
+                        database,
+                        track.Pictures.OriginalKey,
+                        track.Pictures.OriginalName,
+                        userId,
+                        trackConfiguration.Routes.BuildOriginalPicturePath,
+                        cancellationToken);
+                    foreach (var originalPictureKey in originalPictureKeys)
+                    {
+                        routingSlipBuilder.AddActivity(
+                            ActivityNames.RemoveTrackOriginalPicture,
+                            EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
+                            new RemoveFileFromBucketArguments(bucket, originalPictureKey));
+                    }
                 }
 
                 if (track.Pictures.IsProcessed)
@@ -70,12 +78,20 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
 
                 if (!string.IsNullOrEmpty(track.Audio.OriginalName))
                 {
-                    routingSlipBuilder.AddActivity(
-                        ActivityNames.RemoveTrackOriginalAudio,
-                        EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
-                        new RemoveFileFromBucketArguments(
-                            bucket,
-                            trackConfiguration.Routes.BuildOriginalAudioPath(userId, track.Audio.OriginalName)));
+                    var originalAudioKeys = await OriginalFileKeys.FindAsync(
+                        database,
+                        track.Audio.OriginalKey,
+                        track.Audio.OriginalName,
+                        userId,
+                        trackConfiguration.Routes.BuildOriginalAudioPath,
+                        cancellationToken);
+                    foreach (var originalAudioKey in originalAudioKeys)
+                    {
+                        routingSlipBuilder.AddActivity(
+                            ActivityNames.RemoveTrackOriginalAudio,
+                            EndpointHelper.BuildExecuteActivityUri(RemoveFileFromBucketActivity.ExecuteEndpointName),
+                            new RemoveFileFromBucketArguments(bucket, originalAudioKey));
+                    }
                 }
 
                 if (track.Audio.IsProcessed)

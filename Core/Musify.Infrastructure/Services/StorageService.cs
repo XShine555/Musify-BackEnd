@@ -30,7 +30,7 @@ namespace Musify.Infrastructure.Services
                 logger.LogDebug("Retrieved file from S3 {Bucket}/{Key}", bucket, key);
                 return response.ResponseStream;
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to get file from S3 {Bucket}/{Key}", bucket, key);
                 throw;
@@ -113,7 +113,7 @@ namespace Musify.Infrastructure.Services
             {
                 return null;
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "HEAD failed for {Bucket}/{Key}", bucket, key);
                 throw;

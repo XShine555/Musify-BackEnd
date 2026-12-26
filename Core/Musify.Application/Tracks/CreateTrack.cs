@@ -120,6 +120,7 @@ namespace Musify.Application.Tracks
                 Pictures = new TrackPictures
                 {
                     OriginalName = pictureIntent.ObjectName,
+                    OriginalKey = finalPictureKey,
                     SmallName = trackConfiguration.Routes.PresetSmallPicture,
                     MediumName = trackConfiguration.Routes.PresetMediumPicture,
                     LargeName = trackConfiguration.Routes.PresetLargePicture,
@@ -128,6 +129,7 @@ namespace Musify.Application.Tracks
                 Audio = new TrackAudio
                 {
                     OriginalName = audioIntent.ObjectName,
+                    OriginalKey = finalAudioKey,
                     TranscodeStatus = ProcessingStatus.Pending
                 }
             };

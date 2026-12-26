@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public union ChangeTrackResult(TrackApplicationResponse, NotFound, Forbidden, ValidationFailed, Failure);
+    public union ChangeTrackResult(TrackApplicationResponse, NotFound, Forbidden, Conflict, ValidationFailed, Failure);
 
     public record ChangeTrackCommand(
         long UserId,
@@ -44,6 +44,12 @@ namespace Musify.Application.Tracks
                 return new Forbidden($"User {request.UserId} is not an owner or co-author of track {request.TrackId}");
             }
 
+            if (track.LifeCycleStatus == LifeCycleStatus.Removing)
+            {
+                logger.LogInformation("Track {TrackId} is being removed and cannot be changed", request.TrackId);
+                return new Conflict($"Track {request.TrackId} is being removed");
+            }
+
             var validationError = TrackChangeService.Validate(request.Title, request.Tags);
             if (validationError != null)
                 return validationError;
@@ -53,6 +59,12 @@ namespace Musify.Application.Tracks
             try
             {
                 await database.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+                || database.IsUniqueConstraintViolation(exception))
+            {
+                logger.LogInformation("Track {TrackId} was changed by another request", request.TrackId);
+                return new Conflict($"Track {request.TrackId} was changed by another request. Try again.");
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

@@ -27,7 +27,8 @@ namespace Musify.Api.Endpoints
             group.MapGet("/", GetPlayLists)
                 .WithName("GetPlayLists")
                 .WithSummary("Get Paginated Public PlayLists, Optionally Searching By Name.")
-                .Produces<PageResponse<PlayListResponse>>();
+                .Produces<PageResponse<PlayListResponse>>()
+                .ProducesValidationProblem();
 
             group.MapGet("/featured", GetFeaturedPlayList)
                 .WithName("GetFeaturedPlayList")
@@ -44,13 +45,15 @@ namespace Musify.Api.Endpoints
             group.MapGet("/users/{userId}", GetPlayListsByUserId)
                 .WithName("GetPlayListsByUserId")
                 .WithSummary("Get Paginated PlayLists For A User.")
-                .Produces<PageResponse<PlayListResponse>>();
+                .Produces<PageResponse<PlayListResponse>>()
+                .ProducesValidationProblem();
 
             group.MapGet("/{playlistId}/tracks", GetPlayListTracks)
                 .WithName("GetPlayListTracks")
                 .WithSummary("Get Paginated Tracks Of A PlayList.")
                 .Produces<PageResponse<AddedTrackResponse>>()
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .ProducesValidationProblem();
 
             group.MapGet("/{id}/cover", GetPlayListCover)
                 .WithName("GetPlayListCover")
@@ -77,7 +80,8 @@ namespace Musify.Api.Endpoints
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapPatch("/{playlistId}/image", ChangePlayListImage)
                 .WithName("ChangePlayListImage")
@@ -88,7 +92,8 @@ namespace Musify.Api.Endpoints
                 .ProducesValidationProblem()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapDelete("/{playlistId}", DeletePlayList)
                 .WithName("DeletePlayList")
@@ -97,7 +102,8 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapPost("/upload-picture", RequestPlayListPictureUpload)
                 .WithName("RequestPlayListPictureUpload")
@@ -126,7 +132,8 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapGet("/{playlistId}/co-authors", GetPlayListCoAuthors)
                 .WithName("GetPlayListCoAuthors")
@@ -156,7 +163,8 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status204NoContent)
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
+                .Produces(StatusCodes.Status404NotFound)
+                .Produces(StatusCodes.Status409Conflict);
 
             group.MapPost("/{playlistId}/co-author-invitation/accept", AcceptPlayListCoAuthorInvitation)
                 .WithName("AcceptPlayListCoAuthorInvitation")
@@ -191,6 +199,7 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
             };
         }
 
@@ -237,6 +246,7 @@ namespace Musify.Api.Endpoints
             return result switch
             {
                 PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
+                IAppError error => error.ToHttpResult(),
             };
         }
 

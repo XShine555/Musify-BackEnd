@@ -1,25 +1,32 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
+using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
-    public record GetListeningHistoryQuery(long UserId) : IQuery<IEnumerable<TrackApplicationResponse>>;
+    public union GetListeningHistoryResult(IReadOnlyList<TrackApplicationResponse>, Forbidden);
+
+    public record GetListeningHistoryQuery(long ViewerId, long UserId) : IQuery<GetListeningHistoryResult>;
 
     public class GetListeningHistoryQueryHandler(
         IDatabase database)
-        : IQueryHandler<GetListeningHistoryQuery, IEnumerable<TrackApplicationResponse>>
+        : IQueryHandler<GetListeningHistoryQuery, GetListeningHistoryResult>
     {
         public const int ListSize = 15;
 
-        public async ValueTask<IEnumerable<TrackApplicationResponse>> Handle(GetListeningHistoryQuery query, CancellationToken cancellationToken)
+        public async ValueTask<GetListeningHistoryResult> Handle(GetListeningHistoryQuery query, CancellationToken cancellationToken)
         {
+            if (query.ViewerId != query.UserId)
+                return new Forbidden($"Listening history of user {query.UserId} is not visible to viewer {query.ViewerId}");
+
             var recentTrackIds = await database.ListeningHistories
                 .AsNoTracking()
                 .Where(l => l.UserId == query.UserId && l.IsCounted)
+                .Where(l => l.Track.LifeCycleStatus == LifeCycleStatus.Active)
                 .GroupBy(l => l.TrackId)
                 .OrderByDescending(g => g.Max(l => l.ListenedAt))
                 .Select(g => g.Key)
@@ -39,7 +46,8 @@ namespace Musify.Application.Tracks
 
             return recentTrackIds
                 .Select(id => tracksById[id])
-                .Select(t => TrackApplicationResponse.FromEntity(t.Track, t.ListensCount, query.UserId));
+                .Select(t => TrackApplicationResponse.FromEntity(t.Track, t.ListensCount, query.UserId))
+                .ToList();
         }
     }
 }

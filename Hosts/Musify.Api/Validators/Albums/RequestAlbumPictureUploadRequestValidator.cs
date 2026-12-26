@@ -1,5 +1,6 @@
 using FluentValidation;
 using Musify.Api.DataTransferObjects.Albums;
+using Musify.Api.Validators.Uploads;
 
 namespace Musify.Api.Validators.Albums
 {
@@ -8,10 +9,10 @@ namespace Musify.Api.Validators.Albums
         public RequestAlbumPictureUploadRequestValidator()
         {
             RuleFor(x => x.FileType)
-                .NotEmpty();
+                .PictureFileType();
 
             RuleFor(x => x.ContentType)
-                .NotEmpty();
+                .PictureContentType();
 
             RuleFor(x => x.ExpectedSizeBytes)
                 .GreaterThan(0)

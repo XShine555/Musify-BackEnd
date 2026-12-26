@@ -2,13 +2,15 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumsResult(AlbumsSearchResponse);
+    public union GetAlbumsResult(AlbumsSearchResponse, ValidationFailed);
 
     public record GetAlbumsQuery(string? Title, int PageNumber, int PageSize)
         : IQuery<GetAlbumsResult>;
@@ -18,6 +20,10 @@ namespace Musify.Application.Albums
     {
         public async ValueTask<GetAlbumsResult> Handle(GetAlbumsQuery request, CancellationToken cancellationToken)
         {
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
+            if (pagingError != null)
+                return pagingError;
+
             var albumsQuery = database.Albums
                 .AsNoTracking()
                 .AsQueryable();
@@ -38,8 +44,10 @@ namespace Musify.Application.Albums
                 {
                     Album = album,
                     OwnerName = album.Owner.Name,
-                    TrackCount = album.AlbumTracks.Count,
+                    TrackCount = album.AlbumTracks.Count(albumTrack =>
+                        albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = album.AlbumTracks
+                        .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .OrderBy(albumTrack => albumTrack.TrackNumber)
                         .Take(AlbumApplicationResponse.CoverTrackCount)
                         .Select(albumTrack => albumTrack.TrackId)

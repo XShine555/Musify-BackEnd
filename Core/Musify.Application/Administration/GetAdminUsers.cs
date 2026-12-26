@@ -20,7 +20,7 @@ namespace Musify.Application.Administration
     {
         public async ValueTask<GetAdminUsersResult> Handle(GetAdminUsersQuery request, CancellationToken cancellationToken)
         {
-            var pagingError = AdminPaging.Validate(request.PageNumber, request.PageSize);
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
             if (pagingError != null)
                 return pagingError;
 

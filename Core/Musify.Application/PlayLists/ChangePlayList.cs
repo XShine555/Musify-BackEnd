@@ -9,7 +9,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union ChangePlayListResult(PlayListApplicationResponse, NotFound, Forbidden, Failure);
+    public union ChangePlayListResult(PlayListApplicationResponse, NotFound, Forbidden, Conflict, Failure);
 
     public record ChangePlayListCommand(
         long UserId,
@@ -38,6 +38,12 @@ namespace Musify.Application.PlayLists
             {
                 logger.LogWarning("User {UserId} is not an owner or co-author of playlist {PlayListId}", request.UserId, request.PlayListId);
                 return new Forbidden($"User {request.UserId} is not an owner or co-author of playlist {request.PlayListId}");
+            }
+
+            if (playListEntity.LifeCycleStatus == LifeCycleStatus.Removing)
+            {
+                logger.LogInformation("Playlist {PlayListId} is being removed and cannot be changed", request.PlayListId);
+                return new Conflict($"Playlist {request.PlayListId} is being removed");
             }
 
             var isVisibilityChange = request.Visibility != playListEntity.Visibility;

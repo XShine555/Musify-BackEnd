@@ -98,6 +98,12 @@ namespace Musify.Application.Administration
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+                || database.IsUniqueConstraintViolation(exception))
+            {
+                logger.LogInformation("Track {TrackId} was changed by another request", track.Id);
+                return new Conflict($"Track {track.Id} was changed by another request. Try again.");
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to change track {TrackId} as administrator", track.Id);

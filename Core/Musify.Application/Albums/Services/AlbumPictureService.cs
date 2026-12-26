@@ -24,14 +24,6 @@ namespace Musify.Application.Albums.Services
                 $"album {album.Id}",
                 pictureIntent =>
                 {
-                    album.Pictures = new AlbumPictures
-                    {
-                        OriginalName = pictureIntent.ObjectName,
-                        SmallName = pictureIntent.ObjectName,
-                        MediumName = pictureIntent.ObjectName,
-                        LargeName = pictureIntent.ObjectName
-                    };
-
                     return new ChangeAlbumPictureSourceEvent(
                         album.Id,
                         pictureIntent.Id,

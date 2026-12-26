@@ -7,6 +7,7 @@ using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.MassTransit.Activities.UploadIntents;
 using Musify.Infrastructure.MassTransit.Arguments;
 using Musify.Infrastructure.MassTransit.Logs;
+using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -29,7 +30,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             var context = Substitute.For<ExecuteContext<ConsumeUploadIntentsArguments>>();
             context.Arguments.Returns(new ConsumeUploadIntentsArguments([issued.Id, consumed.Id, issued.Id]));
             context.CancellationToken.Returns(TestContext.Current.CancellationToken);
-            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TimeProvider.System);
+            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TestClock.Create());
 
             await activity.Execute(context);
 
@@ -59,7 +60,7 @@ namespace Musify.Infrastructure.Tests.Messaging
 
             var context = Substitute.For<ExecuteContext<ConsumeUploadIntentsArguments>>();
             context.Arguments.Returns(new ConsumeUploadIntentsArguments([intent.Id, Guid.NewGuid()]));
-            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TimeProvider.System);
+            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TestClock.Create());
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => activity.Execute(context));
 
@@ -74,13 +75,13 @@ namespace Musify.Infrastructure.Tests.Messaging
             database.Users.Add(user);
             var intent = CreateIntent(user.Id);
             intent.Status = UploadIntentStatus.Consumed;
-            intent.ExpiresAt = DateTime.UtcNow.AddMinutes(-1);
+            intent.ExpiresAt = TestClock.Now.AddMinutes(-1);
             database.UploadIntents.Add(intent);
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var context = Substitute.For<CompensateContext<ConsumeUploadIntentsLog>>();
             context.Log.Returns(new ConsumeUploadIntentsLog([intent.Id]));
-            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TimeProvider.System);
+            var activity = new ConsumeUploadIntentsActivity(database, NullLogger<ConsumeUploadIntentsActivity>.Instance, TestClock.Create());
 
             await activity.Compensate(context);
 
@@ -91,14 +92,14 @@ namespace Musify.Infrastructure.Tests.Messaging
         {
             return new UploadIntent
             {
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = TestClock.Now,
                 UserId = userId,
                 Bucket = "bucket",
                 Key = Guid.NewGuid().ToString(),
                 ObjectName = "picture.webp",
                 ContentType = "image/webp",
                 Purpose = UploadIntentPurpose.TrackPicture,
-                ExpiresAt = DateTime.UtcNow.AddHours(1)
+                ExpiresAt = TestClock.Now.AddHours(1)
             };
         }
     }

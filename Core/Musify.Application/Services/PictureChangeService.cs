@@ -23,13 +23,16 @@ namespace Musify.Application.Services
         ILogger<PictureChangeService> logger)
     {
         /// <param name="resource">The entity and its id, such as "track 1f0e...", for logs and errors.</param>
-        /// <param name="applyPicture">Changes the entity and returns the event that starts the processing.</param>
+        /// <param name="createEvent">
+        /// Returns the event that starts the processing. The resource keeps its current picture until the worker has
+        /// processed the new one, so a failure never loses it.
+        /// </param>
         public async Task<PictureChangeResult> ChangeAsync<TEvent>(
             long userId,
             Guid imageIntentId,
             UploadIntentPurpose purpose,
             string resource,
-            Func<UploadIntent, TEvent> applyPicture,
+            Func<UploadIntent, TEvent> createEvent,
             CancellationToken cancellationToken)
             where TEvent : class
         {
@@ -49,7 +52,7 @@ namespace Musify.Application.Services
                 };
 
             pictureIntent.Consume();
-            var pictureEvent = applyPicture(pictureIntent);
+            var pictureEvent = createEvent(pictureIntent);
 
             try
             {

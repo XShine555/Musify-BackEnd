@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Musify.Api.DataTransferObjects.Users;
 using Musify.Api.Tests.TestSupport;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Users.Responses;
@@ -47,40 +46,39 @@ namespace Musify.Api.Tests.Endpoints
         }
 
         [Fact]
-        public async Task PostUsers_NewUser_ReturnsCreatedWithLocationHeader()
+        public async Task PostUsers_IsNotAvailable()
         {
             var client = fixture.CreateAnonymousClient();
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
 
-            var response = await client.PostAsJsonAsync("/users", new CreateUserRequest(userId, "Jane Doe", "Jane", "Doe"), TestContext.Current.CancellationToken);
+            var response = await client.PostAsJsonAsync("/users", new { Id = userId, Name = "Jane Doe" }, TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-            Assert.Equal($"/users/{userId}", response.Headers.Location?.OriginalString);
-            var body = await response.Content.ReadFromJsonAsync<UserApplicationResponse>(TestContext.Current.CancellationToken);
-            Assert.NotNull(body);
-            Assert.Equal("Jane Doe", body.Name);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+            var stored = await client.GetAsync($"/users/{userId}", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.NotFound, stored.StatusCode);
         }
 
-        [Fact]
-        public async Task PostUsers_BlankName_ReturnsValidationProblem()
+        [Theory]
+        [InlineData("/users?pageNumber=0")]
+        [InlineData("/users?pageSize=0")]
+        [InlineData("/users?pageSize=101")]
+        [InlineData("/tracks?pageNumber=0")]
+        [InlineData("/tracks?pageSize=1000000")]
+        [InlineData("/albums?pageSize=101")]
+        [InlineData("/playlists?pageSize=101")]
+        public async Task PublicLists_InvalidPaging_ReturnValidationProblem(string path)
         {
-            var client = fixture.CreateAnonymousClient();
-
-            var response = await client.PostAsJsonAsync("/users", new CreateUserRequest(Random.Shared.NextInt64(1, long.MaxValue), "", null, null), TestContext.Current.CancellationToken);
+            var response = await fixture.CreateAnonymousClient().GetAsync(path, TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         [Fact]
-        public async Task PostUsers_DuplicateId_ReturnsConflict()
+        public async Task PublicLists_LargestPage_IsAccepted()
         {
-            var client = fixture.CreateAnonymousClient();
-            var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            await client.PostAsJsonAsync("/users", new CreateUserRequest(userId, "First", null, null), TestContext.Current.CancellationToken);
+            var response = await fixture.CreateAnonymousClient().GetAsync("/tracks?pageSize=100", TestContext.Current.CancellationToken);
 
-            var response = await client.PostAsJsonAsync("/users", new CreateUserRequest(userId, "Second", null, null), TestContext.Current.CancellationToken);
-
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
         [Fact]
@@ -88,7 +86,7 @@ namespace Musify.Api.Tests.Endpoints
         {
             var client = fixture.CreateAnonymousClient();
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            await client.PostAsJsonAsync("/users", new CreateUserRequest(userId, "Findable User", null, null), TestContext.Current.CancellationToken);
+            await fixture.CreateUserAsync(userId, "Findable User", TestContext.Current.CancellationToken);
 
             var response = await client.GetAsync($"/users/{userId}", TestContext.Current.CancellationToken);
 
@@ -110,9 +108,9 @@ namespace Musify.Api.Tests.Endpoints
         [Fact]
         public async Task GetLastTrackListenedByUserId_HasHistory_ReturnsMostRecentTrack()
         {
-            var client = fixture.CreateAnonymousClient();
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            await client.PostAsJsonAsync("/users", new CreateUserRequest(userId, $"user-{userId}", null, null), TestContext.Current.CancellationToken);
+            var client = fixture.CreateAuthenticatedClient(userId);
+            await fixture.CreateUserAsync(userId, $"user-{userId}", TestContext.Current.CancellationToken);
             await SeedListenAsync(userId, "Older listen", DateTime.UtcNow.AddMinutes(-10));
             await SeedListenAsync(userId, "Newer listen", DateTime.UtcNow);
 
@@ -126,9 +124,9 @@ namespace Musify.Api.Tests.Endpoints
         [Fact]
         public async Task GetLastTrackListenedByUserId_NoHistory_ReturnsNotFound()
         {
-            var client = fixture.CreateAnonymousClient();
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            await client.PostAsJsonAsync("/users", new CreateUserRequest(userId, $"user-{userId}", null, null), TestContext.Current.CancellationToken);
+            var client = fixture.CreateAuthenticatedClient(userId);
+            await fixture.CreateUserAsync(userId, $"user-{userId}", TestContext.Current.CancellationToken);
 
             var response = await client.GetAsync($"/users/{userId}/last-listened-track", TestContext.Current.CancellationToken);
 

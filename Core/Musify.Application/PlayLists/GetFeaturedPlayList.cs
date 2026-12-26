@@ -41,6 +41,7 @@ namespace Musify.Application.PlayLists
                         .Where(link => link.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .Sum(link => link.Track.DurationSeconds),
                     CoverTrackIds = playList.PlayListTracks
+                        .Where(link => link.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .OrderBy(link => link.Position)
                         .Take(PlayListApplicationResponse.CoverTrackCount)
                         .Select(link => link.TrackId)

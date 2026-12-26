@@ -69,6 +69,11 @@ namespace Musify.Application.Tracks
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                logger.LogInformation("Track {TrackId} was deleted by another request", request.TrackId);
+                return new NotFound($"Track {request.TrackId} not found");
+            }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to mark track {TrackId} as processing before deletion", request.TrackId);

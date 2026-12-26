@@ -20,6 +20,9 @@ namespace Musify.Api.Authentication
     {
         static readonly TimeSpan _userSyncCacheTtl = TimeSpan.FromMinutes(15);
 
+        // Short, so the profile is read again soon after the identity provider recovers.
+        static readonly TimeSpan _incompleteUserSyncCacheTtl = TimeSpan.FromSeconds(30);
+
         public override Task MessageReceived(MessageReceivedContext context)
         {
             // SignalR transports the bearer token in the query string for WebSocket/SSE
@@ -81,10 +84,10 @@ namespace Musify.Api.Authentication
             try
             {
                 await mediator.Send(
-                    new SyncUserCommand(userId, username, firstName, lastName, profilePictureUrl, role),
+                    new SyncUserCommand(userId, username, firstName, lastName, profilePictureUrl, role, HasIdentityProfile: userInfo != null),
                     tokenValidatedContext.HttpContext.RequestAborted);
 
-                cache.Set(cacheKey, value: true, _userSyncCacheTtl);
+                cache.Set(cacheKey, value: true, userInfo != null ? _userSyncCacheTtl : _incompleteUserSyncCacheTtl);
             }
             catch (Exception exception)
             {

@@ -8,7 +8,7 @@ using X.PagedList.EF;
 
 namespace Musify.Application.Users
 {
-    public union GetUsersResult(PaginatedResponse<UserSummaryResponse>);
+    public union GetUsersResult(PaginatedResponse<UserSummaryResponse>, ValidationFailed);
 
     public record GetUsersQuery(int PageNumber, int PageSize, string? UsernameSearch, long? ViewerId = null)
         : IQuery<GetUsersResult>;
@@ -18,6 +18,10 @@ namespace Musify.Application.Users
     {
         public async ValueTask<GetUsersResult> Handle(GetUsersQuery request, CancellationToken cancellationToken)
         {
+            var pagingError = Paging.Validate(request.PageNumber, request.PageSize);
+            if (pagingError != null)
+                return pagingError;
+
             var usersQuery = database.Users
                 .AsNoTracking()
                 .AsQueryable();
@@ -33,6 +37,7 @@ namespace Musify.Application.Users
                 .ThenByDescending(u =>
                     normalizedUsername != string.Empty && u.NormalizedName.StartsWith(normalizedUsername))
                 .ThenBy(u => u.Name)
+                .ThenBy(u => u.Id)
                 .Select(u => new UserSummaryResponse(
                     u.Id,
                     u.Name,

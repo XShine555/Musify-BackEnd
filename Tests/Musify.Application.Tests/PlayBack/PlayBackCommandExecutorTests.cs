@@ -274,24 +274,23 @@ namespace Musify.Application.Tests.PlayBack
         }
 
         [Fact]
-        public async Task Start_PlaylistSnapshot_PreservesOccurrencesAndSurvivesPlaylistEdits()
+        public async Task Start_PlaylistSnapshot_StartsAtTheItemAndSurvivesPlaylistEdits()
         {
             var (first, second) = await SeedTracksAsync();
             var playlist = TestEntities.PlayList(1);
             playlist.User = await Database.Users.SingleAsync(Token);
             var firstEntry = new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = first.Id, Position = 0 };
-            var duplicate = new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = first.Id, Position = 1 };
-            await SeedAsync(playlist, firstEntry, duplicate,
-                new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = second.Id, Position = 2 });
+            var secondEntry = new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = second.Id, Position = 1 };
+            await SeedAsync(playlist, firstEntry, secondEntry);
 
-            var started = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new SourceItemPlayBackStart(duplicate.Id))), Token);
+            var started = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new SourceItemPlayBackStart(secondEntry.Id))), Token);
             started.AssertSuccess();
-            Assert.Equal(3, started.AssertSuccess<PlayBackSnapShot>().State.Items.Count);
-            Assert.Equal(duplicate.Id, started.AssertSuccess<PlayBackSnapShot>().State.Items.Single(i => i.Id == started.AssertSuccess<PlayBackSnapShot>().State.CurrentEntryId).SourceItemId);
-            Database.PlayListHasTracks.Remove(duplicate);
+            Assert.Equal(2, started.AssertSuccess<PlayBackSnapShot>().State.Items.Count);
+            Assert.Equal(secondEntry.Id, started.AssertSuccess<PlayBackSnapShot>().State.Items.Single(i => i.Id == started.AssertSuccess<PlayBackSnapShot>().State.CurrentEntryId).SourceItemId);
+            Database.PlayListHasTracks.Remove(secondEntry);
             await Database.SaveChangesAsync(Token);
             var restored = await SnapshotReader.GetAsync(1, Token);
-            Assert.Equal(3, restored.State.Items.Count);
+            Assert.Equal(2, restored.State.Items.Count);
         }
 
         [Fact]

@@ -59,5 +59,20 @@ namespace Musify.Application.Tests.Users
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }
+
+        [Fact]
+        public async Task Handle_FollowedConcurrently_SucceedsAndKeepsOneFollow()
+        {
+            var follower = TestEntities.User(1, "follower");
+            var followed = TestEntities.User(2, "followed");
+            await SeedAsync(follower, followed);
+            StoreBeforeNextSave(new UserFollow { CreatedAt = TestClock.Now, FollowerId = follower.Id, FollowedId = followed.Id });
+
+            var result = await CreateHandler().Handle(
+                new FollowUserCommand(follower.Id, followed.Id), TestContext.Current.CancellationToken);
+
+            result.AssertSuccess();
+            Assert.Single(await StoredData.UserFollows.ToListAsync(TestContext.Current.CancellationToken));
+        }
     }
 }

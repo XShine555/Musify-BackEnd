@@ -58,6 +58,12 @@ namespace Musify.Application.Likes
             {
                 await database.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateConcurrencyException) when (!nowLiked)
+            {
+                database.TrackLikes.Entry(changedLike).State = EntityState.Detached;
+                logger.LogInformation("User {UserId} had already unliked track {TrackId}", request.UserId, request.TrackId);
+                return nowLiked;
+            }
             catch (DbUpdateException exception) when (database.IsUniqueConstraintViolation(exception))
             {
                 database.TrackLikes.Entry(changedLike).State = EntityState.Detached;

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
@@ -23,8 +24,10 @@ namespace Musify.Application.Albums
                 {
                     Album = a,
                     OwnerName = a.Owner.Name,
-                    TrackCount = a.AlbumTracks.Count,
+                    TrackCount = a.AlbumTracks.Count(albumTrack =>
+                        albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active),
                     CoverTrackIds = a.AlbumTracks
+                        .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active)
                         .OrderBy(albumTrack => albumTrack.TrackNumber)
                         .Take(AlbumApplicationResponse.CoverTrackCount)
                         .Select(albumTrack => albumTrack.TrackId)
