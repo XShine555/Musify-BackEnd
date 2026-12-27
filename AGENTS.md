@@ -145,7 +145,7 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 - Entities are plain classes with `[Table]`, `[Key]`, `[Required]`, `[MaxLength]`. Required members use `required`, ids default to `Guid.NewGuid()`, timestamps are UTC.
 - Auditable entities implement `IAuditable` (filled by `AuditableEntityInterceptor`). Soft delete uses `LifeCycleStatus`.
 - Closed sets are enums in `ValueObjects`.
-- Fluent mapping that annotations cannot express goes in `Database.OnModelCreating`. `Database` implements the `IDatabase` port and is registered scoped with `AddDatabase`.
+- Fluent mapping that annotations cannot express goes in the `<Area>ModelConfiguration` of its area, in `Persistence/ModelConfigurations`. It implements `IEntityTypeConfiguration<T>` for each entity of the area, and `Database.OnModelCreating` finds it by itself. `Database` implements the `IDatabase` port and is registered scoped with `AddDatabase`.
 - Bulk changes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`.
 
 ## Database and messaging

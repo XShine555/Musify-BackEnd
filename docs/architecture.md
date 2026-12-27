@@ -7,7 +7,7 @@
 - The API validates request structure before dispatch. Application and Domain enforce business rules.
 - Large bytes never touch the API. Uploads go client to S3 through presigned URLs, and audio goes through the streaming gateway. The API only moves metadata and issues permissions.
 - Heavy work is asynchronous. A handler publishes an event, and the worker processes it with compensation (MassTransit routing slips and sagas).
-- Persisted entities are grouped by business area in `Domain/Entities`. Mapping that annotations cannot express lives in the Infrastructure context.
+- Persisted entities are grouped by business area in `Domain/Entities`. Mapping that annotations cannot express lives in Infrastructure, in one `<Area>ModelConfiguration` per area.
 
 ## Components
 
@@ -51,7 +51,7 @@ See [media-processing.md](media-processing.md) and [storage.md](storage.md).
 
 ### Administration
 
-`/admin` routes (`AdminEndpoints`, `Administrator` policy) list content across users, edit it and delete it. Use cases live in `Application/Administration`; the shared change rules live in each feature's `Services` (`TrackChangeService`, `PlayListChangeService`, `AlbumChangeService`, `TrackPictureService`, `PlayListPictureService`, `AlbumPictureService` for covers, and `TrackCoAuthorRemover`, `PlayListCoAuthorRemover` for co-authors) so owner and admin changes cannot drift. Every mutation requires a reason and writes an `AdminActivity` row in the same save. Storage usage comes from `StorageUsageJob` snapshots, never from a request. See [administration.md](administration.md).
+`/admin` routes (`AdminEndpoints` and one `Admin<Resource>Endpoints` per resource, `Administrator` policy) list content across users, edit it and delete it. Use cases live in `Application/Administration`; the shared change rules live in each feature's `Services` (`TrackChangeService`, `PlayListChangeService`, `AlbumChangeService`, `TrackPictureService`, `PlayListPictureService`, `AlbumPictureService` for covers, and `TrackCoAuthorRemover`, `PlayListCoAuthorRemover` for co-authors) so owner and admin changes cannot drift. Every mutation requires a reason and writes an `AdminActivity` row in the same save. Storage usage comes from `StorageUsageJob` snapshots, never from a request. See [administration.md](administration.md).
 
 ### Co-authors and notifications
 
