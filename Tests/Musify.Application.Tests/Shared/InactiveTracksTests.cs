@@ -128,10 +128,8 @@ namespace Musify.Application.Tests.Shared
                 (track, index) => TestEntities.ListeningHistory(_owner.Id, track.Id, TestClock.Now.AddMinutes(-index)));
 
             var history = await new GetListeningHistoryQueryHandler(Database).Handle(new GetListeningHistoryQuery(_owner.Id, _owner.Id), Token);
-            var last = await new GetLastTrackListenedByUserIdQueryHandler(Database).Handle(new GetLastTrackListenedByUserIdQuery(_owner.Id, _owner.Id), Token);
 
             Assert.Equal([active.Id], history.AssertSuccess<IReadOnlyList<TrackApplicationResponse>>().Select(track => track.Id));
-            Assert.Equal(active.Id, last.AssertSuccess<TrackApplicationResponse>().Id);
         }
 
         [Fact]

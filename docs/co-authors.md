@@ -58,7 +58,7 @@ The same routes exist under `/tracks/{trackId}` and `/playlists/{playlistId}`. E
 - `GET /playlists/{id}`, its cover, its tracks and the playback context of a private playlist are available to accepted co-authors.
 - `GET /tracks` lists each library track once even when several users have it in their library.
 
-Responses gain two additive fields: `coAuthors` (accepted only, `userId` as a decimal string plus `name`) and `role`, the role of the requester on the resource (`Owner`, `CoAuthor` or `None`, `None` when anonymous). `TrackResponse` maps the user id through the mapper. `PlayListApplicationResponse` is still returned directly, so its co-author `userId` is written as a string through `JsonNumberHandling.WriteAsString`. In lists that have no requester of their own (`/users/{id}/listening-history`, `/users/{id}/last-listened-track`, liked tracks), the role is computed for the user in the route or query.
+Responses gain two additive fields: `coAuthors` (accepted only, `userId` as a decimal string plus `name`) and `role`, the role of the requester on the resource (`Owner`, `CoAuthor` or `None`, `None` when anonymous). `TrackResponse` maps the user id through the mapper. `PlayListApplicationResponse` is still returned directly, so its co-author `userId` is written as a string through `JsonNumberHandling.WriteAsString`. In lists that have no requester of their own (`/users/{id}/listening-history`, liked tracks), the role is computed for the user in the route or query.
 
 ## Pictures
 

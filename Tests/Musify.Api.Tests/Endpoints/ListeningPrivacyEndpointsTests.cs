@@ -10,10 +10,9 @@ namespace Musify.Api.Tests.Endpoints
         CancellationToken Token => TestContext.Current.CancellationToken;
 
         [Theory]
-        [InlineData("listening-history", HttpStatusCode.OK)]
-        [InlineData("listening-stats", HttpStatusCode.OK)]
-        [InlineData("last-listened-track", HttpStatusCode.NotFound)]
-        public async Task ListeningData_IsOnlyForItsUser(string route, HttpStatusCode ownStatusCode)
+        [InlineData("listening-history")]
+        [InlineData("listening-stats")]
+        public async Task ListeningData_IsOnlyForItsUser(string route)
         {
             var userId = Random.Shared.NextInt64(1, long.MaxValue);
             await fixture.CreateUserAsync(userId, $"user-{userId}", Token);
@@ -27,7 +26,7 @@ namespace Musify.Api.Tests.Endpoints
 
             Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, stranger.StatusCode);
-            Assert.Equal(ownStatusCode, own.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, own.StatusCode);
         }
     }
 }

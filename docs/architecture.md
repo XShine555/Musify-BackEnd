@@ -45,7 +45,7 @@ See [media-processing.md](media-processing.md) and [storage.md](storage.md).
 - Lists accept `pageNumber` from 1 and `pageSize` (or `limit`) from 1 to 100, and return 400 for other values (`Shared/Paging`). `GET /tracks/users/{userId}` and `GET /notifications` adjust them instead.
 - `GET /playlists` searches the public playlists of every user. Albums and playlists carry the name of their owner, and users their number of followers. The administrator role of a user is never published there.
 - Track counts, generated covers, mixes and the listening history leave out tracks that failed or are being removed.
-- `GET /users/{id}/listening-history`, `/listening-stats` and `/last-listened-track` only answer the user they belong to, and 403 to any other.
+- `GET /users/{id}/listening-history` and `/listening-stats` only answer the user they belong to, and 403 to any other.
 - The tracks of a playlist and the liked tracks carry `addedAt`, the date they entered that list.
 - `GET /playlists/featured` returns the playlist an administrator chose for Home, with its duration and its most played tracks. It answers 404 while none is chosen.
 

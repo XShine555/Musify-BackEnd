@@ -52,15 +52,6 @@ namespace Musify.Api.Endpoints
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden);
 
-            group.MapGet("/{id}/last-listened-track", GetLastTrackListenedByUserId)
-                .WithName("GetLastTrackListenedByUserId")
-                .WithSummary("Get The Last Track The Current User Listened To.")
-                .RequireAuthorization()
-                .Produces<TrackResponse>()
-                .Produces(StatusCodes.Status401Unauthorized)
-                .Produces(StatusCodes.Status403Forbidden)
-                .Produces(StatusCodes.Status404NotFound);
-
             group.MapGet("/{id}/profile", GetUserProfile)
                 .WithName("GetUserProfile")
                 .WithSummary("Get A User'S Public Profile, Including Follower Counts.")
@@ -81,13 +72,6 @@ namespace Musify.Api.Endpoints
                 .Produces<PageResponse<UserSummaryResponse>>()
                 .Produces(StatusCodes.Status404NotFound)
                 .ProducesValidationProblem();
-
-            group.MapGet("/{id}/is-following", IsFollowing)
-                .WithName("IsFollowingUser")
-                .WithSummary("Check Whether The Current User Follows Another User.")
-                .RequireAuthorization()
-                .Produces<bool>()
-                .Produces(StatusCodes.Status401Unauthorized);
 
             group.MapPost("/{id}/follow", FollowUser)
                 .WithName("FollowUser")
@@ -165,20 +149,6 @@ namespace Musify.Api.Endpoints
             };
         }
 
-        static async Task<IResult> GetLastTrackListenedByUserId(
-            IMediator mediator,
-            CurrentUser currentUser,
-            long id,
-            CancellationToken cancellationToken)
-        {
-            var result = await mediator.Send(new GetLastTrackListenedByUserIdQuery(currentUser.RequiredId, id), cancellationToken);
-            return result switch
-            {
-                TrackApplicationResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
-                IAppError error => error.ToHttpResult(),
-            };
-        }
-
         static async Task<IResult> GetUserProfile(
             IMediator mediator,
             CurrentUser currentUser,
@@ -223,15 +193,6 @@ namespace Musify.Api.Endpoints
                 PaginatedResponse<UserSummaryResult> value => Results.Ok(UserResponseMapper.ToResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
-        }
-
-        static async Task<bool> IsFollowing(
-            IMediator mediator,
-            CurrentUser currentUser,
-            long id,
-            CancellationToken cancellationToken)
-        {
-            return await mediator.Send(new IsFollowingUserQuery(currentUser.RequiredId, id), cancellationToken);
         }
 
         static async Task<IResult> FollowUser(
