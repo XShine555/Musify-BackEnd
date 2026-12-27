@@ -4,6 +4,7 @@ using Musify.Application.Events;
 using Musify.Application.PlayBack;
 using Musify.Application.PlayBack.Models;
 using Musify.Application.PlayBack.Models.Contexts;
+using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Models.Starts;
 using Musify.Application.PlayBack.Responses;
@@ -224,6 +225,34 @@ namespace Musify.Application.Tests.PlayBack
             restarted.AssertSuccess();
             Assert.Equal(_thisDeviceId, restarted.AssertSuccess<PlayBackSnapshot>().State.ActiveDeviceId);
             await _eventBus.Received().PublishAsync(new PlayBackDevicesChangedEvent(UserId), Token);
+        }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(600, true)]
+        public async Task Select_PlaysOnTheCommandingDeviceOnlyWhenTheActiveOneIsOffline(
+            int secondsSinceLastSeen,
+            bool isClaimed)
+        {
+            await SeedDeviceAsync(_thisDeviceId);
+            await SeedDeviceAsync(_otherDeviceId, secondsSinceLastSeen);
+            var started = await StartOnAsync(_otherDeviceId);
+            var trackId = await SeedTrackAsync();
+            var inserted = await ExecuteAsync(
+                _otherDeviceId,
+                new InsertPlayBackOperation(new TrackPlayBackContext(trackId), QueuePlacement.End),
+                started.Version);
+            var entry = inserted.AssertSuccess<PlayBackSnapshot>().State.Items.Single(item => item.TrackId == trackId);
+
+            var selected = await ExecuteAsync(
+                _thisDeviceId,
+                new SelectPlayBackOperation(entry.Id),
+                inserted.AssertSuccess<PlayBackSnapshot>().Version);
+
+            var state = selected.AssertSuccess<PlayBackSnapshot>().State;
+            Assert.Equal(entry.Id, state.CurrentEntryId);
+            Assert.True(state.IsPlaying);
+            Assert.Equal(isClaimed ? _thisDeviceId : _otherDeviceId, state.ActiveDeviceId);
         }
 
         [Fact]

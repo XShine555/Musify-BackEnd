@@ -99,7 +99,7 @@ Upcoming entries belong to a section, always in this order: `Manual` (added by t
 - Disconnecting does not change the registry, so reconnects do not flicker devices: a closed tab unregisters or times out. A connection that never registers is an observer. `Heartbeat` for an unknown device fails so the caller registers again.
 - `PlayBackDevicesChangedEvent` goes through the same outbox, MassTransit and RabbitMQ path as track changes, and the consumer sends `DevicesChanged` to the user's hub group. It is published when a device first appears or returns, is unregistered, changes name or type, or when a command changes the active device. Plain heartbeats do not publish it.
 - `Transfer` needs a `targetDeviceId` that is registered and online for the same user and a current entry, otherwise it conflicts. It makes the target active and keeps the playing state, projecting the elapsed time into the position (clamped to the duration). Any of the user's devices may send it, and unlike `TakeOver` it does not pause.
-- `Start` keeps an online remote device as active; otherwise the commanding device becomes active. The executor passes the presence fact to the queue as `isActiveDeviceOnline`.
+- `Start` and `Select` keep an online remote device as active; otherwise the commanding device becomes active. The executor passes the presence fact to the queue as `isActiveDeviceOnline`.
 - `TakeOver` keeps the position and pauses. Only `Checkpoint` and `Ended` require the active device; other devices may pause, seek, change settings and edit the queue without moving the audio.
 - Audio plays only on the owning client; this is not multiroom. Playback status is the last reported state, not proof that a disconnected device still plays. Volume and mute are device-local.
 

@@ -182,7 +182,8 @@ namespace Musify.Application.PlayBack.Services
             PlayBackCommand command,
             CancellationToken cancellationToken)
         {
-            if (command.Operation is not StartPlayBackOperation
+            var choosesTrack = command.Operation is StartPlayBackOperation || command.Operation is SelectPlayBackOperation;
+            if (!choosesTrack
                 || state.ActiveDeviceId == null
                 || state.ActiveDeviceId == command.Metadata.DeviceId)
             {

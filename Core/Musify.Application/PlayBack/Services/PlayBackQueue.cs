@@ -43,7 +43,7 @@ namespace Musify.Application.PlayBack.Services
                 NextPlayBackOperation next => Advance(state, next.ExpectedEntryId, currentIndex, ended: false),
                 EndedPlayBackOperation ended => Advance(state, ended.ExpectedEntryId, currentIndex, ended: true),
                 PreviousPlayBackOperation => Previous(state, currentIndex),
-                SelectPlayBackOperation select => SelectEntry(state, select.EntryId),
+                SelectPlayBackOperation select => SelectEntry(state, select.EntryId, command.Metadata.DeviceId, isActiveDeviceOnline),
                 RemovePlayBackOperation remove => RemoveEntry(state, remove.EntryId, currentIndex),
                 MovePlayBackOperation move => MoveEntry(state, move, currentIndex),
                 MoveToEndPlayBackOperation moveToEnd => MoveToEnd(state, moveToEnd.EntryId, currentIndex),
@@ -112,8 +112,7 @@ namespace Musify.Application.PlayBack.Services
             state.Items.InsertRange(state.FindEntryIndex(selectedEntry.Id) + 1, pendingManualEntries);
             state.PositionSeconds = 0;
             state.IsPlaying = true;
-            if (state.ActiveDeviceId == null || !isActiveDeviceOnline)
-                state.ActiveDeviceId = deviceId;
+            EnsureReachableDevice(state, deviceId, isActiveDeviceOnline);
 
             state.Shuffle = false;
 
@@ -121,6 +120,13 @@ namespace Musify.Application.PlayBack.Services
                 SetShuffle(state, shuffleEnabled: true);
 
             return new Success();
+        }
+
+        // Nothing would sound on a device that is gone, so the one that asks to play takes its place.
+        static void EnsureReachableDevice(PlayBackState state, Guid deviceId, bool isActiveDeviceOnline)
+        {
+            if (state.ActiveDeviceId == null || !isActiveDeviceOnline)
+                state.ActiveDeviceId = deviceId;
         }
 
         static PlayBackEntryResult FindStartingEntry(
@@ -235,7 +241,11 @@ namespace Musify.Application.PlayBack.Services
             return new Success();
         }
 
-        static PlayBackOperationResult SelectEntry(PlayBackState state, Guid entryId)
+        static PlayBackOperationResult SelectEntry(
+            PlayBackState state,
+            Guid entryId,
+            Guid deviceId,
+            bool isActiveDeviceOnline)
         {
             var targetIndex = state.FindEntryIndex(entryId);
 
@@ -252,6 +262,7 @@ namespace Musify.Application.PlayBack.Services
             }
 
             Select(state, targetIndex);
+            EnsureReachableDevice(state, deviceId, isActiveDeviceOnline);
 
             return new Success();
         }
