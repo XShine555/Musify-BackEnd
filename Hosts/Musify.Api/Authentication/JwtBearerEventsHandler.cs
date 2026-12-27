@@ -1,7 +1,4 @@
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Security.Claims;
-using System.Text.Json.Serialization;
 using Mediator;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Caching.Memory;
@@ -14,8 +11,7 @@ namespace Musify.Api.Authentication
     public sealed class JwtBearerEventsHandler(
         IMediator mediator,
         IMemoryCache cache,
-        IHttpClientFactory httpClientFactory,
-        AuthenticationConfiguration authenticationConfiguration,
+        UserInfoClient userInfoClient,
         ILogger<JwtBearerEventsHandler> logger) : JwtBearerEvents
     {
         static readonly TimeSpan _userSyncCacheTtl = TimeSpan.FromMinutes(15);
@@ -35,14 +31,6 @@ namespace Musify.Api.Authentication
 
             return Task.CompletedTask;
         }
-
-        sealed record UserInfoResponse(
-            [property: JsonPropertyName("name")] string? Name,
-            [property: JsonPropertyName("preferred_username")] string? PreferredUsername,
-            [property: JsonPropertyName("email")] string? Email,
-            [property: JsonPropertyName("given_name")] string? GivenName,
-            [property: JsonPropertyName("family_name")] string? FamilyName,
-            [property: JsonPropertyName("picture")] string? Picture);
 
         public override async Task TokenValidated(TokenValidatedContext tokenValidatedContext)
         {
@@ -67,8 +55,7 @@ namespace Musify.Api.Authentication
 
             var userInfo = await FetchUserInfoAsync(
                 tokenValidatedContext,
-                principal.FindFirstValue(JwtRegisteredClaimNames.Iss),
-                tokenValidatedContext.HttpContext.RequestAborted);
+                principal.FindFirstValue(JwtRegisteredClaimNames.Iss));
 
             var username = userInfo?.Name
                 ?? userInfo?.PreferredUsername
@@ -89,14 +76,13 @@ namespace Musify.Api.Authentication
 
                 cache.Set(cacheKey, value: true, userInfo != null ? _userSyncCacheTtl : _incompleteUserSyncCacheTtl);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!tokenValidatedContext.HttpContext.RequestAborted.IsCancellationRequested)
             {
                 logger.LogError(exception, "Failed to sync user {UserId} during token validation", userId);
             }
         }
 
-        async Task<UserInfoResponse?> FetchUserInfoAsync(
-            TokenValidatedContext tokenValidatedContext, string? tokenIssuer, CancellationToken cancellationToken)
+        async Task<UserInfo?> FetchUserInfoAsync(TokenValidatedContext tokenValidatedContext, string? tokenIssuer)
         {
             var authorizationHeader = tokenValidatedContext.HttpContext.Request.Headers.Authorization.ToString();
             if (!authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
@@ -106,45 +92,18 @@ namespace Musify.Api.Authentication
             if (accessToken.Length == 0)
                 return null;
 
-            try
-            {
-                var client = httpClientFactory.CreateClient();
-                var request = new HttpRequestMessage(
-                    HttpMethod.Get,
-                    $"{authenticationConfiguration.IssuerAddress.TrimEnd('/')}/oidc/v1/userinfo")
-                {
-                    Headers = { Authorization = new AuthenticationHeaderValue("Bearer", accessToken) }
-                };
-
-                // Zitadel only accepts a token for the address it was issued under. A token issued for another
-                // accepted address (a device on the local network) names it here, since this call goes through the
-                // configured internal address.
-                if (!string.IsNullOrEmpty(tokenIssuer)
-                    && !string.Equals(tokenIssuer.TrimEnd('/'), authenticationConfiguration.IssuerAddress.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
-                    && Uri.TryCreate(tokenIssuer, UriKind.Absolute, out var issuerUri))
-                {
-                    request.Headers.Add("x-zitadel-public-host", issuerUri.Authority);
-                }
-
-                var response = await client.SendAsync(request, cancellationToken);
-                if (!response.IsSuccessStatusCode)
-                {
-                    logger.LogDebug("Userinfo request returned {StatusCode}", response.StatusCode);
-                    return null;
-                }
-
-                return await response.Content.ReadFromJsonAsync<UserInfoResponse>(cancellationToken);
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(exception, "Failed to fetch userinfo from identity provider");
-                return null;
-            }
+            return await userInfoClient.GetAsync(
+                accessToken,
+                tokenIssuer,
+                tokenValidatedContext.HttpContext.RequestAborted);
         }
 
         public override Task AuthenticationFailed(AuthenticationFailedContext context)
         {
-            logger.LogWarning(context.Exception, "JWT authentication failed");
+            // A client that leaves cancels the validation: the token is not at fault.
+            if (!context.HttpContext.RequestAborted.IsCancellationRequested)
+                logger.LogWarning(context.Exception, "JWT authentication failed");
+
             return Task.CompletedTask;
         }
 

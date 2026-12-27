@@ -13,7 +13,7 @@ namespace Musify.Api.Authentication
             services.AddValidatedOptions<AuthenticationConfiguration>(configuration, AuthenticationConfiguration.SectionName);
 
             services.AddMemoryCache();
-            services.AddHttpClient();
+            services.AddHttpClient<UserInfoClient>(client => client.Timeout = UserInfoClient.RequestTimeout);
             services.AddScoped<JwtBearerEventsHandler>();
             services.AddTransient<IClaimsTransformation, ZitadelRolesClaimsTransformation>();
             services.ConfigureOptions<JwtBearerOptionsSetup>();

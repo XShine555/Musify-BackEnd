@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Musify.Api.Authentication;
@@ -31,6 +32,10 @@ namespace Musify.Api.Tests.Authentication
 
         readonly StubUserInfoHandler _userInfo = new StubUserInfoHandler { Body = Profile };
 
+        readonly CancellationTokenSource _requestAborted = new CancellationTokenSource();
+
+        readonly ILogger<JwtBearerEventsHandler> _logger = Substitute.For<ILogger<JwtBearerEventsHandler>>();
+
         readonly HttpClient _httpClient;
 
         readonly MemoryCache _cache;
@@ -45,16 +50,13 @@ namespace Musify.Api.Tests.Authentication
         {
             _httpClient.Dispose();
             _cache.Dispose();
+            _requestAborted.Dispose();
         }
 
         async Task ValidateTokenAsync(params Claim[] claims)
         {
-            var httpClientFactory = Substitute.For<IHttpClientFactory>();
-            httpClientFactory.CreateClient(Arg.Any<string>()).Returns(_httpClient);
-            var handler = new JwtBearerEventsHandler(
-                _mediator,
-                _cache,
-                httpClientFactory,
+            var userInfoClient = new UserInfoClient(
+                _httpClient,
                 new AuthenticationConfiguration
                 {
                     MetadataAddress = $"{Issuer}/.well-known/openid-configuration",
@@ -65,9 +67,10 @@ namespace Musify.Api.Tests.Authentication
                     TokenEndpoint = $"{Issuer}/token",
                     Scopes = ["openid"]
                 },
-                NullLogger<JwtBearerEventsHandler>.Instance);
+                NullLogger<UserInfoClient>.Instance);
+            var handler = new JwtBearerEventsHandler(_mediator, _cache, userInfoClient, _logger);
 
-            var httpContext = new DefaultHttpContext();
+            var httpContext = new DefaultHttpContext { RequestAborted = _requestAborted.Token };
             httpContext.Request.Headers.Authorization = "Bearer token";
             var context = new TokenValidatedContext(
                 httpContext,
@@ -110,6 +113,42 @@ namespace Musify.Api.Tests.Authentication
 
             await ReceivedSyncAsync(1, command =>
                 command.Id == 42 && command.Name == "Name In Token" && !command.HasIdentityProfile);
+        }
+
+        [Fact]
+        public async Task TokenValidated_IdentityProviderDoesNotAnswerInTime_MarksTheProfileAsMissing()
+        {
+            _httpClient.Timeout = TimeSpan.FromMilliseconds(50);
+            _userInfo.NeverAnswers = true;
+
+            await ValidateTokenAsync(Subject);
+
+            await ReceivedSyncAsync(1, command => command.Id == 42 && !command.HasIdentityProfile);
+        }
+
+        [Fact]
+        public async Task TokenValidated_ClientLeavesDuringTheProfileRequest_StopsWithoutSyncing()
+        {
+            _userInfo.NeverAnswers = true;
+            _requestAborted.CancelAfter(TimeSpan.FromMilliseconds(50));
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ValidateTokenAsync(Subject));
+            await _mediator.DidNotReceive().Send(Arg.Any<SyncUserCommand>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task TokenValidated_ClientLeavesDuringTheSync_DoesNotLogAnError()
+        {
+            _mediator.Send(Arg.Any<SyncUserCommand>(), Arg.Any<CancellationToken>())
+                .Returns<SyncUserResult>(_ =>
+                {
+                    _requestAborted.Cancel();
+                    throw new OperationCanceledException(_requestAborted.Token);
+                });
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ValidateTokenAsync(Subject));
+
+            Assert.Empty(_logger.ReceivedCalls());
         }
 
         [Fact]
@@ -185,19 +224,24 @@ namespace Musify.Api.Tests.Authentication
 
             public required string Body { get; init; }
 
+            public bool NeverAnswers { get; set; }
+
             public string? RequestedUrl { get; private set; }
 
             public string? RequestedHost { get; private set; }
 
-            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 RequestedUrl = request.RequestUri?.ToString();
                 RequestedHost = request.Headers.TryGetValues("x-zitadel-public-host", out var hosts) ? hosts.Single() : null;
 
-                return Task.FromResult(new HttpResponseMessage(Status)
+                if (NeverAnswers)
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+
+                return new HttpResponseMessage(Status)
                 {
                     Content = new StringContent(Body, Encoding.UTF8, "application/json")
-                });
+                };
             }
         }
 

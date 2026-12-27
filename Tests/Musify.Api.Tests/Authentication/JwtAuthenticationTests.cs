@@ -47,6 +47,14 @@ namespace Musify.Api.Tests.Authentication
         }
 
         [Fact]
+        public void ProfileRequest_HasAShortTimeLimit()
+        {
+            using var client = fixture.Services.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(UserInfoClient));
+
+            Assert.Equal(TimeSpan.FromSeconds(5), client.Timeout);
+        }
+
+        [Fact]
         public async Task ValidToken_IsAcceptedAndProvisionsTheUser()
         {
             var status = await GetStatusAsync(ValidDescriptor, ProtectedPath);
