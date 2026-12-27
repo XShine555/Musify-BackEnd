@@ -1,13 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
-using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
-using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -24,14 +22,10 @@ namespace Musify.Application.Tests.Tracks
                 .Returns("https://storage.musify.test/presigned-upload");
 
             return new RequestTrackPictureUploadCommandHandler(
-                Database,
-                new UploadIntentValidator(Database, _storageService, TestClock.Create()),
-                _storageService,
-                NoOpLogger<RequestTrackPictureUploadCommandHandler>(),
-                TestConfigurations.Storage(),
-                TestConfigurations.Track(),
-                uploadIntentConfig ?? TestConfigurations.UploadIntent(),
-                TestClock.Create());
+                TestUploadIntentIssuer.Create(
+                    Database,
+                    _storageService,
+                    uploadIntentConfig ?? TestConfigurations.UploadIntent()));
         }
 
         [Fact]
@@ -40,7 +34,7 @@ namespace Musify.Application.Tests.Tracks
             var user = TestEntities.User();
             await SeedAsync(user);
 
-            var command = new RequestTrackPictureUploadCommand(user.Id, ".WEBP", "image/webp");
+            var command = new RequestTrackPictureUploadCommand(user.Id, ".WEBP", "image/webp", ExpectedSizeBytes: null);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -57,7 +51,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_UserMissing_ReturnsNotFound()
         {
-            var command = new RequestTrackPictureUploadCommand(404, "webp", "image/webp");
+            var command = new RequestTrackPictureUploadCommand(404, "webp", "image/webp", ExpectedSizeBytes: null);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 

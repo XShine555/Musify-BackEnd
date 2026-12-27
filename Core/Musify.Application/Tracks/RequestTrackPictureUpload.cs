@@ -1,15 +1,7 @@
-using System.Data;
 using Mediator;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Musify.Application.Configuration;
-using Musify.Application.Contracts;
+using Musify.Application.Tracks.Responses;
 using Musify.Application.Services;
 using Musify.Application.Shared.Results;
-using Musify.Application.Tracks.Responses;
-using Musify.Domain.Entities.Tracks;
-using Musify.Domain.Entities.Uploads;
-using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
@@ -20,96 +12,39 @@ namespace Musify.Application.Tracks
         long UserId,
         string FileType,
         string ContentType,
-        long? ExpectedSizeBytes = null)
+        long? ExpectedSizeBytes)
         : ICommand<RequestTrackPictureUploadResult>;
 
-    public class RequestTrackPictureUploadCommandHandler(
-        IDatabase database,
-        UploadIntentValidator uploadIntentValidator,
-        IStorageService storageService,
-        ILogger<RequestTrackPictureUploadCommandHandler> logger,
-        ApplicationStorageConfiguration storageConfiguration,
-        TrackConfiguration trackConfiguration,
-        UploadIntentConfiguration uploadIntentConfiguration,
-        TimeProvider timeProvider)
+    public class RequestTrackPictureUploadCommandHandler(UploadIntentIssuer uploadIntentIssuer)
         : ICommandHandler<RequestTrackPictureUploadCommand, RequestTrackPictureUploadResult>
     {
         public async ValueTask<RequestTrackPictureUploadResult> Handle(
             RequestTrackPictureUploadCommand request,
             CancellationToken cancellationToken)
         {
-            var userExists = await database.Users
-                .AsNoTracking()
-                .AnyAsync(user => user.Id == request.UserId, cancellationToken);
-            if (!userExists)
+            var picture = new UploadRequest(
+                UploadIntentPurpose.TrackPicture,
+                request.FileType,
+                request.ContentType,
+                request.ExpectedSizeBytes);
+            var result = await uploadIntentIssuer.IssueAsync(request.UserId, [picture], cancellationToken);
+
+            return result switch
             {
-                logger.LogWarning("User {UserId} not found", request.UserId);
-                return new NotFound($"User {request.UserId} not found");
-            }
-
-            var expectedSizeBytes = request.ExpectedSizeBytes
-                ?? uploadIntentConfiguration.DefaultExpectedPictureSizeBytes;
-            var objectName = $"{Guid.NewGuid()}.{request.FileType.TrimStart('.').ToLowerInvariant()}";
-            var tempKey = trackConfiguration.Routes.BuildTemporalUploadPath(
-                uploadIntentConfiguration.TemporalRootPrefix,
-                request.UserId,
-                objectName);
-
-            try
-            {
-                var uploadUrl = await storageService.GetUploadUrlAsync(
-                    storageConfiguration.Bucket,
-                    tempKey,
-                    request.ContentType,
-                    TimeSpan.FromSeconds(uploadIntentConfiguration.UploadUrlExpiresInSeconds),
-                    cancellationToken);
-
-                await using var transaction = await database.BeginTransactionAsync(
-                    IsolationLevel.Serializable,
-                    cancellationToken);
-
-                var quotaCheck = await uploadIntentValidator.CheckQuotaAsync(
-                    uploadIntentConfiguration,
-                    request.UserId,
-                    expectedSizeBytes,
-                    1,
-                    cancellationToken);
-                if (quotaCheck is ValidationFailed quotaFailure)
-                    return quotaFailure;
-
-                var intent = new UploadIntent
-                {
-                    CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
-                    UserId = request.UserId,
-                    Bucket = storageConfiguration.Bucket,
-                    Key = tempKey,
-                    ObjectName = objectName,
-                    ContentType = request.ContentType,
-                    ExpectedSizeBytes = expectedSizeBytes,
-                    Purpose = UploadIntentPurpose.TrackPicture,
-                    ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddSeconds(uploadIntentConfiguration.UploadIntentExpiresInSeconds)
-                };
-
-                await database.UploadIntents.AddAsync(intent, cancellationToken);
-                await database.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-
-                logger.LogInformation("Issued track picture upload intent {IntentId} for user {UserId}", intent.Id, request.UserId);
-
-                return new TrackPictureUploadResponse(
-                    intent.Id,
-                    storageConfiguration.Bucket,
-                    tempKey,
-                    objectName,
-                    request.ContentType,
-                    uploadIntentConfiguration.UploadUrlExpiresInSeconds,
-                    uploadUrl);
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Failed to generate track picture upload URL for user {UserId}", request.UserId);
-                return new Failure("Failed to generate upload URL");
-            }
+                IReadOnlyList<IssuedUpload> uploads => ToResponse(uploads.Single()),
+                NotFound error => error,
+                Failure error => error,
+                ValidationFailed error => error,
+            };
         }
+
+        static TrackPictureUploadResponse ToResponse(IssuedUpload upload) => new TrackPictureUploadResponse(
+            upload.IntentId,
+            upload.Bucket,
+            upload.Key,
+            upload.ObjectName,
+            upload.ContentType,
+            upload.ExpiresInSeconds,
+            upload.UploadUrl);
     }
 }

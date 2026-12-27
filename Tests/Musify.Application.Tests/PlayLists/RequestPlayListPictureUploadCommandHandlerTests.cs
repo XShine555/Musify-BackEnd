@@ -3,10 +3,8 @@ using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Responses;
-using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
-using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -23,14 +21,10 @@ namespace Musify.Application.Tests.PlayLists
                 .Returns("https://storage.musify.test/presigned-upload");
 
             return new RequestPlayListPictureUploadCommandHandler(
-                Database,
-                new UploadIntentValidator(Database, _storageService, TestClock.Create()),
-                _storageService,
-                NoOpLogger<RequestPlayListPictureUploadCommandHandler>(),
-                TestConfigurations.Storage(),
-                TestConfigurations.PlayList(),
-                uploadIntentConfig ?? TestConfigurations.UploadIntent(),
-                TestClock.Create());
+                TestUploadIntentIssuer.Create(
+                    Database,
+                    _storageService,
+                    uploadIntentConfig ?? TestConfigurations.UploadIntent()));
         }
 
         [Fact]
@@ -39,7 +33,7 @@ namespace Musify.Application.Tests.PlayLists
             var user = TestEntities.User();
             await SeedAsync(user);
 
-            var command = new RequestPlayListPictureUploadCommand(user.Id, "webp", "image/webp");
+            var command = new RequestPlayListPictureUploadCommand(user.Id, "webp", "image/webp", ExpectedSizeBytes: null);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -51,7 +45,7 @@ namespace Musify.Application.Tests.PlayLists
         [Fact]
         public async Task Handle_UserMissing_ReturnsNotFound()
         {
-            var command = new RequestPlayListPictureUploadCommand(404, "webp", "image/webp");
+            var command = new RequestPlayListPictureUploadCommand(404, "webp", "image/webp", ExpectedSizeBytes: null);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 

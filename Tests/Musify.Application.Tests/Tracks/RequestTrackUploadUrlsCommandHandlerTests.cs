@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
-using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
@@ -24,14 +23,10 @@ namespace Musify.Application.Tests.Tracks
                 .Returns("https://storage.musify.test/presigned-upload");
 
             return new RequestTrackUploadUrlsCommandHandler(
-                Database,
-                new UploadIntentValidator(Database, _storageService, TestClock.Create()),
-                _storageService,
-                NoOpLogger<RequestTrackUploadUrlsCommandHandler>(),
-                TestConfigurations.Storage(),
-                TestConfigurations.Track(),
-                uploadIntentConfig ?? TestConfigurations.UploadIntent(),
-                TestClock.Create());
+                TestUploadIntentIssuer.Create(
+                    Database,
+                    _storageService,
+                    uploadIntentConfig ?? TestConfigurations.UploadIntent()));
         }
 
         [Fact]
@@ -40,7 +35,7 @@ namespace Musify.Application.Tests.Tracks
             var user = TestEntities.User();
             await SeedAsync(user);
 
-            var command = new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg");
+            var command = new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg", null, null);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -57,7 +52,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_UserMissing_ReturnsNotFound()
         {
-            var command = new RequestTrackUploadUrlsCommand(404, "webp", "image/webp", "mp3", "audio/mpeg");
+            var command = new RequestTrackUploadUrlsCommand(404, "webp", "image/webp", "mp3", "audio/mpeg", null, null);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -73,7 +68,7 @@ namespace Musify.Application.Tests.Tracks
             var user = TestEntities.User();
             await SeedAsync(user, TestEntities.UploadIntent(user.Id));
 
-            var command = new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg");
+            var command = new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg", null, null);
 
             var result = await CreateHandler(config).Handle(command, TestContext.Current.CancellationToken);
 
@@ -91,7 +86,7 @@ namespace Musify.Application.Tests.Tracks
             config.UploadIntentExpiresInSeconds = 1800;
 
             var result = await CreateHandler(config).Handle(
-                new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg"),
+                new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg", null, null),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(120, result.AssertSuccess<TrackUploadUrlsResponse>().ExpiresInSeconds);
@@ -112,7 +107,7 @@ namespace Musify.Application.Tests.Tracks
                 .Do(_ => cancellation.Cancel());
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                handler.Handle(new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg"), cancellation.Token).AsTask());
+                handler.Handle(new RequestTrackUploadUrlsCommand(user.Id, "webp", "image/webp", "mp3", "audio/mpeg", null, null), cancellation.Token).AsTask());
         }
     }
 }
