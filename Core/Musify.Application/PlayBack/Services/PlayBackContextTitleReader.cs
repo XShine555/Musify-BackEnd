@@ -17,7 +17,7 @@ namespace Musify.Application.PlayBack.Services
         {
             return context switch
             {
-                PlaylistPlayBackContext playList => await ReadPlayListAsync(userId, playList.Id, cancellationToken),
+                PlayListPlayBackContext playList => await ReadPlayListAsync(userId, playList.Id, cancellationToken),
                 AlbumPlayBackContext album => await database.Albums
                     .Where(candidate => candidate.Id == album.Id && candidate.LifeCycleStatus == LifeCycleStatus.Active)
                     .Select(candidate => candidate.Title)

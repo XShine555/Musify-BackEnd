@@ -94,7 +94,7 @@ namespace Musify.Application.PlayBack.Services
             session.ContextType = context.Type;
             switch (context)
             {
-                case PlaylistPlayBackContext playList:
+                case PlayListPlayBackContext playList:
                     session.ContextId = playList.Id;
                     break;
                 case AlbumPlayBackContext album:
@@ -153,7 +153,7 @@ namespace Musify.Application.PlayBack.Services
             {
                 PlayBackContextKind.None => null,
                 PlayBackContextKind.Playlist when session.ContextId.HasValue =>
-                    new PlaylistPlayBackContext(session.ContextId.Value),
+                    new PlayListPlayBackContext(session.ContextId.Value),
                 PlayBackContextKind.Album when session.ContextId.HasValue =>
                     new AlbumPlayBackContext(session.ContextId.Value),
                 PlayBackContextKind.Mix when session.ContextId.HasValue =>

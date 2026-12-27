@@ -127,7 +127,7 @@ namespace Musify.Application.PlayBack.Services
         {
             switch (context)
             {
-                case PlaylistPlayBackContext playList:
+                case PlayListPlayBackContext playList:
                     WriteToken(writer, "playlist");
                     WriteGuid(writer, playList.Id);
                     break;

@@ -41,7 +41,7 @@ namespace Musify.Application.Tests.PlayBack
         public void MissingSourceItem_ReturnsValidationForANonemptyContext()
         {
             var entry = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 0, PlayBackEntryOrigin.Playlist);
-            var command = Start(new PlaylistPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(Guid.NewGuid()));
+            var command = Start(new PlayListPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(Guid.NewGuid()));
 
             var result = _queue.Apply(new PlayBackState(), command, [entry], TestClock.Now, isActiveDeviceOnline: false);
 
@@ -57,7 +57,7 @@ namespace Musify.Application.Tests.PlayBack
             var secondSourceId = Guid.NewGuid();
             var second = new QueueEntry(Guid.NewGuid(), trackId, secondSourceId, 1, PlayBackEntryOrigin.Playlist);
             var state = new PlayBackState();
-            var command = Start(new PlaylistPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(secondSourceId));
+            var command = Start(new PlayListPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(secondSourceId));
 
             var result = _queue.Apply(state, command, [first, second], TestClock.Now, isActiveDeviceOnline: false);
 

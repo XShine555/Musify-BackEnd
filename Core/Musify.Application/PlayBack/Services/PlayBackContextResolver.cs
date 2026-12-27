@@ -41,7 +41,7 @@ namespace Musify.Application.PlayBack.Services
         {
             return context switch
             {
-                PlaylistPlayBackContext playList => await ResolvePlaylistAsync(userId, playList.Id, cancellationToken),
+                PlayListPlayBackContext playList => await ResolvePlayListAsync(userId, playList.Id, cancellationToken),
                 AlbumPlayBackContext album => await ResolveAlbumAsync(album.Id, cancellationToken),
                 MixPlayBackContext mix => await ResolveMixAsync(userId, mix.Id, cancellationToken),
                 FavoritesPlayBackContext => await ResolveFavoritesAsync(userId, cancellationToken),
@@ -52,15 +52,15 @@ namespace Musify.Application.PlayBack.Services
             };
         }
 
-        async Task<PlayBackEntriesResult> ResolvePlaylistAsync(
+        async Task<PlayBackEntriesResult> ResolvePlayListAsync(
             long userId,
-            Guid playlistId,
+            Guid playListId,
             CancellationToken cancellationToken)
         {
             var playList = await database.PlayLists
                 .AsNoTracking()
                 .SingleOrDefaultAsync(
-                    candidate => candidate.Id == playlistId && candidate.LifeCycleStatus == LifeCycleStatus.Active,
+                    candidate => candidate.Id == playListId && candidate.LifeCycleStatus == LifeCycleStatus.Active,
                     cancellationToken);
             if (playList == null)
                 return new NotFound("PlayList is not accessible.");
@@ -69,7 +69,7 @@ namespace Musify.Application.PlayBack.Services
                 return new NotFound("PlayList is not accessible.");
 
             return await database.PlayListHasTracks
-                .Where(entry => entry.PlayListId == playlistId)
+                .Where(entry => entry.PlayListId == playListId)
                 .OrderBy(entry => entry.Position)
                 .ThenBy(entry => entry.Id)
                 .Select(entry => new QueueEntry(Guid.NewGuid(), entry.TrackId, entry.Id, entry.Position, PlayBackEntryOrigin.Playlist))

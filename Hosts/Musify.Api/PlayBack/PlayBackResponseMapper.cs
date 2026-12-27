@@ -36,7 +36,7 @@ namespace Musify.Api.PlayBack
 
         static PlayBackContextDto ToResponse(PlayBackContext value) => value switch
         {
-            PlaylistPlayBackContext playList => new PlaylistPlayBackContextDto(playList.Id),
+            PlayListPlayBackContext playList => new PlaylistPlayBackContextDto(playList.Id),
             AlbumPlayBackContext album => new AlbumPlayBackContextDto(album.Id),
             MixPlayBackContext mix => new MixPlayBackContextDto(mix.Id),
             TrackPlayBackContext track => new TrackPlayBackContextDto(track.Id),

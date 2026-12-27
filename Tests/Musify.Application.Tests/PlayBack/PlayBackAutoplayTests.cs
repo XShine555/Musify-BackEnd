@@ -313,7 +313,7 @@ namespace Musify.Application.Tests.PlayBack
                 new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playList.Id, TrackId = tracks[0].Id, Position = 0 });
 
             var visible = await ExecuteAsync(new StartPlayBackOperation(
-                new PlaylistPlayBackContext(playList.Id),
+                new PlayListPlayBackContext(playList.Id),
                 new BeginningPlayBackStart(), Shuffle: false));
             Assert.Equal(playList.Name, visible.ContextTitle);
 

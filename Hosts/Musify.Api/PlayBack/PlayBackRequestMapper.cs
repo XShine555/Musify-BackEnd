@@ -48,7 +48,7 @@ namespace Musify.Api.PlayBack
             FavoritesPlayBackContextDto => new FavoritesPlayBackContext(),
             LibraryPlayBackContextDto library => new LibraryPlayBackContext(library.Sort),
             MixPlayBackContextDto mix => new MixPlayBackContext(mix.Id),
-            PlaylistPlayBackContextDto playList => new PlaylistPlayBackContext(playList.Id),
+            PlaylistPlayBackContextDto playList => new PlayListPlayBackContext(playList.Id),
             SelectionPlayBackContextDto selection => new SelectionPlayBackContext(selection.TrackIds),
             TrackPlayBackContextDto track => new TrackPlayBackContext(track.Id),
             _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack payload.")

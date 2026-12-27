@@ -283,7 +283,7 @@ namespace Musify.Application.Tests.PlayBack
             var secondEntry = new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = second.Id, Position = 1 };
             await SeedAsync(playlist, firstEntry, secondEntry);
 
-            var started = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new SourceItemPlayBackStart(secondEntry.Id), Shuffle: false)), Token);
+            var started = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new PlayListPlayBackContext(playlist.Id), new SourceItemPlayBackStart(secondEntry.Id), Shuffle: false)), Token);
             started.AssertSuccess();
             Assert.Equal(2, started.AssertSuccess<PlayBackSnapShot>().State.Items.Count);
             Assert.Equal(secondEntry.Id, started.AssertSuccess<PlayBackSnapShot>().State.Items.Single(i => i.Id == started.AssertSuccess<PlayBackSnapShot>().State.CurrentEntryId).SourceItemId);
@@ -418,7 +418,7 @@ namespace Musify.Application.Tests.PlayBack
             var (first, _) = await SeedTracksAsync();
             var playlist = TestEntities.PlayList(1);
             await SeedAsync(playlist);
-            var denied = await ExecuteAndReadAsync(2, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new BeginningPlayBackStart(), Shuffle: false)), Token);
+            var denied = await ExecuteAndReadAsync(2, Command(new StartPlayBackOperation(new PlayListPlayBackContext(playlist.Id), new BeginningPlayBackStart(), Shuffle: false)), Token);
             Assert.IsAssignableFrom<NotFound>(denied.Value);
             first.Audio.TranscodeStatus = ProcessingStatus.Pending;
             await Database.SaveChangesAsync(Token);

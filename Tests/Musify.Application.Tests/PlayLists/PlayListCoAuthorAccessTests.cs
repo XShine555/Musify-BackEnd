@@ -354,7 +354,7 @@ namespace Musify.Application.Tests.PlayLists
                 TestEntities.PlayListCoAuthor(playList, coAuthor, owner),
                 TestEntities.PlayListCoAuthor(playList, pending, owner, CoAuthorStatus.Pending));
             var resolver = new PlayBackContextResolver(Database, Access, TestConfigurations.PlayBack());
-            var context = new PlaylistPlayBackContext(playList.Id);
+            var context = new PlayListPlayBackContext(playList.Id);
 
             var asCoAuthor = await resolver.ResolveAsync(coAuthor.Id, context, TestContext.Current.CancellationToken);
             var asPending = await resolver.ResolveAsync(pending.Id, context, TestContext.Current.CancellationToken);

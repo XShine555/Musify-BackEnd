@@ -109,7 +109,7 @@ namespace Musify.Api.Tests.PlayBack
         public static IEnumerable<TheoryDataRow<string, PlayBackContext>> Contexts()
         {
             yield return new TheoryDataRow<string, PlayBackContext>(
-                $$"""{"type":"Playlist","id":"{{EntryId}}"}""", new PlaylistPlayBackContext(_entryId));
+                $$"""{"type":"Playlist","id":"{{EntryId}}"}""", new PlayListPlayBackContext(_entryId));
             yield return new TheoryDataRow<string, PlayBackContext>(
                 $$"""{"type":"Album","id":"{{EntryId}}"}""", new AlbumPlayBackContext(_entryId));
             yield return new TheoryDataRow<string, PlayBackContext>(

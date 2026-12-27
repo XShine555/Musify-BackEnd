@@ -60,7 +60,7 @@ namespace Musify.Application.Tests.PlayBack
                 "v1:44FE87489D9E475850E581E86538C222ED8E16EFAF7DFE0E5A43AAB4B1B56BB5"];
             yield return [new SettingsPlayBackOperation([new RepeatPlayBackSetting(PlayBackRepeatMode.Track), new ShufflePlayBackSetting(Shuffle: true)]),
                 "v2:3936F1A13D37EF3C5949620BFD32C8C6124E31C5F0EE793CA25E69BE0E5181C4"];
-            yield return [new StartPlayBackOperation(new PlaylistPlayBackContext(_entryId), new BeginningPlayBackStart(), Shuffle: false),
+            yield return [new StartPlayBackOperation(new PlayListPlayBackContext(_entryId), new BeginningPlayBackStart(), Shuffle: false),
                 "v1:905677BB3D224EE00A6341BE3FE4212A513104DABF5DBCA716B688921E1D2675"];
             yield return [new StartPlayBackOperation(new AlbumPlayBackContext(_entryId), new BeginningPlayBackStart(), Shuffle: false),
                 "v1:2F6EFE37B0A175333DE12A744D1B8D807856228D3FC6F5D4984EC6C38BFDF669"];
@@ -76,7 +76,7 @@ namespace Musify.Application.Tests.PlayBack
                 "v1:AFD1ABEA6FC47915E345C196D03B7C62E0FCA296BE0C70E7539FFC5A517B40A0"];
             yield return [new StartPlayBackOperation(new TrackPlayBackContext(_entryId), new TrackPlayBackStart(_otherId), Shuffle: false),
                 "v1:7C25C38C38BCD14E0D93D94099A6883A0C06EDD4D91CD84C4AC9501583D6D4F4"];
-            yield return [new StartPlayBackOperation(new PlaylistPlayBackContext(_entryId), new SourceItemPlayBackStart(_otherId), Shuffle: false),
+            yield return [new StartPlayBackOperation(new PlayListPlayBackContext(_entryId), new SourceItemPlayBackStart(_otherId), Shuffle: false),
                 "v1:198F51BCA6D50BEB8308C8686421E3947FFDEA465A8B466731EAEAFC277E144B"];
             yield return [new StartPlayBackOperation(new SelectionPlayBackContext([_entryId, _otherId, _entryId]), new BeginningPlayBackStart(), Shuffle: true),
                 "v1:032A74AF1291069BB7325A9856E861AD3BAACC08EBD76457D4DAD02C8C2516C5"];
