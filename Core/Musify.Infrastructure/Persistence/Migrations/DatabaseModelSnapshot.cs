@@ -364,9 +364,9 @@ namespace Musify.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TrackId");
+                    b.HasIndex("TrackId", "IsCounted");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "ListenedAt");
 
                     b.ToTable("ListeningHistory");
                 });

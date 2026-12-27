@@ -132,6 +132,13 @@ namespace Musify.Infrastructure.Persistence
                 .HasIndex(userTrack => new { userTrack.UserId, userTrack.TrackId })
                 .IsUnique();
 
+            modelBuilder.Entity<ListeningHistory>()
+                .HasIndex(history => new { history.UserId, history.ListenedAt });
+
+            // Not filtered by IsCounted: deleting a track also has to find its uncounted listens.
+            modelBuilder.Entity<ListeningHistory>()
+                .HasIndex(history => new { history.TrackId, history.IsCounted });
+
             modelBuilder.Entity<Mix>()
                 .HasIndex(mix => new { mix.UserId, mix.Position });
 

@@ -112,6 +112,24 @@ namespace Musify.Application.Tests.Users
             Assert.Equal(1, result.StreakDays);
         }
 
+        [Theory]
+        [InlineData(GetListeningStatsQueryHandler.StreakBlockDays - 1)]
+        [InlineData(GetListeningStatsQueryHandler.StreakBlockDays)]
+        [InlineData((2 * GetListeningStatsQueryHandler.StreakBlockDays) + 1)]
+        public async Task Handle_LongStreak_CountsEveryDayUntilTheGap(int streakDays)
+        {
+            var user = TestEntities.User();
+            var track = TestEntities.Track(user);
+            var listens = Enumerable.Range(0, streakDays)
+                .Append(streakDays + 1)
+                .Select(daysAgo => TestEntities.ListeningHistory(user.Id, track.Id, TestClock.Now.AddDays(-daysAgo)));
+            await SeedAsync([user, track, .. listens]);
+
+            var result = await GetStatsAsync(user.Id);
+
+            Assert.Equal(streakDays, result.StreakDays);
+        }
+
         [Fact]
         public async Task Handle_NoListenToday_StreakIsZero()
         {
