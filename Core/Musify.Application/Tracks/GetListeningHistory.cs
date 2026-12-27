@@ -35,11 +35,7 @@ namespace Musify.Application.Tracks
 
             var tracksById = await database.Tracks
                 .AsNoTracking()
-                .Include(t => t.Owner)
-                .Include(t => t.Tags)
-                .IncludeAlbums()
-                .Include(t => t.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
-                .ThenInclude(c => c.User)
+                .IncludeResponseDetails()
                 .Where(t => recentTrackIds.Contains(t.Id))
                 .Select(t => new { t.Id, Track = t, ListensCount = t.ListeningHistories.Count(l => l.IsCounted) })
                 .ToDictionaryAsync(t => t.Id, cancellationToken);
