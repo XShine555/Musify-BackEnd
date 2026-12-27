@@ -101,7 +101,7 @@ namespace Musify.Infrastructure.Tests.Persistence
             await ChangeAsync(async database =>
             {
                 var album = await database.Albums.SingleAsync(item => item.Id == _album.Id, Token);
-                album.Pictures = new AlbumPictures
+                album.Pictures = new CoverPictures
                 {
                     OriginalName = "new.webp",
                     SmallName = "new.webp",

@@ -146,6 +146,7 @@ namespace Musify.Application.Tracks
                 TrackId = trackEntity.Id
             }, cancellationToken);
 
+            var images = trackConfiguration.Routes.BuildImageSizes(trackConfiguration.PicturesSizes);
             try
             {
                 await eventBus.PublishAsync(
@@ -159,18 +160,9 @@ namespace Musify.Application.Tracks
                         audioIntent.Key,
                         finalAudioKey,
                         audioProcessedFolderKey,
-                        new ImageSize(
-                            trackConfiguration.Routes.SmallPicturesPath,
-                            trackConfiguration.PicturesSizes.SmallPictureWidth,
-                            trackConfiguration.PicturesSizes.SmallPictureHeight),
-                        new ImageSize(
-                            trackConfiguration.Routes.MediumPicturesPath,
-                            trackConfiguration.PicturesSizes.MediumPictureWidth,
-                            trackConfiguration.PicturesSizes.MediumPictureHeight),
-                        new ImageSize(
-                            trackConfiguration.Routes.LargePicturesPath,
-                            trackConfiguration.PicturesSizes.LargePictureWidth,
-                            trackConfiguration.PicturesSizes.LargePictureHeight)),
+                        images.Small,
+                        images.Medium,
+                        images.Large),
                     cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)

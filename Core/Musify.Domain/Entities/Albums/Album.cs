@@ -26,7 +26,7 @@ namespace Musify.Domain.Entities.Albums
 
         public int? ReleaseYear { get; set; }
 
-        public AlbumPictures? Pictures { get; set; }
+        public CoverPictures? Pictures { get; set; }
 
         [Required]
         public required long OwnerUserId { get; set; }

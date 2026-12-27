@@ -36,7 +36,7 @@ namespace Musify.Application.PlayLists
         UploadIntentConfiguration uploadIntentConfiguration)
         : ICommandHandler<CreatePlayListCommand, CreatePlayListResult>
     {
-        sealed record ResolvedPlayListPictures(PlayListPictures? Pictures, UploadIntent? Intent);
+        sealed record ResolvedPlayListPictures(CoverPictures? Pictures, UploadIntent? Intent);
 
         public async ValueTask<CreatePlayListResult> Handle(CreatePlayListCommand request, CancellationToken cancellationToken)
         {
@@ -133,7 +133,7 @@ namespace Musify.Application.PlayLists
 
             pictureIntent.Consume();
 
-            return new ResolvedPlayListPictures(new PlayListPictures
+            return new ResolvedPlayListPictures(new CoverPictures
             {
                 OriginalName = pictureIntent.ObjectName,
                 OriginalKey = BuildFinalPictureKey(pictureIntent),
@@ -152,6 +152,7 @@ namespace Musify.Application.PlayLists
             string finalPictureKey,
             CancellationToken cancellationToken)
         {
+            var images = playListConfiguration.Routes.BuildImageSizes(playListConfiguration.PicturesSizes);
             try
             {
                 await eventBus.PublishAsync(
@@ -161,18 +162,9 @@ namespace Musify.Application.PlayLists
                         storageConfiguration.Bucket,
                         pictureIntent.Key,
                         finalPictureKey,
-                        new ImageSize(
-                            playListConfiguration.Routes.SmallPicturesPath,
-                            playListConfiguration.PicturesSizes.SmallPictureWidth,
-                            playListConfiguration.PicturesSizes.SmallPictureHeight),
-                        new ImageSize(
-                            playListConfiguration.Routes.MediumPicturesPath,
-                            playListConfiguration.PicturesSizes.MediumPictureWidth,
-                            playListConfiguration.PicturesSizes.MediumPictureHeight),
-                        new ImageSize(
-                            playListConfiguration.Routes.LargePicturesPath,
-                            playListConfiguration.PicturesSizes.LargePictureWidth,
-                            playListConfiguration.PicturesSizes.LargePictureHeight)),
+                        images.Small,
+                        images.Medium,
+                        images.Large),
                     cancellationToken);
                 return null;
             }

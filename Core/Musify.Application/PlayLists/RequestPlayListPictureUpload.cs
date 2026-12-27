@@ -49,7 +49,7 @@ namespace Musify.Application.PlayLists
 
             var objectName = $"{Guid.NewGuid()}.{request.FileType.TrimStart('.').ToLowerInvariant()}";
 
-            var tempKey = playListConfiguration.Routes.BuildTempPicturePath(
+            var tempKey = playListConfiguration.Routes.BuildTemporalUploadPath(
                 uploadIntentConfiguration.TemporalRootPrefix, request.UserId, objectName);
 
             try

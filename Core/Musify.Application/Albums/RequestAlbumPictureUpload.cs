@@ -49,7 +49,7 @@ namespace Musify.Application.Albums
 
             var objectName = $"{Guid.NewGuid()}.{request.FileType.TrimStart('.').ToLowerInvariant()}";
 
-            var tempKey = albumConfiguration.Routes.BuildTempPicturePath(
+            var tempKey = albumConfiguration.Routes.BuildTemporalUploadPath(
                 uploadIntentConfiguration.TemporalRootPrefix, request.UserId, objectName);
 
             try

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Musify.Application.Configuration
 {
-    public class AlbumPicturesSizes
+    public class PictureSizes
     {
         [Range(1, 1024)]
         public int SmallPictureWidth { get; set; } = 128;

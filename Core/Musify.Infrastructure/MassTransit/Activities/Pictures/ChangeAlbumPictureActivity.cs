@@ -49,7 +49,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 album.Pictures?.LargeName);
 
             var previousPictures = album.Pictures;
-            var pictures = new AlbumPictures
+            var pictures = new CoverPictures
             {
                 OriginalName = Path.GetFileName(executeContext.Arguments.OriginalPictureKey),
                 OriginalKey = executeContext.Arguments.OriginalPictureKey,
@@ -111,7 +111,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
             }
         }
 
-        static AlbumPictures? RestorePictures(ChangeAlbumPictureLog log)
+        static CoverPictures? RestorePictures(ChangeAlbumPictureLog log)
         {
             if (log.PreviousOriginalPictureKey == null
                 || log.PreviousSmallPictureKey == null
@@ -121,7 +121,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 return null;
             }
 
-            return new AlbumPictures
+            return new CoverPictures
             {
                 OriginalName = log.PreviousOriginalPictureKey,
                 SmallName = log.PreviousSmallPictureKey,

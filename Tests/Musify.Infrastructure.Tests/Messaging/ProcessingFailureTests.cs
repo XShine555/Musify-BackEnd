@@ -112,7 +112,7 @@ namespace Musify.Infrastructure.Tests.Messaging
         {
             var owner = TestEntities.User();
             // Every size has the name of the original picture until it is processed.
-            var playList = TestEntities.PlayList(owner.Id, pictures: new PlayListPictures
+            var playList = TestEntities.PlayList(owner.Id, pictures: new CoverPictures
             {
                 OriginalName = "original.png",
                 SmallName = "original.png",

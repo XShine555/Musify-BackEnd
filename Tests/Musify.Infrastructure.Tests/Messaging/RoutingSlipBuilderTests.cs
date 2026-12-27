@@ -122,7 +122,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             database.Users.Add(user);
             database.PlayLists.Add(playList);
             Assert.NotNull(playList.Pictures);
-            database.Entry(playList.Pictures).Property(nameof(PlayListPictures.SmallName)).CurrentValue = null;
+            database.Entry(playList.Pictures).Property(nameof(CoverPictures.SmallName)).CurrentValue = null;
             await database.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var slip = (await new DeletePlayListRoutingSlipBuilder(database, new PlayListConfiguration(),

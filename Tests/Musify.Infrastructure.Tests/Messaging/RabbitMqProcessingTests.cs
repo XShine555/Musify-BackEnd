@@ -45,7 +45,7 @@ namespace Musify.Infrastructure.Tests.Messaging
             var database = scope.ServiceProvider.GetRequiredService<Database>();
             var user = TestEntities.User(Random.Shared.NextInt64(1, long.MaxValue));
             // A new album has the name of its original picture in every size until it is processed.
-            var album = TestEntities.Album(user.Id, pictures: new AlbumPictures
+            var album = TestEntities.Album(user.Id, pictures: new CoverPictures
             {
                 OriginalName = "original.png",
                 SmallName = "original.png",

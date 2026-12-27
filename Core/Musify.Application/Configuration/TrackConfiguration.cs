@@ -11,6 +11,6 @@ namespace Musify.Application.Configuration
         public TrackRoutes Routes { get; set; } = new TrackRoutes();
 
         [Required]
-        public TrackPicturesSizes PicturesSizes { get; set; } = new TrackPicturesSizes();
+        public PictureSizes PicturesSizes { get; set; } = new PictureSizes();
     }
 }

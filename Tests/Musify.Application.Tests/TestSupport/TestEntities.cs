@@ -87,7 +87,7 @@ namespace Musify.Application.Tests.TestSupport
             return track;
         }
 
-        public static PlayListPictures PlayListPictures() => new PlayListPictures()
+        public static CoverPictures PlayListPictures() => new CoverPictures()
         {
             OriginalName = "original.webp",
             SmallName = "small.webp",
@@ -99,7 +99,7 @@ namespace Musify.Application.Tests.TestSupport
             long userId,
             string name = "Test Playlist",
             string? description = null,
-            PlayListPictures? pictures = null,
+            CoverPictures? pictures = null,
             LifeCycleStatus lifeCycleStatus = LifeCycleStatus.Active,
             PlaylistVisibility visibility = PlaylistVisibility.Private) =>
             new()
@@ -113,7 +113,7 @@ namespace Musify.Application.Tests.TestSupport
                 Visibility = visibility
             };
 
-        public static AlbumPictures AlbumPictures() => new AlbumPictures()
+        public static CoverPictures AlbumPictures() => new CoverPictures()
         {
             OriginalName = "original.webp",
             SmallName = "small.webp",
@@ -126,7 +126,7 @@ namespace Musify.Application.Tests.TestSupport
             string title = "Test Album",
             string? description = null,
             int? releaseYear = 2024,
-            AlbumPictures? pictures = null) =>
+            CoverPictures? pictures = null) =>
             new()
             {
                 Title = title,

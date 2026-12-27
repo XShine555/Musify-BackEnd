@@ -11,6 +11,6 @@ namespace Musify.Application.Configuration
         public AlbumRoutes Routes { get; set; } = new AlbumRoutes();
 
         [Required]
-        public AlbumPicturesSizes PicturesSizes { get; set; } = new AlbumPicturesSizes();
+        public PictureSizes PicturesSizes { get; set; } = new PictureSizes();
     }
 }

@@ -24,24 +24,17 @@ namespace Musify.Application.Tracks.Services
                 $"track {track.Id}",
                 pictureIntent =>
                 {
+                    var images = trackConfiguration.Routes.BuildImageSizes(trackConfiguration.PicturesSizes);
+
                     return new ChangeTrackPictureSourceEvent(
                         track.Id,
                         pictureIntent.Id,
                         storageConfiguration.Bucket,
                         pictureIntent.Key,
                         trackConfiguration.Routes.BuildOriginalPicturePath(track.OwnerUserId, pictureIntent.ObjectName),
-                        new ImageSize(
-                            trackConfiguration.Routes.SmallPicturesPath,
-                            trackConfiguration.PicturesSizes.SmallPictureWidth,
-                            trackConfiguration.PicturesSizes.SmallPictureHeight),
-                        new ImageSize(
-                            trackConfiguration.Routes.MediumPicturesPath,
-                            trackConfiguration.PicturesSizes.MediumPictureWidth,
-                            trackConfiguration.PicturesSizes.MediumPictureHeight),
-                        new ImageSize(
-                            trackConfiguration.Routes.LargePicturesPath,
-                            trackConfiguration.PicturesSizes.LargePictureWidth,
-                            trackConfiguration.PicturesSizes.LargePictureHeight));
+                        images.Small,
+                        images.Medium,
+                        images.Large);
                 },
                 cancellationToken);
     }

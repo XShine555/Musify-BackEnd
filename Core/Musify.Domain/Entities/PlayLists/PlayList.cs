@@ -27,7 +27,7 @@ namespace Musify.Domain.Entities.PlayLists
         [MaxLength(256)]
         public string? Description { get; set; }
 
-        public PlayListPictures? Pictures { get; set; }
+        public CoverPictures? Pictures { get; set; }
 
         [Required]
         public LifeCycleStatus LifeCycleStatus { get; set; } = LifeCycleStatus.Active;

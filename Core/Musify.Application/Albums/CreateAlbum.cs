@@ -70,7 +70,7 @@ namespace Musify.Application.Albums
                 NormalizedTitle = title.ToUpperInvariant(),
                 Description = request.Description,
                 ReleaseYear = request.ReleaseYear,
-                Pictures = new AlbumPictures
+                Pictures = new CoverPictures
                 {
                     OriginalName = intent.ObjectName,
                     OriginalKey = finalPictureKey,
@@ -119,6 +119,7 @@ namespace Musify.Application.Albums
             string finalPictureKey,
             CancellationToken cancellationToken)
         {
+            var images = albumConfiguration.Routes.BuildImageSizes(albumConfiguration.PicturesSizes);
             try
             {
                 await eventBus.PublishAsync(
@@ -128,18 +129,9 @@ namespace Musify.Application.Albums
                         storageConfiguration.Bucket,
                         pictureIntent.Key,
                         finalPictureKey,
-                        new ImageSize(
-                            albumConfiguration.Routes.SmallPicturesPath,
-                            albumConfiguration.PicturesSizes.SmallPictureWidth,
-                            albumConfiguration.PicturesSizes.SmallPictureHeight),
-                        new ImageSize(
-                            albumConfiguration.Routes.MediumPicturesPath,
-                            albumConfiguration.PicturesSizes.MediumPictureWidth,
-                            albumConfiguration.PicturesSizes.MediumPictureHeight),
-                        new ImageSize(
-                            albumConfiguration.Routes.LargePicturesPath,
-                            albumConfiguration.PicturesSizes.LargePictureWidth,
-                            albumConfiguration.PicturesSizes.LargePictureHeight)),
+                        images.Small,
+                        images.Medium,
+                        images.Large),
                     cancellationToken);
                 return null;
             }

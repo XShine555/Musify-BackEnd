@@ -112,7 +112,7 @@ namespace Musify.Infrastructure.Tests.Persistence
 
         static Album CreateFailedAlbum(long userId, string smallName)
         {
-            var album = TestEntities.Album(userId, pictures: new AlbumPictures
+            var album = TestEntities.Album(userId, pictures: new CoverPictures
             {
                 OriginalName = "cover.webp",
                 SmallName = smallName,
@@ -126,7 +126,7 @@ namespace Musify.Infrastructure.Tests.Persistence
 
         static PlayList CreateFailedPlayList(long userId, string smallName) => TestEntities.PlayList(
             userId,
-            pictures: new PlayListPictures
+            pictures: new CoverPictures
             {
                 OriginalName = "cover.webp",
                 SmallName = smallName,

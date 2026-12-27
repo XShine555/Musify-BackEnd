@@ -55,9 +55,9 @@ namespace Musify.Application.Tracks
             var pictureObjectName = $"{Guid.NewGuid()}.{request.PictureFileType.TrimStart('.').ToLowerInvariant()}";
             var audioObjectName = $"{Guid.NewGuid()}.{request.AudioFileType.TrimStart('.').ToLowerInvariant()}";
 
-            var tempPictureKey = trackConfiguration.Routes.BuildTempPicturePath(
+            var tempPictureKey = trackConfiguration.Routes.BuildTemporalUploadPath(
                 uploadIntentConfiguration.TemporalRootPrefix, request.UserId, pictureObjectName);
-            var tempAudioKey = trackConfiguration.Routes.BuildTempAudioPath(
+            var tempAudioKey = trackConfiguration.Routes.BuildTemporalUploadPath(
                 uploadIntentConfiguration.TemporalRootPrefix, request.UserId, audioObjectName);
 
             try

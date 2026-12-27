@@ -24,24 +24,17 @@ namespace Musify.Application.Albums.Services
                 $"album {album.Id}",
                 pictureIntent =>
                 {
+                    var images = albumConfiguration.Routes.BuildImageSizes(albumConfiguration.PicturesSizes);
+
                     return new ChangeAlbumPictureSourceEvent(
                         album.Id,
                         pictureIntent.Id,
                         storageConfiguration.Bucket,
                         pictureIntent.Key,
                         albumConfiguration.Routes.BuildOriginalPicturePath(album.OwnerUserId, pictureIntent.ObjectName),
-                        new ImageSize(
-                            albumConfiguration.Routes.SmallPicturesPath,
-                            albumConfiguration.PicturesSizes.SmallPictureWidth,
-                            albumConfiguration.PicturesSizes.SmallPictureHeight),
-                        new ImageSize(
-                            albumConfiguration.Routes.MediumPicturesPath,
-                            albumConfiguration.PicturesSizes.MediumPictureWidth,
-                            albumConfiguration.PicturesSizes.MediumPictureHeight),
-                        new ImageSize(
-                            albumConfiguration.Routes.LargePicturesPath,
-                            albumConfiguration.PicturesSizes.LargePictureWidth,
-                            albumConfiguration.PicturesSizes.LargePictureHeight));
+                        images.Small,
+                        images.Medium,
+                        images.Large);
                 },
                 cancellationToken);
     }

@@ -50,7 +50,7 @@ namespace Musify.Application.Tracks
             var expectedSizeBytes = request.ExpectedSizeBytes
                 ?? uploadIntentConfiguration.DefaultExpectedPictureSizeBytes;
             var objectName = $"{Guid.NewGuid()}.{request.FileType.TrimStart('.').ToLowerInvariant()}";
-            var tempKey = trackConfiguration.Routes.BuildTempPicturePath(
+            var tempKey = trackConfiguration.Routes.BuildTemporalUploadPath(
                 uploadIntentConfiguration.TemporalRootPrefix,
                 request.UserId,
                 objectName);

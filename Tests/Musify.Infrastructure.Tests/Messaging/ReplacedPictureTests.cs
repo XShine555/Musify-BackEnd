@@ -192,7 +192,7 @@ namespace Musify.Infrastructure.Tests.Messaging
         [InlineData("processed-small.webp", true)]
         public async Task FailedCreationPicture_LeavesTheResourceActiveAndKeepsALaterPicture(string smallName, bool keepsPicture)
         {
-            var album = TestEntities.Album(_owner.Id, pictures: new AlbumPictures
+            var album = TestEntities.Album(_owner.Id, pictures: new CoverPictures
             {
                 OriginalName = "cover.webp",
                 SmallName = smallName,
@@ -200,7 +200,7 @@ namespace Musify.Infrastructure.Tests.Messaging
                 LargeName = smallName
             });
             await SeedAsync(album);
-            var playList = TestEntities.PlayList(_owner.Id, pictures: new PlayListPictures
+            var playList = TestEntities.PlayList(_owner.Id, pictures: new CoverPictures
             {
                 OriginalName = "cover.webp",
                 SmallName = smallName,

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Musify.Domain.ValueObjects
 {
-    public class AlbumPictures
+    public class CoverPictures
     {
         [Required]
         public required string OriginalName { get; set; }

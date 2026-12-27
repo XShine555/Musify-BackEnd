@@ -94,14 +94,14 @@ namespace Musify.Infrastructure.Tests.Messaging
                     MediumName = "medium.webp",
                     LargeName = "large.webp"
                 }),
-                TestEntities.Album(_owner.Id, pictures: new AlbumPictures
+                TestEntities.Album(_owner.Id, pictures: new CoverPictures
                 {
                     OriginalName = "original.webp",
                     SmallName = "other.webp",
                     MediumName = "medium.webp",
                     LargeName = "large.webp"
                 }),
-                TestEntities.PlayList(_owner.Id, pictures: new PlayListPictures
+                TestEntities.PlayList(_owner.Id, pictures: new CoverPictures
                 {
                     OriginalName = "original.webp",
                     SmallName = "other.webp",

@@ -235,7 +235,7 @@ namespace Musify.Infrastructure.Tests.Messaging
         async Task<Album> CreateAlbumWithPicturesAsync(IServiceProvider services, IStorageService storage, User user)
         {
             var prefix = Guid.NewGuid();
-            var album = TestEntities.Album(user.Id, pictures: new AlbumPictures
+            var album = TestEntities.Album(user.Id, pictures: new CoverPictures
             {
                 OriginalName = $"{prefix}.png",
                 OriginalKey = _routes.BuildOriginalPicturePath(userId: 77, $"{prefix}.png"),

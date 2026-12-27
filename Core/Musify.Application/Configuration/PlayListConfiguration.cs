@@ -11,6 +11,6 @@ namespace Musify.Application.Configuration
         public PlayListRoutes Routes { get; set; } = new PlayListRoutes();
 
         [Required]
-        public PlayListPicturesSizes PicturesSizes { get; set; } = new PlayListPicturesSizes();
+        public PictureSizes PicturesSizes { get; set; } = new PictureSizes();
     }
 }

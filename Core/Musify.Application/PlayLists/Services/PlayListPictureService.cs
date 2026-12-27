@@ -24,24 +24,17 @@ namespace Musify.Application.PlayLists.Services
                 $"playlist {playList.Id}",
                 pictureIntent =>
                 {
+                    var images = playListConfiguration.Routes.BuildImageSizes(playListConfiguration.PicturesSizes);
+
                     return new ChangePlayListPictureSourceEvent(
                         playList.Id,
                         pictureIntent.Id,
                         storageConfiguration.Bucket,
                         pictureIntent.Key,
                         playListConfiguration.Routes.BuildOriginalPicturePath(playList.UserId, pictureIntent.ObjectName),
-                        new ImageSize(
-                            playListConfiguration.Routes.SmallPicturesPath,
-                            playListConfiguration.PicturesSizes.SmallPictureWidth,
-                            playListConfiguration.PicturesSizes.SmallPictureHeight),
-                        new ImageSize(
-                            playListConfiguration.Routes.MediumPicturesPath,
-                            playListConfiguration.PicturesSizes.MediumPictureWidth,
-                            playListConfiguration.PicturesSizes.MediumPictureHeight),
-                        new ImageSize(
-                            playListConfiguration.Routes.LargePicturesPath,
-                            playListConfiguration.PicturesSizes.LargePictureWidth,
-                            playListConfiguration.PicturesSizes.LargePictureHeight));
+                        images.Small,
+                        images.Medium,
+                        images.Large);
                 },
                 cancellationToken);
     }
