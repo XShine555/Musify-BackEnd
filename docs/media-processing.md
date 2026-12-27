@@ -45,6 +45,8 @@ No file is encoded above the source bitrate. The bitrate is read from the audio 
 
 ## Rollout note
 
+The Worker no longer has the `download-file-from-url` activity, which no workflow used. RabbitMQ keeps its durable queues, `download-file-from-url_execute` and `download-file-from-url_compensate`, until they are deleted by hand.
+
 The creation sagas replaced three independent create consumers. Deploy with a coordinated rollout: pause submissions, let old workers finish and verify the `create-track`, `create-album` and `create-play-list` queues are empty, remove those obsolete queues, then start the new worker. Never run old and new workers together: the old consumers would start a second slip. No database migration is needed.
 
 ## Worker configuration

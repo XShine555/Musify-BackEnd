@@ -1,7 +1,6 @@
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Logging.Abstractions;
-using Musify.Application.Tests.TestSupport;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.Services;
 using NSubstitute;
@@ -14,7 +13,6 @@ namespace Musify.Infrastructure.Tests.Services
         [Fact]
         public async Task PartialTransferFailure_CleansAttemptedObjectsAndPreservesOriginalError()
         {
-            await using var database = await TestDatabase.CreateAsync();
             var s3 = Substitute.For<IAmazonS3>();
             var failure = new IOException("Second upload failed.");
             var requests = 0;
@@ -23,7 +21,7 @@ namespace Musify.Infrastructure.Tests.Services
                     ? Task.FromResult(new PutObjectResponse())
                     : Task.FromException<PutObjectResponse>(failure));
 
-            var service = new StorageService(database, s3, NullLogger<StorageService>.Instance,
+            var service = new StorageService(s3, NullLogger<StorageService>.Instance,
                 new InfrastructureStorageConfiguration
                 {
                     Address = "http://localhost",

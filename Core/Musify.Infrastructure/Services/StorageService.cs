@@ -4,14 +4,12 @@ using Microsoft.Extensions.Logging;
 using MimeMapping;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
-using Musify.Domain.Entities.Uploads;
-using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Configuration;
 using ObjectMetaData = Musify.Application.Contracts.ObjectMetaData;
 
 namespace Musify.Infrastructure.Services
 {
-    public class StorageService(IDatabase database, IAmazonS3 amazonS3, ILogger<StorageService> logger,
+    public class StorageService(IAmazonS3 amazonS3, ILogger<StorageService> logger,
         InfrastructureStorageConfiguration storageClientConfiguration,
         TimeProvider timeProvider)
         : IStorageService
@@ -176,21 +174,8 @@ namespace Musify.Infrastructure.Services
                 Key = key
             };
 
-            var upload = new Upload
-            {
-                CreatedTime = timeProvider.GetUtcNow().UtcDateTime,
-                Id = Guid.NewGuid(),
-                Bucket = bucket,
-                Key = key,
-                ContentType = contentType
-            };
-            await database.Uploads.AddAsync(upload, cancellationToken);
-
             await amazonS3.PutObjectAsync(request, cancellationToken);
-
-            upload.State = UploadState.Successful;
-            await database.SaveChangesAsync(cancellationToken);
-            logger.LogDebug("Saved upload record for {Bucket}/{Key}", bucket, key);
+            logger.LogDebug("Uploaded file to {Bucket}/{Key}", bucket, key);
         }
 
         public async Task CopyFileAsync(string sourceBucket, string sourceKey, string destinationBucket, string destinationKey,

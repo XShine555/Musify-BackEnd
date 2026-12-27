@@ -47,6 +47,14 @@ The connection string comes from user-secrets or `Database__ConnectionString`.
 
 `AddOriginalFileKeys` only adds empty columns. `AddUniqueUserTrack` deletes repeated library entries. `KeepResourcesWithoutTheirFailedPicture` makes active the playlists and albums whose first picture failed and clears the names of the pictures that were never processed. Apply them before deploying the new version, and start the new Worker before the new API: RabbitMQ drops `DeletePicturesEvent` while no worker has its queue.
 
+### Upgrades that stop every service
+
+The deployment stops the API, the Worker and the gateway before it applies the migrations, so no instance of the previous version runs against the new schema. That is why the migrations below remove tables and columns in one step. If two versions ever have to run at the same time, first release the code that no longer uses them and drop them in the next release.
+
+- `DropUpload` removes the `Upload` table, a log of the files that the Worker stored. Nothing read it.
+
+`Down` creates what was removed again, without its old rows.
+
 ## Stream tickets
 
 The API signs with the private key and the gateway verifies with the public one. `keys-init` generates both in `../Deploy/keys/`. Configure `StreamTicket:PrivateKeyPath` (API) and `StreamTicket:PublicKeyPath` (gateway).

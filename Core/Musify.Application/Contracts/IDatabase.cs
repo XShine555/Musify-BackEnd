@@ -44,8 +44,6 @@ namespace Musify.Application.Contracts
 
         DbSet<MixItem> MixItems { get; }
 
-        DbSet<Upload> Uploads { get; }
-
         DbSet<UploadIntent> UploadIntents { get; }
 
         DbSet<ListeningHistory> ListeningHistories { get; }

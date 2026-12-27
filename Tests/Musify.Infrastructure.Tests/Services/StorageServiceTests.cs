@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Infrastructure.Configuration;
-using Musify.Infrastructure.Persistence;
 using Musify.Infrastructure.Services;
 using Musify.Infrastructure.Tests.TestSupport;
 using Xunit;
@@ -11,28 +10,20 @@ using Xunit;
 namespace Musify.Infrastructure.Tests.Services
 {
     [Collection(InfrastructureCollection.Name)]
-    public sealed class StorageServiceTests(InfrastructureTestFixture fixture) : IAsyncLifetime
+    public sealed class StorageServiceTests(InfrastructureTestFixture fixture)
     {
-        Database _database = null!;
-
-        StorageService _service = null!;
-
-        public ValueTask InitializeAsync()
-        {
-            _database = fixture.CreateDatabase();
-            var storageConfiguration = new InfrastructureStorageConfiguration
+        readonly StorageService _service = new StorageService(
+            fixture.CreateS3Client(),
+            NullLogger<StorageService>.Instance,
+            new InfrastructureStorageConfiguration
             {
                 Address = fixture.S3ServiceUrl,
                 AccessKey = InfrastructureTestFixture.S3AccessKey,
                 SecretAccessKey = InfrastructureTestFixture.S3SecretKey,
                 ForcePathStyle = true,
                 UseHttp = true,
-            };
-            _service = new StorageService(_database, fixture.CreateS3Client(), NullLogger<StorageService>.Instance, storageConfiguration, TimeProvider.System);
-            return ValueTask.CompletedTask;
-        }
-
-        public ValueTask DisposeAsync() => _database.DisposeAsync();
+            },
+            TimeProvider.System);
 
         [Fact]
         public async Task UploadThenGetFile_RoundTripsTheSameBytes()

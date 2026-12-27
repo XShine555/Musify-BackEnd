@@ -723,6 +723,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<long>("UserId")
@@ -825,6 +826,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<Guid>("TrackId")
@@ -890,35 +892,6 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("TrackTags");
-                });
-
-            modelBuilder.Entity("Musify.Domain.Entities.Uploads.Upload", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Bucket")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("ContentType")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("CreatedTime")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("State")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Upload");
                 });
 
             modelBuilder.Entity("Musify.Domain.Entities.Uploads.UploadIntent", b =>
