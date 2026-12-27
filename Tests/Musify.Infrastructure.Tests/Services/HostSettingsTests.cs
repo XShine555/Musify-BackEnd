@@ -44,8 +44,6 @@ namespace Musify.Infrastructure.Tests.Services
             Read<StorageUsageConfiguration>(settings, StorageUsageConfiguration.SectionName);
             Read<ApplicationStorageConfiguration>(settings, ApplicationStorageConfiguration.SectionName);
             Read<MassTransitConfiguration>(settings, MassTransitConfiguration.SectionName);
-            Read<WorkerConfiguration>(settings, WorkerConfiguration.SectionName);
-            Read<AudioConfiguration>(settings, AudioConfiguration.SectionName);
             var uploads = Read<UploadIntentConfiguration>(settings, UploadIntentConfiguration.SectionName);
 
             var defaults = new UploadIntentConfiguration();
@@ -53,6 +51,15 @@ namespace Musify.Infrastructure.Tests.Services
             Assert.Equal(defaults.TemporalUploadsRetentionDays, uploads.TemporalUploadsRetentionDays);
             Assert.Equal(defaults.TemporalCleanUpJobIntervalSeconds, uploads.TemporalCleanUpJobIntervalSeconds);
             Assert.Equal(defaults.MaxPictureUploadBytes, uploads.MaxPictureUploadBytes);
+        }
+
+        [Fact]
+        public void WorkerSections_HaveOnlyKnownKeys()
+        {
+            var settings = LoadSettings("Musify.Worker");
+
+            Read<WorkerConfiguration>(settings, WorkerConfiguration.SectionName);
+            Read<AudioConfiguration>(settings, AudioConfiguration.SectionName);
         }
     }
 }

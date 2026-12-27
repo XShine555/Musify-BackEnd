@@ -42,10 +42,7 @@
     <File Path="docs/authentication.md" />
     <File Path="docs/co-authors.md" />
     <File Path="docs/development.md" />
-    <File Path="docs/enum-validation-review.md" />
     <File Path="docs/media-processing.md" />
-    <File Path="docs/message-queue-refactoring-report.md" />
-    <File Path="docs/message-queue-review.md" />
     <File Path="docs/notifications.md" />
     <File Path="docs/playback-fingerprints.md" />
     <File Path="docs/playback-queue.md" />
@@ -59,7 +56,6 @@
   </Folder>
   <Folder Name="/Solution Items/docs/plans/">
     <File Path="docs/plans/continuous-playback-plan.md" />
-    <File Path="docs/plans/organization-plan.md" />
   </Folder>
   <Folder Name="/Solution Items/scripts/personal/">
     <File Path="scripts/personal/wsl-docker-bridge.py" />
