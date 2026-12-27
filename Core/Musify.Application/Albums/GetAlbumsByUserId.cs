@@ -5,7 +5,6 @@ using Musify.Application.Albums.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
-using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Albums
@@ -42,11 +41,7 @@ namespace Musify.Application.Albums
                 .SelectRow()
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
-            var pagedAlbums = new StaticPagedList<AlbumApplicationResponse>(
-                pagedEntities.Select(row => row.ToResponse()),
-                pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
-
-            return PaginatedResponse<AlbumApplicationResponse>.FromPagedList(pagedAlbums);
+            return PaginatedResponse<AlbumApplicationResponse>.FromPagedList(pagedEntities, row => row.ToResponse());
         }
     }
 }

@@ -6,7 +6,6 @@ using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
 using Musify.Domain.ValueObjects;
-using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Tracks
@@ -75,11 +74,9 @@ namespace Musify.Application.Tracks
                 .Select(track => new { Track = track, ListensCount = track.ListeningHistories.Count(l => l.IsCounted) })
                 .ToPagedListAsync(pageNumber, pageSize, totalCount, cancellationToken);
 
-            var pagedTracks = new StaticPagedList<TrackApplicationResponse>(
-                pagedEntities.Select(x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.RequestingUserId)),
-                pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
-
-            return PaginatedResponse<TrackApplicationResponse>.FromPagedList(pagedTracks);
+            return PaginatedResponse<TrackApplicationResponse>.FromPagedList(
+                pagedEntities,
+                x => TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.RequestingUserId));
         }
     }
 }

@@ -7,12 +7,11 @@ using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.ValueObjects;
-using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Tracks
 {
-    public union GetTracksResult(TracksSearchResponse, ValidationFailed);
+    public union GetTracksResult(PaginatedResponse<TrackApplicationResponse>, ValidationFailed);
 
     public record GetTracksQuery(string? Name, int PageNumber, int PageSize, long? RequestingUserId, Genre? Genre = null)
         : IQuery<GetTracksResult>;
@@ -65,18 +64,9 @@ namespace Musify.Application.Tracks
                 .Select(track => new { Track = track, ListensCount = track.ListeningHistories.Count(l => l.IsCounted) })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
-            var items = pagedEntities
-                .Select(x => TrackSearchItemResponse.FromTrack(TrackApplicationResponse.FromEntity(x.Track, x.ListensCount, request.RequestingUserId)))
-                .ToList();
-
-            return new TracksSearchResponse(
-                items,
-                pagedEntities.PageNumber,
-                pagedEntities.PageSize,
-                pagedEntities.PageCount,
-                pagedEntities.TotalItemCount,
-                pagedEntities.HasPreviousPage,
-                pagedEntities.HasNextPage);
+            return PaginatedResponse<TrackApplicationResponse>.FromPagedList(
+                pagedEntities,
+                entry => TrackApplicationResponse.FromEntity(entry.Track, entry.ListensCount, request.RequestingUserId));
         }
 
         // The closest title comes first, and the most played song decides between equally close ones.

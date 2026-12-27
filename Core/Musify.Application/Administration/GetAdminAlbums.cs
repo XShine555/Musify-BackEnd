@@ -6,7 +6,6 @@ using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
-using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Administration
@@ -53,12 +52,9 @@ namespace Musify.Application.Administration
                 })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
-            var page = new StaticPagedList<AdminAlbumApplicationResponse>(
-                pagedEntities.Select(entry =>
-                    AdminAlbumApplicationResponse.FromEntity(entry.Album, entry.OwnerName, entry.TrackCount)),
-                pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
-
-            return PaginatedResponse<AdminAlbumApplicationResponse>.FromPagedList(page);
+            return PaginatedResponse<AdminAlbumApplicationResponse>.FromPagedList(
+                pagedEntities,
+                entry => AdminAlbumApplicationResponse.FromEntity(entry.Album, entry.OwnerName, entry.TrackCount));
         }
     }
 }

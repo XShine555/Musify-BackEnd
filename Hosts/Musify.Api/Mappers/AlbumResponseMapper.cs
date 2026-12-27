@@ -20,9 +20,9 @@ namespace Musify.Api.Mappers
         public static IReadOnlyList<AlbumResponse> ToResponse(IEnumerable<AlbumApplicationResponse> value) =>
             value.Select(ToResponse).ToArray();
 
-        public static AlbumSearchResultsResponse ToResponse(AlbumsSearchResponse value) =>
+        public static AlbumSearchResultsResponse ToSearchResponse(PaginatedResponse<AlbumApplicationResponse> value) =>
             new AlbumSearchResultsResponse(
-                value.Items.Select(item => new AlbumSearchResultResponse(ToResponse(item.Album))).ToArray(),
+                value.Items.Select(item => new AlbumSearchResultResponse(ToResponse(item))).ToArray(),
                 value.PageNumber, value.PageSize, value.PageCount, value.TotalItemCount,
                 value.HasPreviousPage, value.HasNextPage);
     }

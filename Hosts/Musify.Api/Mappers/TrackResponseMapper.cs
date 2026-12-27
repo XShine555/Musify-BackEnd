@@ -34,9 +34,9 @@ namespace Musify.Api.Mappers
         public static IReadOnlyList<TrackResponse> ToResponse(IEnumerable<TrackApplicationResponse> value) =>
             value.Select(ToResponse).ToArray();
 
-        public static TrackSearchResultsResponse ToResponse(TracksSearchResponse value) =>
+        public static TrackSearchResultsResponse ToSearchResponse(PaginatedResponse<TrackApplicationResponse> value) =>
             new TrackSearchResultsResponse(
-                value.Items.Select(item => new TrackSearchResultResponse(ToResponse(item.Track))).ToArray(),
+                value.Items.Select(item => new TrackSearchResultResponse(ToResponse(item))).ToArray(),
                 value.PageNumber, value.PageSize, value.PageCount, value.TotalItemCount,
                 value.HasPreviousPage, value.HasNextPage);
     }

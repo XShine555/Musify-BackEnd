@@ -59,13 +59,12 @@ namespace Musify.Api.Tests.Serialization
         {
             var track = Track(userId);
             var album = Album(userId);
-            var tracks = new TracksSearchResponse([new TrackSearchItemResponse(track)], 2, 25, 4, 90, HasPreviousPage: true, HasNextPage: true);
-            var albums = new AlbumsSearchResponse([new AlbumSearchItemResponse(album)], 2, 25, 4, 90, HasPreviousPage: true, HasNextPage: true);
             var page = new PaginatedResponse<TrackApplicationResponse>([track], 2, 25, 4, 90, HasNextPage: true, HasPreviousPage: true);
+            var albums = new PaginatedResponse<AlbumApplicationResponse>([album], 2, 25, 4, 90, HasNextPage: true, HasPreviousPage: true);
             var users = new PaginatedResponse<UserSummaryResponse>([
                 new UserSummaryResponse(userId, "User", null, null, null, FollowersCount: 0, IsFollowedByViewer: true)], 2, 25, 4, 90, HasNextPage: true, HasPreviousPage: true);
-            var trackJson = JsonSerializer.SerializeToElement(TrackResponseMapper.ToResponse(tracks), JsonSerializerOptions.Web);
-            var albumJson = JsonSerializer.SerializeToElement(AlbumResponseMapper.ToResponse(albums), JsonSerializerOptions.Web);
+            var trackJson = JsonSerializer.SerializeToElement(TrackResponseMapper.ToSearchResponse(page), JsonSerializerOptions.Web);
+            var albumJson = JsonSerializer.SerializeToElement(AlbumResponseMapper.ToSearchResponse(albums), JsonSerializerOptions.Web);
             var pageJson = JsonSerializer.SerializeToElement(TrackResponseMapper.ToResponse(page), JsonSerializerOptions.Web);
             var userJson = JsonSerializer.SerializeToElement(UserResponseMapper.ToResponse(users), JsonSerializerOptions.Web);
 

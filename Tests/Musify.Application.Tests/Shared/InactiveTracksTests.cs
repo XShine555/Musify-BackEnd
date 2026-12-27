@@ -66,7 +66,7 @@ namespace Musify.Application.Tests.Shared
             AlbumApplicationResponse[] responses =
             [
                 byId.AssertSuccess<AlbumApplicationResponse>(),
-                Assert.Single(search.AssertSuccess<AlbumsSearchResponse>().Items).Album,
+                Assert.Single(search.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().Items),
                 Assert.Single(byUser.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().Items),
                 Assert.Single(recent.AssertSuccess<IReadOnlyList<AlbumApplicationResponse>>()),
                 changed.AssertSuccess<AlbumApplicationResponse>()

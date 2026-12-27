@@ -5,12 +5,11 @@ using Musify.Application.Albums.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
-using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumsResult(AlbumsSearchResponse, ValidationFailed);
+    public union GetAlbumsResult(PaginatedResponse<AlbumApplicationResponse>, ValidationFailed);
 
     public record GetAlbumsQuery(string? Title, int PageNumber, int PageSize)
         : IQuery<GetAlbumsResult>;
@@ -43,18 +42,7 @@ namespace Musify.Application.Albums
                 .SelectRow()
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
-            var items = pagedEntities
-                .Select(row => AlbumSearchItemResponse.FromAlbum(row.ToResponse()))
-                .ToList();
-
-            return new AlbumsSearchResponse(
-                items,
-                pagedEntities.PageNumber,
-                pagedEntities.PageSize,
-                pagedEntities.PageCount,
-                pagedEntities.TotalItemCount,
-                pagedEntities.HasPreviousPage,
-                pagedEntities.HasNextPage);
+            return PaginatedResponse<AlbumApplicationResponse>.FromPagedList(pagedEntities, row => row.ToResponse());
         }
     }
 }

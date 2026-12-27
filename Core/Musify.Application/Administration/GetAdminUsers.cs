@@ -5,7 +5,6 @@ using Musify.Application.Administration.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
-using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Administration
@@ -41,11 +40,9 @@ namespace Musify.Application.Administration
                 .ThenBy(user => user.Id)
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
-            var page = new StaticPagedList<AdminUserApplicationResponse>(
-                pagedUsers.Select(AdminUserApplicationResponse.FromEntity),
-                pagedUsers.PageNumber, pagedUsers.PageSize, pagedUsers.TotalItemCount);
-
-            return PaginatedResponse<AdminUserApplicationResponse>.FromPagedList(page);
+            return PaginatedResponse<AdminUserApplicationResponse>.FromPagedList(
+                pagedUsers,
+                AdminUserApplicationResponse.FromEntity);
         }
     }
 }

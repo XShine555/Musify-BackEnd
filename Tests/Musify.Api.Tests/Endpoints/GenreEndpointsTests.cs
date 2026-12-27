@@ -3,9 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
+using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.Tests.TestSupport;
 using Musify.Application.Genres;
-using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
@@ -95,7 +95,7 @@ namespace Musify.Api.Tests.Endpoints
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<TracksSearchResponse>(_jsonOptions, TestContext.Current.CancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<TrackSearchResultsResponse>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.Contains(body!.Items, item => item.Track.Title == title);
         }
 
@@ -108,7 +108,7 @@ namespace Musify.Api.Tests.Endpoints
             var response = await fixture.CreateAnonymousClient().GetAsync("/tracks?genre=Ambient&pageSize=100", TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<TracksSearchResponse>(_jsonOptions, TestContext.Current.CancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<TrackSearchResultsResponse>(_jsonOptions, TestContext.Current.CancellationToken);
             Assert.Contains(body!.Items, item => item.Track.Title == title);
             Assert.All(body.Items, item => Assert.Contains(Genre.Ambient, item.Track.Tags));
         }

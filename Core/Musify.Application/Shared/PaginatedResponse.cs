@@ -11,10 +11,13 @@ namespace Musify.Application.Shared
         bool HasNextPage,
         bool HasPreviousPage)
     {
-        public static PaginatedResponse<T> FromPagedList(IPagedList<T> pagedList)
+        public static PaginatedResponse<T> FromPagedList(IPagedList<T> pagedList) =>
+            FromPagedList(pagedList, item => item);
+
+        public static PaginatedResponse<T> FromPagedList<TSource>(IPagedList<TSource> pagedList, Func<TSource, T> map)
         {
             return new PaginatedResponse<T>(
-                pagedList.ToArray(),
+                pagedList.Select(map).ToArray(),
                 pagedList.PageNumber,
                 pagedList.PageSize,
                 pagedList.PageCount,

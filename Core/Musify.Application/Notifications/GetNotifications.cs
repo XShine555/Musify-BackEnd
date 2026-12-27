@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Notifications.Responses;
 using Musify.Application.Shared;
-using X.PagedList;
 using X.PagedList.EF;
 
 namespace Musify.Application.Notifications
@@ -44,12 +43,9 @@ namespace Musify.Application.Notifications
                 .Select(notification => new { Notification = notification, ActorName = notification.Actor.Name })
                 .ToPagedListAsync(pageNumber, pageSize, totalCount, cancellationToken);
 
-            var pagedNotifications = new StaticPagedList<NotificationApplicationResponse>(
-                pagedEntities.Select(entry =>
-                    NotificationApplicationResponse.FromEntity(entry.Notification, entry.ActorName)),
-                pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
-
-            return PaginatedResponse<NotificationApplicationResponse>.FromPagedList(pagedNotifications);
+            return PaginatedResponse<NotificationApplicationResponse>.FromPagedList(
+                pagedEntities,
+                entry => NotificationApplicationResponse.FromEntity(entry.Notification, entry.ActorName));
         }
     }
 }

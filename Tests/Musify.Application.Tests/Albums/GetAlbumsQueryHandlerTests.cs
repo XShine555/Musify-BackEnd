@@ -1,5 +1,6 @@
 using Musify.Application.Albums;
 using Musify.Application.Albums.Responses;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Xunit;
@@ -19,8 +20,8 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumsQuery(Title: null, PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess<AlbumsSearchResponse>().TotalItemCount);
-            Assert.All(result.AssertSuccess<AlbumsSearchResponse>().Items, item => Assert.NotNull(item.Album));
+            Assert.Equal(2, result.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().TotalItemCount);
+            Assert.All(result.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().Items, item => Assert.Equal("test-user", item.OwnerName));
         }
 
         [Fact]
@@ -32,8 +33,8 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumsQuery(Title: "rock", PageNumber: 1, PageSize: 10), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            var item = Assert.Single(result.AssertSuccess<AlbumsSearchResponse>().Items);
-            Assert.Equal("Rock Classics", item.Album.Title);
+            var item = Assert.Single(result.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().Items);
+            Assert.Equal("Rock Classics", item.Title);
         }
 
         [Fact]
@@ -45,8 +46,8 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumsQuery(Title: null, PageNumber: 1, PageSize: 2), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal(2, result.AssertSuccess<AlbumsSearchResponse>().Items.Count);
-            Assert.True(result.AssertSuccess<AlbumsSearchResponse>().HasNextPage);
+            Assert.Equal(2, result.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().Items.Count);
+            Assert.True(result.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().HasNextPage);
         }
 
         [Fact]
@@ -63,9 +64,9 @@ namespace Musify.Application.Tests.Albums
                 new GetAlbumsQuery(Title: "blue", PageNumber: 1, PageSize: 10),
                 TestContext.Current.CancellationToken);
 
-            var items = result.AssertSuccess<AlbumsSearchResponse>().Items;
-            Assert.Equal(["Blue", "Blue Train", "Old Blue"], items.Select(item => item.Album.Title));
-            Assert.All(items, item => Assert.Equal("ana", item.Album.OwnerName));
+            var items = result.AssertSuccess<PaginatedResponse<AlbumApplicationResponse>>().Items;
+            Assert.Equal(["Blue", "Blue Train", "Old Blue"], items.Select(item => item.Title));
+            Assert.All(items, item => Assert.Equal("ana", item.OwnerName));
         }
     }
 }

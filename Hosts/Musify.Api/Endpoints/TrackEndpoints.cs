@@ -206,7 +206,7 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(new GetTracksQuery(name, pageNumber, pageSize, currentUser.Id, parsedGenre), cancellationToken);
             return result switch
             {
-                TracksSearchResponse value => Results.Ok(TrackResponseMapper.ToResponse(value)),
+                PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToSearchResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }

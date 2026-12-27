@@ -146,7 +146,7 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(new GetAlbumsQuery(title, pageNumber, pageSize), cancellationToken);
             return result switch
             {
-                AlbumsSearchResponse value => Results.Ok(AlbumResponseMapper.ToResponse(value)),
+                PaginatedResponse<AlbumApplicationResponse> value => Results.Ok(AlbumResponseMapper.ToSearchResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }
