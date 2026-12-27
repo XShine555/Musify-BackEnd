@@ -25,7 +25,7 @@ namespace Musify.Application.Tests.Users
                 new UserFollow { CreatedAt = TestClock.Now, FollowerId = followerB.Id, FollowedId = user.Id },
                 new UserFollow { CreatedAt = TestClock.Now, FollowerId = user.Id, FollowedId = followed.Id });
 
-            var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetUserProfileQuery(user.Id, ViewerId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.Equal(2, result.AssertSuccess<UserProfileResponse>().FollowersCount);
@@ -75,7 +75,7 @@ namespace Musify.Application.Tests.Users
         [Fact]
         public async Task Handle_UserMissing_ReturnsNotFound()
         {
-            var result = await CreateHandler().Handle(new GetUserProfileQuery(404), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetUserProfileQuery(404, ViewerId: null), TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<NotFound>(result.Value);
         }

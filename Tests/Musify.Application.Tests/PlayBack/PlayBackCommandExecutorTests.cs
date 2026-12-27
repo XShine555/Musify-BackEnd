@@ -83,7 +83,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var (track, _) = await SeedTracksAsync();
             var started = (await ExecuteAndReadAsync(1,
-                Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart())), Token)).AssertSuccess<PlayBackSnapShot>();
+                Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart(), Shuffle: false)), Token)).AssertSuccess<PlayBackSnapShot>();
             var remoteDevice = Guid.NewGuid();
             var entryId = CurrentEntry(started.State);
             var paused = await ExecuteAndReadAsync(1,
@@ -118,7 +118,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var (first, second) = await SeedTracksAsync();
             var started = (await ExecuteAndReadAsync(1,
-                Command(new StartPlayBackOperation(new SelectionPlayBackContext([first.Id, second.Id]), new BeginningPlayBackStart())), Token)).AssertSuccess<PlayBackSnapShot>();
+                Command(new StartPlayBackOperation(new SelectionPlayBackContext([first.Id, second.Id]), new BeginningPlayBackStart(), Shuffle: false)), Token)).AssertSuccess<PlayBackSnapShot>();
             var remoteDevice = Guid.NewGuid();
             var entryId = CurrentEntry(started.State);
             var checkpoint = await SaveCheckpointAsync(1,
@@ -147,7 +147,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var (track, _) = await SeedTracksAsync();
             var started = (await ExecuteAndReadAsync(1,
-                Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart())), Token)).AssertSuccess<PlayBackSnapShot>();
+                Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart(), Shuffle: false)), Token)).AssertSuccess<PlayBackSnapShot>();
             var entryId = CurrentEntry(started.State);
             var checkpoint = await ExecuteAndReadAsync(1,
                 Command(new CheckpointPlayBackOperation(entryId, 10, IsPlaying: true), started.Version), Token);
@@ -169,7 +169,7 @@ namespace Musify.Application.Tests.PlayBack
             var track = TestEntities.Track(owner, "Untimed track", durationSeconds: 0);
             await SeedAsync(owner, track);
 
-            var command = Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart()));
+            var command = Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart(), Shuffle: false));
             var result = await ExecuteAndReadAsync(1, command, Token);
 
             result.AssertSuccess();
@@ -181,7 +181,7 @@ namespace Musify.Application.Tests.PlayBack
         public async Task Checkpoint_RejectsPlayingATrackThatBecameUnavailable()
         {
             var (track, _) = await SeedTracksAsync();
-            var start = Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart()));
+            var start = Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart(), Shuffle: false));
             var started = await ExecuteAndReadAsync(1, start, Token);
             started.AssertSuccess();
 
@@ -201,7 +201,7 @@ namespace Musify.Application.Tests.PlayBack
         public async Task Checkpoint_PersistsProgressOnceAcrossRetries()
         {
             var (track, _) = await SeedTracksAsync();
-            var start = Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart()));
+            var start = Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart(), Shuffle: false));
             var started = await ExecuteAndReadAsync(1, start, Token);
             started.AssertSuccess();
 
@@ -239,7 +239,7 @@ namespace Musify.Application.Tests.PlayBack
             var incoming = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackEntryOrigin.Track);
             var command = Command(new InsertPlayBackOperation(new TrackPlayBackContext(incoming.TrackId), QueuePlacement.End));
 
-            var result = _queue.Apply(state, command, [incoming], TestClock.Now);
+            var result = _queue.Apply(state, command, [incoming], TestClock.Now, isActiveDeviceOnline: false);
 
             result.AssertSuccess();
             Assert.Equal(incoming.Id, Assert.Single(state.Items).Id);
@@ -255,7 +255,7 @@ namespace Musify.Application.Tests.PlayBack
             var incoming = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackEntryOrigin.Track);
             var command = Command(new InsertPlayBackOperation(new TrackPlayBackContext(incoming.TrackId), QueuePlacement.End));
 
-            var result = limitedQueue.Apply(state, command, [incoming], TestClock.Now);
+            var result = limitedQueue.Apply(state, command, [incoming], TestClock.Now, isActiveDeviceOnline: false);
 
             result.AssertError<IAppError>();
             Assert.Equal("Queue limit exceeded.", result.AssertError<IAppError>().Description);
@@ -283,7 +283,7 @@ namespace Musify.Application.Tests.PlayBack
             var secondEntry = new PlayListHasTrack { AddedAt = TestClock.Now, PlayListId = playlist.Id, TrackId = second.Id, Position = 1 };
             await SeedAsync(playlist, firstEntry, secondEntry);
 
-            var started = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new SourceItemPlayBackStart(secondEntry.Id))), Token);
+            var started = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new SourceItemPlayBackStart(secondEntry.Id), Shuffle: false)), Token);
             started.AssertSuccess();
             Assert.Equal(2, started.AssertSuccess<PlayBackSnapShot>().State.Items.Count);
             Assert.Equal(secondEntry.Id, started.AssertSuccess<PlayBackSnapShot>().State.Items.Single(i => i.Id == started.AssertSuccess<PlayBackSnapShot>().State.CurrentEntryId).SourceItemId);
@@ -297,7 +297,7 @@ namespace Musify.Application.Tests.PlayBack
         public async Task Retry_CommittedStart_IsDeduplicated_AndPayloadReuseIsRejected()
         {
             var (first, _) = await SeedTracksAsync();
-            var command = Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart()));
+            var command = Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart(), Shuffle: false));
             var firstResult = await ExecuteAndReadAsync(1, command, Token);
             var retried = await ExecuteAndReadAsync(1, command, Token);
             retried.AssertSuccess();
@@ -331,7 +331,7 @@ namespace Musify.Application.Tests.PlayBack
         public async Task UnrecognizedStoredFingerprint_DoesNotExecuteTheCommandAgain()
         {
             var (first, _) = await SeedTracksAsync();
-            var command = Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart()));
+            var command = Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart(), Shuffle: false));
             await SeedAsync(new PlayBackCommandReceipt
             {
                 Id = $"1:{command.Metadata.CommandId}",
@@ -352,7 +352,7 @@ namespace Musify.Application.Tests.PlayBack
             var (track, _) = await SeedTracksAsync();
             var start = await ExecuteAndReadAsync(
                 1,
-                Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart())),
+                Command(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart(), Shuffle: false)),
                 Token);
             start.AssertSuccess();
 
@@ -388,7 +388,7 @@ namespace Musify.Application.Tests.PlayBack
         public async Task StaleVersion_AndDelayedEnded_DoNotAdvanceQueue()
         {
             var (first, second) = await SeedTracksAsync();
-            var started = (await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new SelectionPlayBackContext([first.Id, second.Id]), new BeginningPlayBackStart())), Token)).AssertSuccess<PlayBackSnapShot>();
+            var started = (await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new SelectionPlayBackContext([first.Id, second.Id]), new BeginningPlayBackStart(), Shuffle: false)), Token)).AssertSuccess<PlayBackSnapShot>();
             var advanced = await ExecuteAndReadAsync(1, Command(new NextPlayBackOperation(CurrentEntry(started.State)), started.Version), Token);
             advanced.AssertSuccess();
             var stale = await ExecuteAndReadAsync(1, Command(new NextPlayBackOperation(CurrentEntry(started.State)), started.Version), Token);
@@ -402,7 +402,7 @@ namespace Musify.Application.Tests.PlayBack
         public async Task TakeOver_RevokesPreviousDevice_AndRestoresPaused()
         {
             var (first, _) = await SeedTracksAsync();
-            var started = (await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart())), Token)).AssertSuccess<PlayBackSnapShot>();
+            var started = (await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart(), Shuffle: false)), Token)).AssertSuccess<PlayBackSnapShot>();
             var otherDevice = Guid.NewGuid();
             var takeover = await ExecuteAndReadAsync(1, WithDevice(Command(new TakeOverPlayBackOperation(), started.Version), otherDevice), Token);
             takeover.AssertSuccess();
@@ -418,11 +418,11 @@ namespace Musify.Application.Tests.PlayBack
             var (first, _) = await SeedTracksAsync();
             var playlist = TestEntities.PlayList(1);
             await SeedAsync(playlist);
-            var denied = await ExecuteAndReadAsync(2, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new BeginningPlayBackStart())), Token);
+            var denied = await ExecuteAndReadAsync(2, Command(new StartPlayBackOperation(new PlaylistPlayBackContext(playlist.Id), new BeginningPlayBackStart(), Shuffle: false)), Token);
             Assert.IsAssignableFrom<NotFound>(denied.Value);
             first.Audio.TranscodeStatus = ProcessingStatus.Pending;
             await Database.SaveChangesAsync(Token);
-            var unavailable = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart())), Token);
+            var unavailable = await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new TrackPlayBackContext(first.Id), new BeginningPlayBackStart(), Shuffle: false)), Token);
             Assert.IsAssignableFrom<ValidationFailed>(unavailable.Value);
         }
 
@@ -433,7 +433,7 @@ namespace Musify.Application.Tests.PlayBack
             var owner = await Database.Users.SingleAsync(Token);
             var third = TestEntities.Track(owner, "Third");
             await SeedAsync(third);
-            var started = (await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new SelectionPlayBackContext([first.Id, second.Id, third.Id]), new BeginningPlayBackStart())), Token)).AssertSuccess<PlayBackSnapShot>();
+            var started = (await ExecuteAndReadAsync(1, Command(new StartPlayBackOperation(new SelectionPlayBackContext([first.Id, second.Id, third.Id]), new BeginningPlayBackStart(), Shuffle: false)), Token)).AssertSuccess<PlayBackSnapShot>();
             second.LifeCycleStatus = LifeCycleStatus.Removing;
             await Database.SaveChangesAsync(Token);
             var advanced = await ExecuteAndReadAsync(1, Command(new NextPlayBackOperation(CurrentEntry(started.State)), started.Version), Token);
@@ -448,12 +448,12 @@ namespace Musify.Application.Tests.PlayBack
             var items = Enumerable.Range(0, 4).Select(i => new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, i, PlayBackEntryOrigin.Selection)).ToList();
             var state = new PlayBackState { Items = [.. items], CurrentEntryId = items[0].Id, ActiveDeviceId = _deviceId };
             var priority = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, 0, PlayBackEntryOrigin.Track);
-            _queue.Apply(state, Command(new InsertPlayBackOperation(new TrackPlayBackContext(priority.TrackId), QueuePlacement.Next)), [priority], TestClock.Now).AssertSuccess();
-            _queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)])), [], TestClock.Now);
+            _queue.Apply(state, Command(new InsertPlayBackOperation(new TrackPlayBackContext(priority.TrackId), QueuePlacement.Next)), [priority], TestClock.Now, isActiveDeviceOnline: false).AssertSuccess();
+            _queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)])), [], TestClock.Now, isActiveDeviceOnline: false);
             Assert.Equal(priority.Id, state.Items[1].Id);
-            var removal = _queue.Apply(state, Command(new RemovePlayBackOperation(CurrentEntry(state))), [], TestClock.Now);
+            var removal = _queue.Apply(state, Command(new RemovePlayBackOperation(CurrentEntry(state))), [], TestClock.Now, isActiveDeviceOnline: false);
             removal.AssertError<IAppError>();
-            _queue.Apply(state, Command(new ClearPlayBackOperation()), [], TestClock.Now);
+            _queue.Apply(state, Command(new ClearPlayBackOperation()), [], TestClock.Now, isActiveDeviceOnline: false);
             Assert.Equal(items.Select(item => item.Id).Order(), state.Items.Select(item => item.Id).Order());
             Assert.Equal(items[0].Id, state.CurrentEntryId);
         }
@@ -463,13 +463,13 @@ namespace Musify.Application.Tests.PlayBack
         {
             var items = Enumerable.Range(0, 8).Select(i => new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), null, i, PlayBackEntryOrigin.Selection)).ToList();
             var state = new PlayBackState { Items = [.. items], CurrentEntryId = items[0].Id, ActiveDeviceId = _deviceId, Repeat = PlayBackRepeatMode.Track };
-            _queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)])), [], TestClock.Now).AssertSuccess();
+            _queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)])), [], TestClock.Now, isActiveDeviceOnline: false).AssertSuccess();
             Assert.Equal(items[0].Id, state.CurrentEntryId);
-            _queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: false)])), [], TestClock.Now).AssertSuccess();
+            _queue.Apply(state, Command(new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: false)])), [], TestClock.Now, isActiveDeviceOnline: false).AssertSuccess();
             Assert.Equal(items, state.Items);
-            _queue.Apply(state, Command(new EndedPlayBackOperation(items[0].Id)), [], TestClock.Now);
+            _queue.Apply(state, Command(new EndedPlayBackOperation(items[0].Id)), [], TestClock.Now, isActiveDeviceOnline: false);
             Assert.Equal(items[0].Id, state.CurrentEntryId);
-            _queue.Apply(state, Command(new NextPlayBackOperation(items[0].Id)), [], TestClock.Now);
+            _queue.Apply(state, Command(new NextPlayBackOperation(items[0].Id)), [], TestClock.Now, isActiveDeviceOnline: false);
             Assert.Equal(items[1].Id, state.CurrentEntryId);
         }
     }

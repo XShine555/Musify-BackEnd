@@ -30,14 +30,14 @@ namespace Musify.Application.Tests.PlayBack
 
             var ended = new PlayBackCommand(Guid.NewGuid(), 0, deviceId, new EndedPlayBackOperation(entry.Id));
 
-            _queue.Apply(state, ended, [], TestClock.Now).AssertSuccess();
+            _queue.Apply(state, ended, [], TestClock.Now, isActiveDeviceOnline: false).AssertSuccess();
             Assert.False(state.IsPlaying);
 
             state.IsPlaying = true;
             state.Repeat = PlayBackRepeatMode.Track;
             state.PositionSeconds = 100;
 
-            _queue.Apply(state, ended, [], TestClock.Now).AssertSuccess();
+            _queue.Apply(state, ended, [], TestClock.Now, isActiveDeviceOnline: false).AssertSuccess();
             Assert.True(state.IsPlaying);
             Assert.Equal(entry.Id, state.CurrentEntryId);
             Assert.Equal(0, state.PositionSeconds);
@@ -51,7 +51,7 @@ namespace Musify.Application.Tests.PlayBack
             var settings = new PlayBackCommand(Guid.NewGuid(), 0, deviceId,
                 new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)]));
 
-            _queue.Apply(state, settings, [], TestClock.Now).AssertSuccess();
+            _queue.Apply(state, settings, [], TestClock.Now, isActiveDeviceOnline: false).AssertSuccess();
             Assert.Equal(PlayBackRepeatMode.Track, state.Repeat);
         }
     }

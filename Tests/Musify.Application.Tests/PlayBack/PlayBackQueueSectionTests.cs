@@ -35,7 +35,7 @@ namespace Musify.Application.Tests.PlayBack
         }
 
         PlayBackOperationResult Apply(PlayBackOperation operation, params QueueEntry[] resolved) =>
-            _queue.Apply(_state, new PlayBackCommand(Guid.NewGuid(), 0, _deviceId, operation), resolved, TestClock.Now);
+            _queue.Apply(_state, new PlayBackCommand(Guid.NewGuid(), 0, _deviceId, operation), resolved, TestClock.Now, isActiveDeviceOnline: false);
 
         void Start(string names, string selectedName, bool shuffle = false)
         {

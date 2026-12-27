@@ -17,7 +17,7 @@ namespace Musify.Application.Tests.PlayBack
 
         static PlayBackCommand Start(PlayBackContext context, PlayBackStart selection)
         {
-            var operation = new StartPlayBackOperation(context, selection);
+            var operation = new StartPlayBackOperation(context, selection, Shuffle: false);
 
             return new PlayBackCommand(Guid.NewGuid(), 0, Guid.NewGuid(), operation);
         }
@@ -29,7 +29,7 @@ namespace Musify.Application.Tests.PlayBack
             var state = new PlayBackState();
             var command = Start(new FavoritesPlayBackContext(), new TrackPlayBackStart(Guid.NewGuid()));
 
-            var result = _queue.Apply(state, command, [entry], TestClock.Now);
+            var result = _queue.Apply(state, command, [entry], TestClock.Now, isActiveDeviceOnline: false);
 
             result.AssertError<IAppError>();
             Assert.IsAssignableFrom<ValidationFailed>(result.Value);
@@ -43,7 +43,7 @@ namespace Musify.Application.Tests.PlayBack
             var entry = new QueueEntry(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 0, PlayBackEntryOrigin.Playlist);
             var command = Start(new PlaylistPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(Guid.NewGuid()));
 
-            var result = _queue.Apply(new PlayBackState(), command, [entry], TestClock.Now);
+            var result = _queue.Apply(new PlayBackState(), command, [entry], TestClock.Now, isActiveDeviceOnline: false);
 
             result.AssertError<IAppError>();
             Assert.IsAssignableFrom<ValidationFailed>(result.Value);
@@ -59,7 +59,7 @@ namespace Musify.Application.Tests.PlayBack
             var state = new PlayBackState();
             var command = Start(new PlaylistPlayBackContext(Guid.NewGuid()), new SourceItemPlayBackStart(secondSourceId));
 
-            var result = _queue.Apply(state, command, [first, second], TestClock.Now);
+            var result = _queue.Apply(state, command, [first, second], TestClock.Now, isActiveDeviceOnline: false);
 
             result.AssertSuccess();
             Assert.Equal(second.Id, state.CurrentEntryId);
@@ -70,7 +70,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var command = Start(new FavoritesPlayBackContext(), new BeginningPlayBackStart());
 
-            var result = _queue.Apply(new PlayBackState(), command, [], TestClock.Now);
+            var result = _queue.Apply(new PlayBackState(), command, [], TestClock.Now, isActiveDeviceOnline: false);
 
             result.AssertError<IAppError>();
             Assert.IsAssignableFrom<ValidationFailed>(result.Value);

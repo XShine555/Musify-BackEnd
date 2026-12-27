@@ -87,7 +87,7 @@ namespace Musify.Application.Tests.PlayBack
             var trackId = await SeedTrackAsync();
             var started = await ExecuteAsync(
                 commandDeviceId,
-                new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart()),
+                new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart(), Shuffle: false),
                 version: 0);
 
             started.AssertSuccess();
@@ -183,7 +183,7 @@ namespace Musify.Application.Tests.PlayBack
             state.CurrentEntryId = state.Items[0].Id;
             var command = new PlayBackCommand(Guid.NewGuid(), 0, _thisDeviceId, new TransferPlayBackOperation(_otherDeviceId));
 
-            var result = _queue.Apply(state, command, [], TestClock.Now);
+            var result = _queue.Apply(state, command, [], TestClock.Now, isActiveDeviceOnline: false);
 
             result.AssertSuccess();
             Assert.InRange(state.PositionSeconds, 14.9, 16);
@@ -200,7 +200,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var restarted = await ExecuteAsync(
                 _thisDeviceId,
-                new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart()),
+                new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart(), Shuffle: false),
                 first.Version);
 
             restarted.AssertSuccess();
@@ -218,7 +218,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var restarted = await ExecuteAsync(
                 _thisDeviceId,
-                new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart()),
+                new StartPlayBackOperation(new TrackPlayBackContext(trackId), new BeginningPlayBackStart(), Shuffle: false),
                 first.Version);
 
             restarted.AssertSuccess();

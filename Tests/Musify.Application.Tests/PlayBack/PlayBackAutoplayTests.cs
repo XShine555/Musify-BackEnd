@@ -61,7 +61,7 @@ namespace Musify.Application.Tests.PlayBack
         }
 
         Task<PlayBackSnapShot> StartTrackAsync(Track track) =>
-            ExecuteAsync(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart()));
+            ExecuteAsync(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart(), Shuffle: false));
 
         Task<PlayBackSnapShot> NextAsync(PlayBackSnapShot snapshot) =>
             ExecuteAsync(new NextPlayBackOperation(snapshot.State.CurrentEntryId.GetValueOrDefault()));
@@ -144,7 +144,7 @@ namespace Musify.Application.Tests.PlayBack
             var tracks = await SeedTracksAsync(40);
             var context = new SelectionPlayBackContext(tracks.Take(15).Select(track => track.Id).ToArray());
 
-            var snapshot = await ExecuteAsync(new StartPlayBackOperation(context, new BeginningPlayBackStart()));
+            var snapshot = await ExecuteAsync(new StartPlayBackOperation(context, new BeginningPlayBackStart(), Shuffle: false));
             Assert.Equal(14, Upcoming(snapshot).Length);
 
             for (var step = 0; step < 6; step++)
@@ -252,7 +252,7 @@ namespace Musify.Application.Tests.PlayBack
             var tracks = await SeedTracksAsync(30);
 
             var snapshot = await ExecuteAsync(
-                new StartPlayBackOperation(new TrackPlayBackContext(tracks[0].Id), new BeginningPlayBackStart()),
+                new StartPlayBackOperation(new TrackPlayBackContext(tracks[0].Id), new BeginningPlayBackStart(), Shuffle: false),
                 autoplayEnabled: false);
 
             Assert.Empty(Upcoming(snapshot));
@@ -263,7 +263,7 @@ namespace Musify.Application.Tests.PlayBack
         {
             var tracks = await SeedTracksAsync(30);
             var stopped = await ExecuteAsync(
-                new StartPlayBackOperation(new TrackPlayBackContext(tracks[0].Id), new BeginningPlayBackStart()),
+                new StartPlayBackOperation(new TrackPlayBackContext(tracks[0].Id), new BeginningPlayBackStart(), Shuffle: false),
                 autoplayEnabled: false);
 
             var continued = await NextAsync(stopped);
@@ -296,7 +296,7 @@ namespace Musify.Application.Tests.PlayBack
             var snapshot = await ExecuteAsync(
                 new StartPlayBackOperation(
                     new SelectionPlayBackContext(tracks.Select(track => track.Id).ToArray()),
-                    new TrackPlayBackStart(tracks[2].Id)),
+                    new TrackPlayBackStart(tracks[2].Id), Shuffle: false),
                 autoplayEnabled: false);
 
             Assert.Equal([tracks[0].Id, tracks[2].Id], snapshot.State.Items.Select(entry => entry.TrackId));
@@ -314,7 +314,7 @@ namespace Musify.Application.Tests.PlayBack
 
             var visible = await ExecuteAsync(new StartPlayBackOperation(
                 new PlaylistPlayBackContext(playList.Id),
-                new BeginningPlayBackStart()));
+                new BeginningPlayBackStart(), Shuffle: false));
             Assert.Equal(playList.Name, visible.ContextTitle);
 
             var stored = await Database.PlayLists.SingleAsync(Token);

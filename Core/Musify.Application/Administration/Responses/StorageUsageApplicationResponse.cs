@@ -9,9 +9,9 @@ namespace Musify.Application.Administration.Responses
         long ImageBytes,
         long MetadataBytes,
         DateTime MeasuredAt,
-        long? AudioFileCount = null,
-        long? ImageFileCount = null,
-        long? MetadataFileCount = null)
+        long? AudioFileCount,
+        long? ImageFileCount,
+        long? MetadataFileCount)
     {
         public static StorageUsageApplicationResponse FromEntity(StorageUsageSnapshot snapshot, long capacityBytes) =>
             new StorageUsageApplicationResponse(

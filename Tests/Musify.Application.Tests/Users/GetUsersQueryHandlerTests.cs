@@ -18,7 +18,7 @@ namespace Musify.Application.Tests.Users
         {
             await SeedAsync(TestEntities.User(1, "alice"), TestEntities.User(2, "bob"));
 
-            var result = await CreateHandler().Handle(new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: null), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: null, ViewerId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             Assert.Equal(2, result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().TotalItemCount);
@@ -29,7 +29,7 @@ namespace Musify.Application.Tests.Users
         {
             await SeedAsync(TestEntities.User(1, "alice-wonderland"), TestEntities.User(2, "bob-builder"));
 
-            var result = await CreateHandler().Handle(new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: "alice"), TestContext.Current.CancellationToken);
+            var result = await CreateHandler().Handle(new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: "alice", ViewerId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
             var user = Assert.Single(result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items);
@@ -58,7 +58,7 @@ namespace Musify.Application.Tests.Users
                 new UserFollow { CreatedAt = TestClock.Now, FollowerId = 2, FollowedId = 3 });
 
             var result = await CreateHandler().Handle(
-                new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: "luna"),
+                new GetUsersQuery(PageNumber: 1, PageSize: 10, UsernameSearch: "luna", ViewerId: null),
                 TestContext.Current.CancellationToken);
 
             var items = result.AssertSuccess<PaginatedResponse<UserSummaryResponse>>().Items;

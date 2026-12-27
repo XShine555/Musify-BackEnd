@@ -4,6 +4,6 @@ namespace Musify.Application.Tracks.Responses
         string ManifestUrl,
         string Ticket,
         int ExpiresInSeconds,
-        Guid? ListenId = null,
-        int? PreviewDurationSeconds = null);
+        Guid? ListenId,
+        int? PreviewDurationSeconds);
 }

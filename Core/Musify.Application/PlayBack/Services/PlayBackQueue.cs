@@ -17,7 +17,7 @@ namespace Musify.Application.PlayBack.Services
             PlayBackCommand command,
             IReadOnlyList<QueueEntry> resolved,
             DateTime now,
-            bool isActiveDeviceOnline = false)
+            bool isActiveDeviceOnline)
         {
             var operation = command.Operation;
 

@@ -49,14 +49,14 @@ namespace Musify.Application.Tests.PlayBack
             var pause = new PlayBackCommand(Guid.NewGuid(), 0, deviceId,
                 new SetPlayingPlayBackOperation(entry.Id, IsPlaying: false));
 
-            queue.Apply(state, pause, [], now).AssertSuccess();
+            queue.Apply(state, pause, [], now, isActiveDeviceOnline: false).AssertSuccess();
             Assert.Equal(now, state.UpdatedAt);
             Assert.Equal(10, state.PositionSeconds);
 
             var resume = new PlayBackCommand(Guid.NewGuid(), 0, deviceId,
                 new SetPlayingPlayBackOperation(entry.Id, IsPlaying: true));
-            queue.Apply(state, resume, [], now.AddSeconds(5)).AssertSuccess();
-            queue.Apply(state, pause, [], now.AddSeconds(12)).AssertSuccess();
+            queue.Apply(state, resume, [], now.AddSeconds(5), isActiveDeviceOnline: false).AssertSuccess();
+            queue.Apply(state, pause, [], now.AddSeconds(12), isActiveDeviceOnline: false).AssertSuccess();
             Assert.Equal(17, state.PositionSeconds);
         }
     }

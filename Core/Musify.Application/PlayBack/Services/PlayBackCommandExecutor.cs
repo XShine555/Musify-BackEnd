@@ -234,7 +234,7 @@ namespace Musify.Application.PlayBack.Services
             CancellationToken cancellationToken)
         {
             var result = queue.Apply(
-                state, command, resolvedEntries, timeProvider.GetUtcNow().UtcDateTime, isActiveDeviceOnline: isActiveDeviceOnline);
+                state, command, resolvedEntries, timeProvider.GetUtcNow().UtcDateTime, isActiveDeviceOnline);
             if (result is not Success)
                 return result;
 

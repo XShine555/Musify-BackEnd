@@ -10,7 +10,7 @@ namespace Musify.Application.Users
 {
     public union GetUsersResult(PaginatedResponse<UserSummaryResponse>, ValidationFailed);
 
-    public record GetUsersQuery(int PageNumber, int PageSize, string? UsernameSearch, long? ViewerId = null)
+    public record GetUsersQuery(int PageNumber, int PageSize, string? UsernameSearch, long? ViewerId)
         : IQuery<GetUsersResult>;
 
     public class GetUsersQueryHandler(IDatabase database)

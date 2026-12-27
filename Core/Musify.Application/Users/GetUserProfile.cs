@@ -8,7 +8,7 @@ namespace Musify.Application.Users
 {
     public union GetUserProfileResult(UserProfileResponse, NotFound);
 
-    public record GetUserProfileQuery(long UserId, long? ViewerId = null) : IQuery<GetUserProfileResult>;
+    public record GetUserProfileQuery(long UserId, long? ViewerId) : IQuery<GetUserProfileResult>;
 
     public class GetUserProfileQueryHandler(IDatabase database)
         : IQueryHandler<GetUserProfileQuery, GetUserProfileResult>

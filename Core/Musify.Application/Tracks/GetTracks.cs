@@ -13,7 +13,7 @@ namespace Musify.Application.Tracks
 {
     public union GetTracksResult(PaginatedResponse<TrackApplicationResponse>, ValidationFailed);
 
-    public record GetTracksQuery(string? Name, int PageNumber, int PageSize, long? RequestingUserId, Genre? Genre = null)
+    public record GetTracksQuery(string? Name, int PageNumber, int PageSize, long? RequestingUserId, Genre? Genre)
         : IQuery<GetTracksResult>;
 
     public class GetTracksQueryHandler(IDatabase database)
