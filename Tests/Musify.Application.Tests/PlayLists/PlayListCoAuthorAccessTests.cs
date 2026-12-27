@@ -234,7 +234,7 @@ namespace Musify.Application.Tests.PlayLists
             var cover = await new GetPlayListCoverQueryHandler(
                 Database,
                 Access,
-                TestConfigurations.Storage(),
+                new CoverLocator(TestConfigurations.Storage()),
                 TestConfigurations.PlayList()).Handle(
                     new GetPlayListCoverQuery(playList.Id, PictureSize.Small, coAuthor.Id),
                     TestContext.Current.CancellationToken);

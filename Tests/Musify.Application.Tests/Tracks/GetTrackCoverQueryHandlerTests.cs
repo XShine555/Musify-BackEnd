@@ -1,3 +1,5 @@
+using Musify.Application.Services;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
@@ -9,7 +11,7 @@ namespace Musify.Application.Tests.Tracks
     public sealed class GetTrackCoverQueryHandlerTests : HandlerTestBase
     {
         GetTrackCoverQueryHandler CreateHandler() =>
-            new(Database, TestConfigurations.Storage("covers-bucket"), TestConfigurations.Track());
+            new(Database, new CoverLocator(TestConfigurations.Storage("covers-bucket")), TestConfigurations.Track());
 
         [Theory]
         [InlineData(PictureSize.Small, "small.webp")]
@@ -24,9 +26,9 @@ namespace Musify.Application.Tests.Tracks
             var result = await CreateHandler().Handle(new GetTrackCoverQuery(track.Id, size), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("covers-bucket", result.AssertSuccess<TrackCoverLocation>().Bucket);
-            Assert.EndsWith(expectedFileName, result.AssertSuccess<TrackCoverLocation>().Key);
-            Assert.Equal("image/webp", result.AssertSuccess<TrackCoverLocation>().ContentType);
+            Assert.Equal("covers-bucket", result.AssertSuccess<CoverLocation>().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess<CoverLocation>().Key);
+            Assert.Equal("image/webp", result.AssertSuccess<CoverLocation>().ContentType);
         }
 
         [Fact]

@@ -1,5 +1,7 @@
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Services;
+using Musify.Application.Services;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
@@ -10,7 +12,7 @@ namespace Musify.Application.Tests.PlayLists
     public sealed class GetPlayListCoverQueryHandlerTests : HandlerTestBase
     {
         GetPlayListCoverQueryHandler CreateHandler() =>
-            new(Database, new PlayListAccess(Database), TestConfigurations.Storage("covers-bucket"), TestConfigurations.PlayList());
+            new(Database, new PlayListAccess(Database), new CoverLocator(TestConfigurations.Storage("covers-bucket")), TestConfigurations.PlayList());
 
         [Theory]
         [InlineData(PictureSize.Small, "small.webp")]
@@ -25,8 +27,8 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, size, owner.Id), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("covers-bucket", result.AssertSuccess<PlayListCoverLocation>().Bucket);
-            Assert.EndsWith(expectedFileName, result.AssertSuccess<PlayListCoverLocation>().Key);
+            Assert.Equal("covers-bucket", result.AssertSuccess<CoverLocation>().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess<CoverLocation>().Key);
         }
 
         [Fact]
@@ -51,7 +53,7 @@ namespace Musify.Application.Tests.PlayLists
             var result = await CreateHandler().Handle(new GetPlayListCoverQuery(playList.Id, PictureSize.Small, RequestingUserId: null), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.True(result.AssertSuccess<PlayListCoverLocation>().IsPublic);
+            Assert.True(result.AssertSuccess<CoverLocation>().IsPublic);
         }
 
         [Fact]

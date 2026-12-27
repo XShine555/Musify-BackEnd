@@ -1,21 +1,22 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
-using MimeMapping;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
+using Musify.Application.Services;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
-    public union GetAlbumCoverResult(AlbumCoverLocation, NotFound, ValidationFailed);
+    public union GetAlbumCoverResult(CoverLocation, NotFound, ValidationFailed);
 
     public record GetAlbumCoverQuery(Guid AlbumId, PictureSize Size)
         : IQuery<GetAlbumCoverResult>;
 
     public class GetAlbumCoverQueryHandler(
         IDatabase database,
-        ApplicationStorageConfiguration storageConfiguration,
+        CoverLocator coverLocator,
         AlbumConfiguration albumConfiguration)
         : IQueryHandler<GetAlbumCoverQuery, GetAlbumCoverResult>
     {
@@ -32,23 +33,15 @@ namespace Musify.Application.Albums
             if (pictures == null)
                 return new NotFound($"Cover for album {request.AlbumId} not found");
 
-            var routes = albumConfiguration.Routes;
-            var (name, key) = request.Size switch
-            {
-                PictureSize.Small => (pictures.SmallName, BuildKey(routes.BuildSmallPicturePath, pictures.SmallName)),
-                PictureSize.Medium => (pictures.MediumName, BuildKey(routes.BuildMediumPicturePath, pictures.MediumName)),
-                PictureSize.Large => (pictures.LargeName, BuildKey(routes.BuildLargePicturePath, pictures.LargeName)),
-                _ => throw new ArgumentOutOfRangeException(nameof(request), request.Size, "Unsupported picture size.")
-            };
-
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key))
+            var location = coverLocator.Find(
+                albumConfiguration.Routes,
+                new CoverNames(pictures.SmallName, pictures.MediumName, pictures.LargeName),
+                request.Size,
+                isPublic: true);
+            if (location == null)
                 return new NotFound($"Cover picture for album {request.AlbumId} not found");
 
-            var contentType = MimeUtility.GetMimeMapping(name);
-            return new AlbumCoverLocation(storageConfiguration.Bucket, key, contentType);
+            return location;
         }
-
-        static string? BuildKey(Func<string, string> builder, string? name)
-            => string.IsNullOrEmpty(name) ? null : builder(name);
     }
 }

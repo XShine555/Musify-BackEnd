@@ -30,6 +30,7 @@ namespace Musify.Application
             services.AddScoped<TrackPictureService>();
             services.AddScoped<PlayListPictureService>();
             services.AddScoped<AlbumPictureService>();
+            services.AddSingleton<CoverLocator>();
             services.AddScoped<TrackStreamIssuer>();
             services.AddScoped<PlayBackCommandExecutor>();
             services.AddScoped<PlayBackSnapShotReader>();

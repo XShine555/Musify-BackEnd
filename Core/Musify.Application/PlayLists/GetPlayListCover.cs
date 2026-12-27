@@ -1,15 +1,16 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
-using MimeMapping;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Services;
+using Musify.Application.Services;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union GetPlayListCoverResult(PlayListCoverLocation, NotFound, ValidationFailed);
+    public union GetPlayListCoverResult(CoverLocation, NotFound, ValidationFailed);
 
     public record GetPlayListCoverQuery(Guid PlayListId, PictureSize Size, long? RequestingUserId)
         : IQuery<GetPlayListCoverResult>;
@@ -17,7 +18,7 @@ namespace Musify.Application.PlayLists
     public class GetPlayListCoverQueryHandler(
         IDatabase database,
         PlayListAccess playListAccess,
-        ApplicationStorageConfiguration storageConfiguration,
+        CoverLocator coverLocator,
         PlayListConfiguration playListConfiguration)
         : IQueryHandler<GetPlayListCoverQuery, GetPlayListCoverResult>
     {
@@ -43,23 +44,15 @@ namespace Musify.Application.PlayLists
             if (pictures == null)
                 return new NotFound($"Cover picture for playlist {request.PlayListId} not found");
 
-            var routes = playListConfiguration.Routes;
-            var (name, key) = request.Size switch
-            {
-                PictureSize.Small => (pictures.SmallName, BuildKey(routes.BuildSmallPicturePath, pictures.SmallName)),
-                PictureSize.Medium => (pictures.MediumName, BuildKey(routes.BuildMediumPicturePath, pictures.MediumName)),
-                PictureSize.Large => (pictures.LargeName, BuildKey(routes.BuildLargePicturePath, pictures.LargeName)),
-                _ => throw new ArgumentOutOfRangeException(nameof(request), request.Size, "Unsupported picture size.")
-            };
-
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(key))
+            var location = coverLocator.Find(
+                playListConfiguration.Routes,
+                new CoverNames(pictures.SmallName, pictures.MediumName, pictures.LargeName),
+                request.Size,
+                isPublic: playList.Visibility == PlaylistVisibility.Public);
+            if (location == null)
                 return new NotFound($"Cover picture for playlist {request.PlayListId} not found");
 
-            var contentType = MimeUtility.GetMimeMapping(name);
-            return new PlayListCoverLocation(storageConfiguration.Bucket, key, contentType, playList.Visibility == PlaylistVisibility.Public);
+            return location;
         }
-
-        static string? BuildKey(Func<string, string> builder, string? name)
-            => string.IsNullOrEmpty(name) ? null : builder(name);
     }
 }

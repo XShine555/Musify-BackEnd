@@ -1,4 +1,6 @@
 using Musify.Application.Albums;
+using Musify.Application.Services;
+using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.ValueObjects;
@@ -9,7 +11,7 @@ namespace Musify.Application.Tests.Albums
     public sealed class GetAlbumCoverQueryHandlerTests : HandlerTestBase
     {
         GetAlbumCoverQueryHandler CreateHandler() =>
-            new(Database, TestConfigurations.Storage("covers-bucket"), TestConfigurations.Album());
+            new(Database, new CoverLocator(TestConfigurations.Storage("covers-bucket")), TestConfigurations.Album());
 
         [Theory]
         [InlineData(PictureSize.Small, "small.webp")]
@@ -24,8 +26,8 @@ namespace Musify.Application.Tests.Albums
             var result = await CreateHandler().Handle(new GetAlbumCoverQuery(album.Id, size), TestContext.Current.CancellationToken);
 
             result.AssertSuccess();
-            Assert.Equal("covers-bucket", result.AssertSuccess<AlbumCoverLocation>().Bucket);
-            Assert.EndsWith(expectedFileName, result.AssertSuccess<AlbumCoverLocation>().Key);
+            Assert.Equal("covers-bucket", result.AssertSuccess<CoverLocation>().Bucket);
+            Assert.EndsWith(expectedFileName, result.AssertSuccess<CoverLocation>().Key);
         }
 
         [Fact]

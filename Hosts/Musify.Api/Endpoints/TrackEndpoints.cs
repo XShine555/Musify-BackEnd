@@ -236,23 +236,9 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(new GetTrackCoverQuery(id, PictureSizeMapper.ToPictureSize(size)), cancellationToken);
             return result switch
             {
-                TrackCoverLocation location => await StreamCoverAsync(storageService, response, location, cancellationToken),
+                CoverLocation location => await CoverResults.StreamAsync(storageService, response, location, cancellationToken),
                 IAppError error => error.ToHttpResult(),
             };
-        }
-
-        static async Task<IResult> StreamCoverAsync(
-            IStorageService storageService,
-            HttpResponse response,
-            TrackCoverLocation location,
-            CancellationToken cancellationToken)
-        {
-            var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
-            if (stream == null)
-                return Results.NotFound();
-
-            response.Headers.CacheControl = "public, max-age=300";
-            return Results.Stream(stream, location.ContentType);
         }
 
         static async Task<IResult> GetTrackStream(

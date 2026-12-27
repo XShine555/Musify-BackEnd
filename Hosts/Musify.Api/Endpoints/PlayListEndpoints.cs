@@ -278,23 +278,9 @@ namespace Musify.Api.Endpoints
             var result = await mediator.Send(new GetPlayListCoverQuery(id, PictureSizeMapper.ToPictureSize(size), currentUser.Id), cancellationToken);
             return result switch
             {
-                PlayListCoverLocation location => await StreamCoverAsync(storageService, response, location, cancellationToken),
+                CoverLocation location => await CoverResults.StreamAsync(storageService, response, location, cancellationToken),
                 IAppError error => error.ToHttpResult(),
             };
-        }
-
-        static async Task<IResult> StreamCoverAsync(
-            IStorageService storageService,
-            HttpResponse response,
-            PlayListCoverLocation location,
-            CancellationToken cancellationToken)
-        {
-            var stream = await storageService.TryGetFileAsync(location.Bucket, location.Key, cancellationToken);
-            if (stream == null)
-                return Results.NotFound();
-
-            response.Headers.CacheControl = location.IsPublic ? "public, max-age=300" : "private, max-age=300";
-            return Results.Stream(stream, location.ContentType);
         }
 
         static async Task<IResult> CreatePlayList(
