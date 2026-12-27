@@ -99,6 +99,24 @@ namespace Musify.Api.Tests.Endpoints
             Assert.Contains(body!.Items, item => item.Track.Title == title);
         }
 
+        [Theory]
+        [InlineData("/tracks", "metal", HttpStatusCode.OK)]
+        [InlineData("/tracks/users/1", "metal", HttpStatusCode.OK)]
+        [InlineData("/tracks", "", HttpStatusCode.OK)]
+        [InlineData("/tracks/users/1", "", HttpStatusCode.OK)]
+        [InlineData("/tracks", "Nope", HttpStatusCode.BadRequest)]
+        [InlineData("/tracks/users/1", "Nope", HttpStatusCode.BadRequest)]
+        public async Task TrackLists_ReadTheGenreInTheSameWay(string path, string genre, HttpStatusCode expected)
+        {
+            var response = await fixture.CreateAnonymousClient().GetAsync(
+                $"{path}?genre={genre}",
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(expected, response.StatusCode);
+            var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(expected == HttpStatusCode.BadRequest, body.Contains("'Nope' is not a valid genre.", StringComparison.Ordinal));
+        }
+
         [Fact]
         public async Task GetTracks_GenreQuery_FiltersByTag()
         {

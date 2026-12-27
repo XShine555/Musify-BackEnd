@@ -1,10 +1,8 @@
 using Mediator;
-using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Tracks.Services;
-using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks
 {
@@ -18,16 +16,12 @@ namespace Musify.Application.Tracks
     {
         public async ValueTask<GetTrackByIdResult> Handle(GetTrackByIdQuery request, CancellationToken cancellationToken)
         {
-            var entity = await database.Tracks.AsNoTracking()
-                .IncludeResponseDetails()
-                .Where(t => t.Id == request.TrackId && t.LifeCycleStatus == LifeCycleStatus.Active)
-                .Select(t => new { Track = t, ListensCount = t.ListeningHistories.Count(l => l.IsCounted) })
-                .SingleOrDefaultAsync(cancellationToken);
-
-            if (entity == null)
+            var track = await TrackResponseLoader.FindActiveAsync(
+                database, request.TrackId, request.RequestingUserId, cancellationToken);
+            if (track == null)
                 return new NotFound($"Track {request.TrackId} not found");
 
-            return TrackApplicationResponse.FromEntity(entity.Track, entity.ListensCount, request.RequestingUserId);
+            return track;
         }
     }
 }

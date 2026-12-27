@@ -38,10 +38,9 @@ namespace Musify.Application.PlayLists
                         coAuthor.UserId == request.UserId && coAuthor.Status == CoAuthorStatus.Accepted))
                 .Where(p => p.LifeCycleStatus == LifeCycleStatus.Active);
 
-            if (request.OnlyPublic)
-            {
+            var isOwnList = request.RequestingUserId == request.UserId;
+            if (request.OnlyPublic || !isOwnList)
                 playListsQuery = playListsQuery.Where(p => p.Visibility == PlaylistVisibility.Public);
-            }
 
             if (!string.IsNullOrEmpty(request.Name))
             {

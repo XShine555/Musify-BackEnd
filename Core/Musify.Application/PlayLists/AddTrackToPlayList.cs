@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Services;
 using Musify.Application.Shared.Results;
+using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks.Services;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
@@ -11,7 +13,7 @@ using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists
 {
-    public union AddTrackToPlayListResult(Success, NotFound, Forbidden, Conflict, Failure);
+    public union AddTrackToPlayListResult(TrackApplicationResponse, NotFound, Forbidden, Conflict, Failure);
 
     public record AddTrackToPlayListCommand(long UserId, Guid PlayListId, Guid TrackId)
         : ICommand<AddTrackToPlayListResult>;
@@ -45,10 +47,10 @@ namespace Musify.Application.PlayLists
                 return new Conflict($"Playlist {request.PlayListId} is being removed");
             }
 
-            var trackExists = await database.Tracks
-                .AsNoTracking()
-                .AnyAsync(t => t.Id == request.TrackId && t.LifeCycleStatus == LifeCycleStatus.Active, cancellationToken);
-            if (!trackExists)
+            // The response is loaded before saving, so nothing can fail once the track is added.
+            var track = await TrackResponseLoader.FindActiveAsync(
+                database, request.TrackId, request.UserId, cancellationToken);
+            if (track == null)
             {
                 logger.LogInformation("Track {TrackId} not found", request.TrackId);
                 return new NotFound($"Track {request.TrackId} not found");
@@ -104,7 +106,7 @@ namespace Musify.Application.PlayLists
             logger.LogInformation("Added track {TrackId} to playlist {PlayListId} at position {Position}",
                 request.TrackId, request.PlayListId, nextPosition);
 
-            return new Success();
+            return track;
         }
     }
 }

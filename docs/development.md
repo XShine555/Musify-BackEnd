@@ -26,7 +26,8 @@ To run the API from the IDE, put the `Authentication` values that `zitadel-init`
 
 `GET /tracks/users/{userId}` lists tracks created by that user. It accepts the optional query parameters `search`,
 `genre` and `audioStatus`. `search` matches the title and artist without case sensitivity. The existing `name`
-parameter searches the title. Genre and audio status use the existing enum values.
+parameter searches the title. Genre and audio status use the existing enum values. `genre` works as in `GET /tracks`:
+case does not matter, an empty value is no filter and an unknown one answers 400.
 The API applies all filters before calculating the total and orders the results by creation date, then track ID.
 Request successive pages using `pageNumber` and stop when the response's `hasNextPage` is false.
 

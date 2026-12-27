@@ -8,6 +8,25 @@ namespace Musify.Application.Tracks.Services
 {
     public static class TrackResponseLoader
     {
+        public static async Task<TrackApplicationResponse?> FindActiveAsync(
+            IDatabase database,
+            Guid trackId,
+            long? requestingUserId,
+            CancellationToken cancellationToken)
+        {
+            var entry = await database.Tracks
+                .AsNoTracking()
+                .IncludeResponseDetails()
+                .Where(track => track.Id == trackId && track.LifeCycleStatus == LifeCycleStatus.Active)
+                .Select(track => new { Track = track, ListensCount = track.ListeningHistories.Count(l => l.IsCounted) })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (entry == null)
+                return null;
+
+            return TrackApplicationResponse.FromEntity(entry.Track, entry.ListensCount, requestingUserId);
+        }
+
         public static async Task<TrackApplicationResponse> LoadAsync(
             IDatabase database,
             Track track,

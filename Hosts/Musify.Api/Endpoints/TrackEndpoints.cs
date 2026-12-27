@@ -189,27 +189,37 @@ namespace Musify.Api.Endpoints
             int pageNumber = 1,
             int pageSize = 10)
         {
-            Genre? parsedGenre = null;
-            if (!string.IsNullOrWhiteSpace(genre))
-            {
-                if (!Enum.TryParse<Genre>(genre, ignoreCase: true, out var value) || !Enum.IsDefined(value))
-                {
-                    return Results.ValidationProblem(new Dictionary<string, string[]>
-                    {
-                        [nameof(genre)] = [$"'{genre}' is not a valid genre."]
-                    });
-                }
+            if (!TryParseGenre(genre, out var genreFilter))
+                return InvalidGenre(genre);
 
-                parsedGenre = value;
-            }
-
-            var result = await mediator.Send(new GetTracksQuery(name, pageNumber, pageSize, currentUser.Id, parsedGenre), cancellationToken);
+            var result = await mediator.Send(new GetTracksQuery(name, pageNumber, pageSize, currentUser.Id, genreFilter), cancellationToken);
             return result switch
             {
                 PaginatedResponse<TrackApplicationResponse> value => Results.Ok(TrackResponseMapper.ToSearchResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }
+
+        // An empty genre is no filter, and names are read without case sensitivity.
+        static bool TryParseGenre(string? genre, out Genre? genreFilter)
+        {
+            genreFilter = null;
+            if (string.IsNullOrWhiteSpace(genre))
+                return true;
+
+            if (!Enum.TryParse<Genre>(genre, ignoreCase: true, out var value) || !Enum.IsDefined(value))
+                return false;
+
+            genreFilter = value;
+
+            return true;
+        }
+
+        static IResult InvalidGenre(string? genre) =>
+            Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(genre)] = [$"'{genre}' is not a valid genre."]
+            });
 
         static async Task<IResult> GetTrackById(
             IMediator mediator,
@@ -278,19 +288,14 @@ namespace Musify.Api.Endpoints
             long userId,
             string? name,
             string? search,
-            Genre? genre,
+            string? genre,
             ProcessingStatus? audioStatus,
             CancellationToken cancellationToken,
             int pageNumber = 1,
             int pageSize = 10)
         {
-            if (genre.HasValue && !Enum.IsDefined(genre.Value))
-            {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    [nameof(genre)] = ["The genre is not defined."]
-                });
-            }
+            if (!TryParseGenre(genre, out var genreFilter))
+                return InvalidGenre(genre);
 
             if (audioStatus.HasValue && !Enum.IsDefined(audioStatus.Value))
             {
@@ -302,7 +307,7 @@ namespace Musify.Api.Endpoints
 
             var result = await mediator.Send(
                 new GetTracksByUserIdQuery(
-                    userId, name, pageNumber, pageSize, currentUser.Id, search, genre, audioStatus),
+                    userId, name, pageNumber, pageSize, currentUser.Id, search, genreFilter, audioStatus),
                 cancellationToken);
             return result switch
             {

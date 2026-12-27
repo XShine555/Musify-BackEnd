@@ -240,9 +240,7 @@ namespace Musify.Api.Endpoints
             int pageSize = 10,
             bool onlyPublic = false)
         {
-            var isOwner = currentUser.Id == userId;
-            var effectiveOnlyPublic = onlyPublic || !isOwner;
-            var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, effectiveOnlyPublic, currentUser.Id), cancellationToken);
+            var result = await mediator.Send(new GetPlayListsByUserIdQuery(userId, name, pageNumber, pageSize, onlyPublic, currentUser.Id), cancellationToken);
             return result switch
             {
                 PaginatedResponse<PlayListApplicationResponse> value => Results.Ok(PlayListResponseMapper.ToResponse(value)),
@@ -376,16 +374,13 @@ namespace Musify.Api.Endpoints
             AddPlayListTrackRequest request,
             CancellationToken cancellationToken)
         {
-            var addResult = await mediator.Send(
+            var result = await mediator.Send(
                 new AddTrackToPlayListCommand(currentUser.RequiredId, playlistId, request.TrackId),
                 cancellationToken);
-            if (addResult is IAppError addError)
-                return addError.ToHttpResult();
 
-            var trackResult = await mediator.Send(new GetTrackByIdQuery(request.TrackId, currentUser.Id), cancellationToken);
-            return trackResult switch
+            return result switch
             {
-                TrackApplicationResponse track => Results.Created($"/tracks/{track.Id}", TrackResponseMapper.ToResponse(track)),
+                TrackApplicationResponse value => Results.Created($"/tracks/{value.Id}", TrackResponseMapper.ToResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }

@@ -54,7 +54,7 @@ The same routes exist under `/tracks/{trackId}` and `/playlists/{playlistId}`. E
 ## As if it were theirs
 
 - Accepting a track invitation adds the co-author's `UserHasTrack` row, so the track appears in their library, mixes and genres. Leaving or being removed deletes only that row.
-- `GET /tracks/users/{userId}` and `GET /playlists/users/{userId}` include the accepted co-authored items. A private playlist is returned only when the requester is that same user (the existing `onlyPublic` rule of the route).
+- `GET /tracks/users/{userId}` and `GET /playlists/users/{userId}` include the accepted co-authored items. A private playlist is returned only when the requester is that same user (`GetPlayListsByUserIdQueryHandler` applies the rule, whatever `onlyPublic` says).
 - `GET /playlists/{id}`, its cover, its tracks and the playback context of a private playlist are available to accepted co-authors.
 - `GET /tracks` lists each library track once even when several users have it in their library.
 

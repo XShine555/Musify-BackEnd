@@ -74,6 +74,28 @@ namespace Musify.Application.Tests.PlayLists
             Assert.Equal("Public one", playList.Name);
         }
 
+        [Theory]
+        [InlineData(null)]
+        [InlineData(2L)]
+        public async Task Handle_AnotherUser_NeverSeesPrivatePlayLists(long? requestingUserId)
+        {
+            var owner = TestEntities.User(1, "owner");
+            var other = TestEntities.User(2, "other");
+            await SeedAsync(
+                owner,
+                other,
+                TestEntities.PlayList(owner.Id, "Public one", visibility: PlaylistVisibility.Public),
+                TestEntities.PlayList(owner.Id, "Private one", visibility: PlaylistVisibility.Private));
+
+            var result = await CreateHandler().Handle(
+                new GetPlayListsByUserIdQuery(owner.Id, null, 1, 10, OnlyPublic: false, requestingUserId),
+                TestContext.Current.CancellationToken);
+
+            var page = result.AssertSuccess<PaginatedResponse<PlayListApplicationResponse>>();
+            Assert.Equal("Public one", Assert.Single(page.Items).Name);
+            Assert.Equal(1, page.TotalItemCount);
+        }
+
         [Fact]
         public async Task Handle_NameFilter_ReturnsOnlyMatchingPlayLists()
         {
