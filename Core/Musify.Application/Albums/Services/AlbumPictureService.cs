@@ -8,22 +8,23 @@ using Musify.Domain.ValueObjects;
 namespace Musify.Application.Albums.Services
 {
     public class AlbumPictureService(
-        PictureChangeService pictureChangeService,
+        UploadProcessingStarter uploadProcessingStarter,
         ApplicationStorageConfiguration storageConfiguration,
         AlbumConfiguration albumConfiguration)
     {
-        public Task<PictureChangeResult> ChangeAsync(
+        /// <summary>The album keeps its current picture until the worker has processed the new one.</summary>
+        public Task<UploadProcessingStartResult> ChangeAsync(
             Album album,
             long userId,
             Guid imageIntentId,
             CancellationToken cancellationToken) =>
-            pictureChangeService.ChangeAsync(
+            uploadProcessingStarter.StartAsync(
                 userId,
-                imageIntentId,
-                UploadIntentPurpose.AlbumPicture,
-                $"album {album.Id}",
-                pictureIntent =>
+                [new ExpectedUpload(imageIntentId, UploadIntentPurpose.AlbumPicture)],
+                $"change picture of album {album.Id}",
+                intents =>
                 {
+                    var pictureIntent = intents[0];
                     var images = albumConfiguration.Routes.BuildImageSizes(albumConfiguration.PicturesSizes);
 
                     return new ChangeAlbumPictureSourceEvent(

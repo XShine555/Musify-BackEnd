@@ -1,10 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Application.Albums;
-using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
-using Musify.Application.Services;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Uploads;
@@ -49,10 +47,12 @@ namespace Musify.Application.Tests.Albums
                     await cancellation.CancelAsync();
                     cancellation.Token.ThrowIfCancellationRequested();
                 });
-            var handler = new CreateAlbumCommandHandler(eventBus, database,
-                new UploadIntentValidator(database, storage, TestClock.Create()), NullLogger<CreateAlbumCommandHandler>.Instance,
-                new ApplicationStorageConfiguration { Bucket = "bucket" }, new AlbumConfiguration(),
-                new UploadIntentConfiguration());
+            var handler = new CreateAlbumCommandHandler(
+                database,
+                TestPictureServices.CreateStarter(database, eventBus, storage),
+                NullLogger<CreateAlbumCommandHandler>.Instance,
+                TestConfigurations.Storage(),
+                TestConfigurations.Album());
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => handler.Handle(
                 new CreateAlbumCommand(user.Id, "Album", null, 2026, intent.Id), cancellation.Token).AsTask());

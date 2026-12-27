@@ -1,17 +1,15 @@
-using System.Diagnostics;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Albums.Responses;
+using Musify.Application.Albums.Services;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
-using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.Entities.Uploads;
-using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
@@ -27,13 +25,11 @@ namespace Musify.Application.Albums
         : ICommand<CreateAlbumResult>;
 
     public class CreateAlbumCommandHandler(
-        IEventBus eventBus,
         IDatabase database,
-        UploadIntentValidator uploadIntentValidator,
+        UploadProcessingStarter uploadProcessingStarter,
         ILogger<CreateAlbumCommandHandler> logger,
         ApplicationStorageConfiguration storageConfiguration,
-        AlbumConfiguration albumConfiguration,
-        UploadIntentConfiguration uploadIntentConfiguration)
+        AlbumConfiguration albumConfiguration)
         : ICommandHandler<CreateAlbumCommand, CreateAlbumResult>
     {
         public async ValueTask<CreateAlbumResult> Handle(CreateAlbumCommand request, CancellationToken cancellationToken)
@@ -49,97 +45,48 @@ namespace Musify.Application.Albums
                 return new NotFound($"User {request.UserId} not found");
             }
 
-            var pictureIntent = await uploadIntentValidator.ValidateAndLoadAsync(
-                uploadIntentConfiguration, request.PictureIntentId, request.UserId, UploadIntentPurpose.AlbumPicture, cancellationToken);
-            if (pictureIntent is not UploadIntent intent)
-                return pictureIntent switch
-                {
-                    NotFound error => error,
-                    ValidationFailed error => error,
-                    Conflict error => error,
-                    _ => throw new UnreachableException("The success case is handled above."),
-                };
-            intent.Consume();
-            var title = request.Title.Trim();
-            var finalPictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(request.UserId, intent.ObjectName);
-
             var album = new Album
             {
                 OwnerUserId = request.UserId,
-                Title = title,
-                NormalizedTitle = title.ToUpperInvariant(),
-                Description = request.Description,
-                ReleaseYear = request.ReleaseYear,
-                Pictures = new CoverPictures
-                {
-                    OriginalName = intent.ObjectName,
-                    OriginalKey = finalPictureKey,
-                    SmallName = intent.ObjectName,
-                    MediumName = intent.ObjectName,
-                    LargeName = intent.ObjectName
-                }
+                Title = request.Title,
+                NormalizedTitle = request.Title
             };
+            AlbumChangeService.ApplyDetails(album, request.Title, request.Description, request.ReleaseYear);
 
-            await database.Albums.AddAsync(album, cancellationToken);
+            var result = await uploadProcessingStarter.StartAsync(
+                request.UserId,
+                [new ExpectedUpload(request.PictureIntentId, UploadIntentPurpose.AlbumPicture)],
+                $"create album {album.Id} for user {request.UserId}",
+                intents => AddAlbum(album, intents[0]),
+                cancellationToken);
 
-            var publishResult = await PublishCreateAlbumEventAsync(album.Id, intent, finalPictureKey, cancellationToken);
-            if (publishResult != null)
-                return publishResult;
-
-            try
+            return result switch
             {
-                await database.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateConcurrencyException exception)
-            {
-                database.Albums.Entry(album).State = EntityState.Detached;
-                logger.LogWarning(exception, "Upload intent changed concurrently");
-                var concurrencyError = await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
-                return concurrencyError switch
-                {
-                    NotFound error => error,
-                    ValidationFailed error => error,
-                    Conflict error => error,
-                };
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Failed to save album for user {UserId}", request.UserId);
-                return new Failure($"Failed to create album for user {request.UserId}");
-            }
-
-            logger.LogInformation("Created album {AlbumId} for user {UserId}", album.Id, request.UserId);
-
-            return AlbumApplicationResponse.FromEntity(album, ownerName, trackCount: 0, coverTrackIds: []);
+                Success => AlbumApplicationResponse.FromEntity(album, ownerName, trackCount: 0, coverTrackIds: []),
+                NotFound error => error,
+                ValidationFailed error => error,
+                Conflict error => error,
+                Failure error => error,
+            };
         }
 
-        async Task<Failure?> PublishCreateAlbumEventAsync(
-            Guid albumId,
-            UploadIntent pictureIntent,
-            string finalPictureKey,
-            CancellationToken cancellationToken)
+        CreateAlbumResourcesEvent AddAlbum(Album album, UploadIntent pictureIntent)
         {
+            var pictureKey = albumConfiguration.Routes.BuildOriginalPicturePath(album.OwnerUserId, pictureIntent.ObjectName);
             var images = albumConfiguration.Routes.BuildImageSizes(albumConfiguration.PicturesSizes);
-            try
-            {
-                await eventBus.PublishAsync(
-                    new CreateAlbumResourcesEvent(
-                        albumId,
-                        pictureIntent.Id,
-                        storageConfiguration.Bucket,
-                        pictureIntent.Key,
-                        finalPictureKey,
-                        images.Small,
-                        images.Medium,
-                        images.Large),
-                    cancellationToken);
-                return null;
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Failed to publish create album event for album {AlbumId}", albumId);
-                return new Failure($"Failed to publish create album event for album {albumId}");
-            }
+
+            album.Pictures = CoverPictures.CreateUnprocessed(pictureIntent.ObjectName, pictureKey);
+            database.Albums.Add(album);
+
+            return new CreateAlbumResourcesEvent(
+                album.Id,
+                pictureIntent.Id,
+                storageConfiguration.Bucket,
+                pictureIntent.Key,
+                pictureKey,
+                images.Small,
+                images.Medium,
+                images.Large);
         }
     }
 }

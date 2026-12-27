@@ -2,10 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Responses;
-using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
-using Musify.Tests.Shared;
+using Musify.Domain.ValueObjects;
 using NSubstitute;
 using Xunit;
 
@@ -18,13 +17,11 @@ namespace Musify.Application.Tests.PlayLists
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         CreatePlayListCommandHandler CreateHandler() => new CreatePlayListCommandHandler(
-            _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
+            TestPictureServices.CreateStarter(Database, _eventBus, _storageService),
             NoOpLogger<CreatePlayListCommandHandler>(),
             TestConfigurations.Storage(),
-            TestConfigurations.PlayList(),
-            TestConfigurations.UploadIntent());
+            TestConfigurations.PlayList());
 
         [Fact]
         public async Task Handle_NoPictureIntent_CreatesPlayListWithoutPictures()
@@ -32,7 +29,7 @@ namespace Musify.Application.Tests.PlayLists
             var user = TestEntities.User();
             await SeedAsync(user);
 
-            var command = new CreatePlayListCommand(user.Id, "My Playlist", "A description", PictureIntentId: null);
+            var command = new CreatePlayListCommand(user.Id, "My Playlist", "A description", PictureIntentId: null, PlaylistVisibility.Private);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -50,10 +47,10 @@ namespace Musify.Application.Tests.PlayLists
                 .Returns(new ObjectMetaData("image/webp", 1024));
 
             var user = TestEntities.User();
-            var intent = TestEntities.UploadIntent(user.Id, Musify.Domain.ValueObjects.UploadIntentPurpose.PlayListPicture, objectName: "cover.webp");
+            var intent = TestEntities.UploadIntent(user.Id, UploadIntentPurpose.PlayListPicture, objectName: "cover.webp");
             await SeedAsync(user, intent);
 
-            var command = new CreatePlayListCommand(user.Id, "My Playlist", null, intent.Id);
+            var command = new CreatePlayListCommand(user.Id, "My Playlist", null, intent.Id, PlaylistVisibility.Private);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -65,38 +62,51 @@ namespace Musify.Application.Tests.PlayLists
             await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreatePlayListResourcesEvent>(), Arg.Any<CancellationToken>());
         }
 
-        [Fact]
-        public async Task Handle_NoVisibilitySpecified_DefaultsToPrivate()
+        [Theory]
+        [InlineData(PlaylistVisibility.Private)]
+        [InlineData(PlaylistVisibility.Public)]
+        public async Task Handle_StoresTheVisibility(PlaylistVisibility visibility)
         {
             var user = TestEntities.User();
             await SeedAsync(user);
 
-            var command = new CreatePlayListCommand(user.Id, "My Playlist", null, PictureIntentId: null);
+            var command = new CreatePlayListCommand(user.Id, "My Playlist", null, PictureIntentId: null, visibility);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            result.AssertSuccess();
-            Assert.Equal(Musify.Domain.ValueObjects.PlaylistVisibility.Private, result.AssertSuccess<PlayListApplicationResponse>().Visibility);
+            Assert.Equal(visibility, result.AssertSuccess<PlayListApplicationResponse>().Visibility);
+            var stored = await StoredData.PlayLists.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(visibility, stored.Visibility);
         }
 
-        [Fact]
-        public async Task Handle_PublicVisibility_PersistsIt()
+        [Theory]
+        [InlineData("  Some words  ", "Some words")]
+        [InlineData("   ", null)]
+        public async Task Handle_StoresTheDetailsCleanedAsAChangeDoes(string description, string? storedDescription)
         {
             var user = TestEntities.User();
             await SeedAsync(user);
 
-            var command = new CreatePlayListCommand(user.Id, "My Playlist", null, PictureIntentId: null, Visibility: Musify.Domain.ValueObjects.PlaylistVisibility.Public);
+            var command = new CreatePlayListCommand(
+                user.Id,
+                "  My Playlist  ",
+                description,
+                PictureIntentId: null,
+                PlaylistVisibility.Private);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-            result.AssertSuccess();
-            Assert.Equal(Musify.Domain.ValueObjects.PlaylistVisibility.Public, result.AssertSuccess<PlayListApplicationResponse>().Visibility);
+            Assert.Equal("My Playlist", result.AssertSuccess<PlayListApplicationResponse>().Name);
+            var stored = await StoredData.PlayLists.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal("My Playlist", stored.Name);
+            Assert.Equal("MY PLAYLIST", stored.NormalizedName);
+            Assert.Equal(storedDescription, stored.Description);
         }
 
         [Fact]
         public async Task Handle_UserMissing_ReturnsNotFound()
         {
-            var command = new CreatePlayListCommand(404, "Orphan Playlist", null, null);
+            var command = new CreatePlayListCommand(404, "Orphan Playlist", null, null, PlaylistVisibility.Private);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -109,7 +119,7 @@ namespace Musify.Application.Tests.PlayLists
             var user = TestEntities.User();
             await SeedAsync(user);
 
-            var command = new CreatePlayListCommand(user.Id, "My Playlist", null, Guid.NewGuid());
+            var command = new CreatePlayListCommand(user.Id, "My Playlist", null, Guid.NewGuid(), PlaylistVisibility.Private);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -123,12 +133,12 @@ namespace Musify.Application.Tests.PlayLists
                 .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(new ObjectMetaData("image/webp", 1024));
             var user = TestEntities.User();
-            var intent = TestEntities.UploadIntent(user.Id, Musify.Domain.ValueObjects.UploadIntentPurpose.PlayListPicture, objectName: "cover.webp");
+            var intent = TestEntities.UploadIntent(user.Id, UploadIntentPurpose.PlayListPicture, objectName: "cover.webp");
             await SeedAsync(user, intent);
-            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreatePlayListResourcesEvent>(_eventBus, Database, Musify.Domain.ValueObjects.UploadIntentStatus.Consumed);
+            ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreatePlayListResourcesEvent>(_eventBus, Database, UploadIntentStatus.Consumed);
 
             var result = await CreateHandler().Handle(
-                new CreatePlayListCommand(user.Id, "My Playlist", null, intent.Id),
+                new CreatePlayListCommand(user.Id, "My Playlist", null, intent.Id, PlaylistVisibility.Private),
                 TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Conflict>(result.Value);

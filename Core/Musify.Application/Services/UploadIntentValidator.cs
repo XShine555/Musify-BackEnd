@@ -61,7 +61,7 @@ namespace Musify.Application.Services
 
         /// <summary>
         /// Maps a concurrency failure on an upload intent to the error matching the intent's current state,
-        /// and detaches the failed entries so the scoped context stays usable.
+        /// and drops every pending change so the scoped context stays usable.
         /// </summary>
         public static async Task<UploadIntentConcurrencyResult> CreateConcurrencyErrorAsync(
             DbUpdateConcurrencyException exception,
@@ -83,10 +83,7 @@ namespace Musify.Application.Services
                 error ??= MapCurrentState(databaseValues);
             }
 
-            foreach (var entry in exception.Entries)
-            {
-                entry.State = EntityState.Detached;
-            }
+            intentEntries[0].Context.ChangeTracker.Clear();
 
             return error ?? new Conflict(ChangedConcurrentlyMessage);
         }

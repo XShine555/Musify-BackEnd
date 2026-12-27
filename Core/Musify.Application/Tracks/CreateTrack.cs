@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -6,9 +5,9 @@ using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.Services;
-using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks.Services;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
@@ -24,37 +23,30 @@ namespace Musify.Application.Tracks
         Guid PictureIntentId,
         Guid AudioIntentId,
         IReadOnlyCollection<Genre> Tags,
-        bool IsExplicit = false)
+        bool IsExplicit)
         : ICommand<CreateTrackResult>;
 
     public class CreateTrackCommandHandler(
         IDatabase database,
-        IEventBus eventBus,
-        UploadIntentValidator uploadIntentValidator,
+        UploadProcessingStarter uploadProcessingStarter,
         ILogger<CreateTrackCommandHandler> logger,
         ApplicationStorageConfiguration storageConfiguration,
-        TrackConfiguration trackConfiguration,
-        UploadIntentConfiguration uploadIntentConfiguration)
+        TrackConfiguration trackConfiguration)
         : ICommandHandler<CreateTrackCommand, CreateTrackResult>
     {
-        const int TitleMaxLength = 200;
-
         public async ValueTask<CreateTrackResult> Handle(CreateTrackCommand request, CancellationToken cancellationToken)
         {
             var user = await database.Users
-                .SingleOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
+                .SingleOrDefaultAsync(item => item.Id == request.UserId, cancellationToken);
             if (user == null)
             {
                 logger.LogWarning("User {UserId} not found", request.UserId);
                 return new NotFound($"User {request.UserId} not found");
             }
 
-            var title = request.Title.Trim();
-            if (title.Length == 0 || title.Length > TitleMaxLength)
-            {
-                logger.LogWarning("Track title for user {UserId} is empty or longer than {MaxLength} characters", request.UserId, TitleMaxLength);
-                return new ValidationFailed($"Title is required and must be at most {TitleMaxLength} characters.");
-            }
+            var validationError = TrackChangeService.Validate(request.Title, request.Tags);
+            if (validationError != null)
+                return validationError;
 
             if (request.PictureIntentId == request.AudioIntentId)
             {
@@ -62,138 +54,91 @@ namespace Musify.Application.Tracks
                 return new ValidationFailed("Picture and audio must use different upload intents.");
             }
 
-            var distinctTags = request.Tags.Distinct().ToList();
-            if (distinctTags.Count == 0)
+            var track = CreateTrack(request, user);
+
+            var result = await uploadProcessingStarter.StartAsync(
+                request.UserId,
+                [
+                    new ExpectedUpload(request.PictureIntentId, UploadIntentPurpose.TrackPicture),
+                    new ExpectedUpload(request.AudioIntentId, UploadIntentPurpose.TrackAudio)
+                ],
+                $"create track {track.Id} for user {request.UserId}",
+                intents => AddTrack(track, pictureIntent: intents[0], audioIntent: intents[1]),
+                cancellationToken);
+
+            return result switch
             {
-                logger.LogWarning("Track {Title} was submitted without any tags", title);
-                return new ValidationFailed("At least one tag is required.");
-            }
+                Success => TrackApplicationResponse.FromEntity(track, listensCount: 0, requestingUserId: request.UserId),
+                NotFound error => error,
+                ValidationFailed error => error,
+                Conflict error => error,
+                Failure error => error,
+            };
+        }
 
-            var tagConflicts = GenreCompatibility.FindConflicts(distinctTags);
-            if (tagConflicts.Count > 0)
-            {
-                var conflict = tagConflicts.First();
-                logger.LogWarning(
-                    "Track {Title} was submitted with incompatible tags {First} and {Second}",
-                    title, conflict.First, conflict.Second);
-                return new ValidationFailed($"Tags '{conflict.First}' and '{conflict.Second}' are not compatible.");
-            }
-
-            var pictureValidation = await uploadIntentValidator.ValidateAndLoadAsync(
-                uploadIntentConfiguration,
-                request.PictureIntentId, request.UserId, UploadIntentPurpose.TrackPicture, cancellationToken);
-            if (pictureValidation is not UploadIntent pictureIntent)
-                return pictureValidation switch
-                {
-                    NotFound error => error,
-                    ValidationFailed error => error,
-                    Conflict error => error,
-                    _ => throw new UnreachableException("The success case is handled above."),
-                };
-
-            var audioValidation = await uploadIntentValidator.ValidateAndLoadAsync(
-                uploadIntentConfiguration,
-                request.AudioIntentId, request.UserId, UploadIntentPurpose.TrackAudio, cancellationToken);
-            if (audioValidation is not UploadIntent audioIntent)
-                return audioValidation switch
-                {
-                    NotFound error => error,
-                    ValidationFailed error => error,
-                    Conflict error => error,
-                    _ => throw new UnreachableException("The success case is handled above."),
-                };
-
-            pictureIntent.Consume();
-            audioIntent.Consume();
-
-            var finalPictureKey = trackConfiguration.Routes.BuildOriginalPicturePath(request.UserId, pictureIntent.ObjectName);
-            var finalAudioKey = trackConfiguration.Routes.BuildOriginalAudioPath(request.UserId, audioIntent.ObjectName);
-            var audioProcessedFolderKey = trackConfiguration.Routes.BuildProcessedAudioPath(Guid.NewGuid().ToString());
-
-            var trackEntity = new Track
+        static Track CreateTrack(CreateTrackCommand request, User owner)
+        {
+            var title = request.Title.Trim();
+            var track = new Track
             {
                 Title = title,
                 NormalizedTitle = title.ToUpperInvariant(),
-                OwnerUserId = user.Id,
-                Owner = user,
-                IsExplicit = request.IsExplicit,
-                Pictures = new TrackPictures
-                {
-                    OriginalName = pictureIntent.ObjectName,
-                    OriginalKey = finalPictureKey,
-                    SmallName = trackConfiguration.Routes.PresetSmallPicture,
-                    MediumName = trackConfiguration.Routes.PresetMediumPicture,
-                    LargeName = trackConfiguration.Routes.PresetLargePicture,
-                    ProcessingStatus = ProcessingStatus.Pending
-                },
-                Audio = new TrackAudio
-                {
-                    OriginalName = audioIntent.ObjectName,
-                    OriginalKey = finalAudioKey,
-                    TranscodeStatus = ProcessingStatus.Pending
-                }
+                OwnerUserId = owner.Id,
+                Owner = owner,
+                IsExplicit = request.IsExplicit
             };
-
-            trackEntity.Tags = distinctTags
-                .Select(tag => new TrackTag { TrackId = trackEntity.Id, Tag = tag })
+            track.Tags = request.Tags
+                .Distinct()
+                .Select(tag => new TrackTag { TrackId = track.Id, Tag = tag })
                 .ToList();
 
-            await database.Tracks.AddAsync(trackEntity, cancellationToken);
+            return track;
+        }
 
-            await database.UserHasTracks.AddAsync(new UserHasTrack
-            {
-                UserId = request.UserId,
-                TrackId = trackEntity.Id
-            }, cancellationToken);
+        CreateTrackResourcesEvent AddTrack(Track track, UploadIntent pictureIntent, UploadIntent audioIntent)
+        {
+            var routes = trackConfiguration.Routes;
+            var pictureKey = routes.BuildOriginalPicturePath(track.OwnerUserId, pictureIntent.ObjectName);
+            var audioKey = routes.BuildOriginalAudioPath(track.OwnerUserId, audioIntent.ObjectName);
+            var processedAudioFolderKey = routes.BuildProcessedAudioPath(Guid.NewGuid().ToString());
+            var images = routes.BuildImageSizes(trackConfiguration.PicturesSizes);
 
-            var images = trackConfiguration.Routes.BuildImageSizes(trackConfiguration.PicturesSizes);
-            try
+            track.Pictures = new TrackPictures
             {
-                await eventBus.PublishAsync(
-                    new CreateTrackResourcesEvent(
-                        trackEntity.Id,
-                        pictureIntent.Id,
-                        audioIntent.Id,
-                        storageConfiguration.Bucket,
-                        pictureIntent.Key,
-                        finalPictureKey,
-                        audioIntent.Key,
-                        finalAudioKey,
-                        audioProcessedFolderKey,
-                        images.Small,
-                        images.Medium,
-                        images.Large),
-                    cancellationToken);
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+                OriginalName = pictureIntent.ObjectName,
+                OriginalKey = pictureKey,
+                SmallName = routes.PresetSmallPicture,
+                MediumName = routes.PresetMediumPicture,
+                LargeName = routes.PresetLargePicture,
+                ProcessingStatus = ProcessingStatus.Pending
+            };
+            track.Audio = new TrackAudio
             {
-                logger.LogError(exception, "Failed to publish create track event for track {TrackId}", trackEntity.Id);
-                return new Failure($"Failed to create track for {title}");
-            }
+                OriginalName = audioIntent.ObjectName,
+                OriginalKey = audioKey,
+                TranscodeStatus = ProcessingStatus.Pending
+            };
 
-            try
+            database.Tracks.Add(track);
+            database.UserHasTracks.Add(new UserHasTrack
             {
-                await database.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateConcurrencyException exception)
-            {
-                database.Tracks.Entry(trackEntity).State = EntityState.Detached;
-                logger.LogWarning(exception, "Upload intent changed concurrently");
-                var concurrencyError = await UploadIntentValidator.CreateConcurrencyErrorAsync(exception, cancellationToken);
-                return concurrencyError switch
-                {
-                    NotFound error => error,
-                    ValidationFailed error => error,
-                    Conflict error => error,
-                };
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Failed to save track {Title}", title);
-                return new Failure($"Failed to create track for {title}");
-            }
+                UserId = track.OwnerUserId,
+                TrackId = track.Id
+            });
 
-            return TrackApplicationResponse.FromEntity(trackEntity, listensCount: 0, requestingUserId: request.UserId);
+            return new CreateTrackResourcesEvent(
+                track.Id,
+                pictureIntent.Id,
+                audioIntent.Id,
+                storageConfiguration.Bucket,
+                pictureIntent.Key,
+                pictureKey,
+                audioIntent.Key,
+                audioKey,
+                processedAudioFolderKey,
+                images.Small,
+                images.Medium,
+                images.Large);
         }
     }
 }

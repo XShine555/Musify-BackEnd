@@ -15,7 +15,7 @@ namespace Musify.Application.Tests.TestSupport
             IEventBus eventBus,
             IStorageService storageService) =>
             new TrackPictureService(
-                CreateChangeService(database, eventBus, storageService),
+                CreateStarter(database, eventBus, storageService),
                 TestConfigurations.Storage(),
                 TestConfigurations.Track());
 
@@ -24,7 +24,7 @@ namespace Musify.Application.Tests.TestSupport
             IEventBus eventBus,
             IStorageService storageService) =>
             new PlayListPictureService(
-                CreateChangeService(database, eventBus, storageService),
+                CreateStarter(database, eventBus, storageService),
                 TestConfigurations.Storage(),
                 TestConfigurations.PlayList());
 
@@ -33,19 +33,19 @@ namespace Musify.Application.Tests.TestSupport
             IEventBus eventBus,
             IStorageService storageService) =>
             new AlbumPictureService(
-                CreateChangeService(database, eventBus, storageService),
+                CreateStarter(database, eventBus, storageService),
                 TestConfigurations.Storage(),
                 TestConfigurations.Album());
 
-        static PictureChangeService CreateChangeService(
+        public static UploadProcessingStarter CreateStarter(
             IDatabase database,
             IEventBus eventBus,
             IStorageService storageService) =>
-            new PictureChangeService(
+            new UploadProcessingStarter(
                 database,
                 eventBus,
                 new UploadIntentValidator(database, storageService, TestClock.Create()),
                 TestConfigurations.UploadIntent(),
-                NullLogger<PictureChangeService>.Instance);
+                NullLogger<UploadProcessingStarter>.Instance);
     }
 }

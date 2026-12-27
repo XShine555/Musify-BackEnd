@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Musify.Api.DataTransferObjects.PlayLists;
 using Musify.Api.Validators.PlayLists;
 using Musify.Domain.ValueObjects;
@@ -24,5 +25,13 @@ namespace Musify.Api.Tests.Validators
         [InlineData(1, 257, false)]
         public void Validate_NameAndDescriptionLength_AreLimited(int nameLength, int? descriptionLength, bool isValid) =>
             Assert.Equal(isValid, IsValid(nameLength, descriptionLength));
+
+        [Fact]
+        public void Visibility_NotSent_IsPrivate()
+        {
+            var request = JsonSerializer.Deserialize<CreatePlayListRequest>("""{"name":"Mine"}""", JsonSerializerOptions.Web);
+
+            Assert.Equal(PlaylistVisibility.Private, request?.Visibility);
+        }
     }
 }

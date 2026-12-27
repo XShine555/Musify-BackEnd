@@ -8,22 +8,23 @@ using Musify.Domain.ValueObjects;
 namespace Musify.Application.PlayLists.Services
 {
     public class PlayListPictureService(
-        PictureChangeService pictureChangeService,
+        UploadProcessingStarter uploadProcessingStarter,
         ApplicationStorageConfiguration storageConfiguration,
         PlayListConfiguration playListConfiguration)
     {
-        public Task<PictureChangeResult> ChangeAsync(
+        /// <summary>The playlist keeps its current picture until the worker has processed the new one.</summary>
+        public Task<UploadProcessingStartResult> ChangeAsync(
             PlayList playList,
             long userId,
             Guid imageIntentId,
             CancellationToken cancellationToken) =>
-            pictureChangeService.ChangeAsync(
+            uploadProcessingStarter.StartAsync(
                 userId,
-                imageIntentId,
-                UploadIntentPurpose.PlayListPicture,
-                $"playlist {playList.Id}",
-                pictureIntent =>
+                [new ExpectedUpload(imageIntentId, UploadIntentPurpose.PlayListPicture)],
+                $"change picture of playlist {playList.Id}",
+                intents =>
                 {
+                    var pictureIntent = intents[0];
                     var images = playListConfiguration.Routes.BuildImageSizes(playListConfiguration.PicturesSizes);
 
                     return new ChangePlayListPictureSourceEvent(

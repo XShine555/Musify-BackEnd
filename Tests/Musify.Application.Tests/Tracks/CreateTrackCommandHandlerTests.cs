@@ -1,13 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
-using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
 using Musify.Domain.Entities.Uploads;
 using Musify.Domain.ValueObjects;
-using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -27,12 +25,10 @@ namespace Musify.Application.Tests.Tracks
 
             return new CreateTrackCommandHandler(
                 Database,
-                _eventBus,
-                new UploadIntentValidator(Database, _storageService, TestClock.Create()),
+                TestPictureServices.CreateStarter(Database, _eventBus, _storageService),
                 NoOpLogger<CreateTrackCommandHandler>(),
                 TestConfigurations.Storage(),
-                TestConfigurations.Track(),
-                TestConfigurations.UploadIntent());
+                TestConfigurations.Track());
         }
 
         sealed record SeededIntents(UploadIntent Picture, UploadIntent Audio);
@@ -48,7 +44,7 @@ namespace Musify.Application.Tests.Tracks
             var (picture, audio) = SeedIntents(user.Id);
             await SeedAsync(user, picture, audio);
 
-            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop, Genre.Rock]);
+            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop, Genre.Rock], IsExplicit: false);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -93,11 +89,25 @@ namespace Musify.Application.Tests.Tracks
             var (picture, audio) = SeedIntents(user.Id);
             await SeedAsync(user, picture, audio);
 
-            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, []);
+            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [], IsExplicit: false);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<ValidationFailed>(result.Value);
+        }
+
+        [Fact]
+        public async Task Handle_SameIntentForPictureAndAudio_ReturnsValidationError()
+        {
+            var user = TestEntities.User();
+            var (picture, _) = SeedIntents(user.Id);
+            await SeedAsync(user, picture);
+
+            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, picture.Id, [Genre.Pop], IsExplicit: false);
+
+            var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+            result.AssertError<ValidationFailed>();
         }
 
         [Fact]
@@ -107,7 +117,7 @@ namespace Musify.Application.Tests.Tracks
             var (picture, audio) = SeedIntents(user.Id);
             await SeedAsync(user, picture, audio);
 
-            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Classical, Genre.Metal]);
+            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Classical, Genre.Metal], IsExplicit: false);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -117,7 +127,7 @@ namespace Musify.Application.Tests.Tracks
         [Fact]
         public async Task Handle_UserMissing_ReturnsNotFound()
         {
-            var command = new CreateTrackCommand(404, "Orphan Song", Guid.NewGuid(), Guid.NewGuid(), [Genre.Pop]);
+            var command = new CreateTrackCommand(404, "Orphan Song", Guid.NewGuid(), Guid.NewGuid(), [Genre.Pop], IsExplicit: false);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -132,7 +142,7 @@ namespace Musify.Application.Tests.Tracks
             var (picture, audio) = SeedIntents(otherUser.Id);
             await SeedAsync(user, otherUser, picture, audio);
 
-            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop]);
+            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop], IsExplicit: false);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -148,7 +158,7 @@ namespace Musify.Application.Tests.Tracks
             var audio = TestEntities.UploadIntent(user.Id, UploadIntentPurpose.TrackAudio, objectName: "song.mp3", status: UploadIntentStatus.Consumed);
             await SeedAsync(user, picture, audio);
 
-            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop]);
+            var command = new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop], IsExplicit: false);
 
             var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
@@ -164,11 +174,14 @@ namespace Musify.Application.Tests.Tracks
             ConcurrentIntentChange.ChangeStatusOnPublish<Musify.Application.Events.CreateTrackResourcesEvent>(_eventBus, Database, UploadIntentStatus.Consumed);
 
             var result = await CreateHandler().Handle(
-                new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop]),
+                new CreateTrackCommand(user.Id, "My Song", picture.Id, audio.Id, [Genre.Pop], IsExplicit: false),
                 TestContext.Current.CancellationToken);
 
             Assert.IsAssignableFrom<Conflict>(result.Value);
-            Assert.False(await Database.Tracks.AnyAsync(TestContext.Current.CancellationToken));
+
+            // The next save of the same scope must not store what is left of the failed creation.
+            await Database.SaveChangesAsync(TestContext.Current.CancellationToken);
+            Assert.False(await StoredData.Tracks.AnyAsync(TestContext.Current.CancellationToken));
         }
     }
 }

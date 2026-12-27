@@ -24,7 +24,7 @@ namespace Musify.Application
             services.AddScoped<PlayListAccess>();
             services.AddScoped<UploadIntentValidator>();
             services.AddScoped<UploadIntentIssuer>();
-            services.AddScoped<PictureChangeService>();
+            services.AddScoped<UploadProcessingStarter>();
             services.AddScoped<TrackPictureService>();
             services.AddScoped<PlayListPictureService>();
             services.AddScoped<AlbumPictureService>();

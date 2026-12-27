@@ -9,7 +9,6 @@ using Musify.Application.Notifications;
 using Musify.Application.Notifications.Services;
 using Musify.Application.PlayLists;
 using Musify.Application.PlayLists.Services;
-using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
@@ -85,14 +84,12 @@ namespace Musify.Application.Tests.Shared
                     NoOpLogger<InviteTrackCoAuthorCommandHandler>())
                 .Handle(new InviteTrackCoAuthorCommand(_owner.Id, _track.Id, _invitee.Id), cancellationToken),
             nameof(CreatePlayListCommand) => await new CreatePlayListCommandHandler(
-                    _eventBus,
                     Database,
-                    new UploadIntentValidator(Database, Substitute.For<IStorageService>(), _clock),
+                    TestPictureServices.CreateStarter(Database, _eventBus, Substitute.For<IStorageService>()),
                     NoOpLogger<CreatePlayListCommandHandler>(),
                     TestConfigurations.Storage(),
-                    TestConfigurations.PlayList(),
-                    TestConfigurations.UploadIntent())
-                .Handle(new CreatePlayListCommand(_owner.Id, "New", null, null), cancellationToken),
+                    TestConfigurations.PlayList())
+                .Handle(new CreatePlayListCommand(_owner.Id, "New", null, null, PlaylistVisibility.Private), cancellationToken),
             nameof(ChangePlayListCommand) => await new ChangePlayListCommandHandler(
                     Database, new PlayListAccess(Database), NoOpLogger<ChangePlayListCommandHandler>())
                 .Handle(

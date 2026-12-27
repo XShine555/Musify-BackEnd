@@ -18,5 +18,15 @@ namespace Musify.Domain.ValueObjects
 
         [Required]
         public required string LargeName { get; set; }
+
+        /// <summary>Pictures of a new resource. The sizes get their own names when the worker creates them.</summary>
+        public static CoverPictures CreateUnprocessed(string originalName, string originalKey) => new CoverPictures
+        {
+            OriginalName = originalName,
+            OriginalKey = originalKey,
+            SmallName = originalName,
+            MediumName = originalName,
+            LargeName = originalName
+        };
     }
 }

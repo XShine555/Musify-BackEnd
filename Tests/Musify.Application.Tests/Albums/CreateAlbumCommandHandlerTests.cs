@@ -2,10 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums;
 using Musify.Application.Albums.Responses;
 using Musify.Application.Contracts;
-using Musify.Application.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
-using Musify.Tests.Shared;
 using NSubstitute;
 using Xunit;
 
@@ -18,13 +16,11 @@ namespace Musify.Application.Tests.Albums
         readonly IStorageService _storageService = Substitute.For<IStorageService>();
 
         CreateAlbumCommandHandler CreateHandler() => new CreateAlbumCommandHandler(
-            _eventBus,
             Database,
-            new UploadIntentValidator(Database, _storageService, TestClock.Create()),
+            TestPictureServices.CreateStarter(Database, _eventBus, _storageService),
             NoOpLogger<CreateAlbumCommandHandler>(),
             TestConfigurations.Storage(),
-            TestConfigurations.Album(),
-            TestConfigurations.UploadIntent());
+            TestConfigurations.Album());
 
         [Fact]
         public async Task Handle_ValidPictureIntent_CreatesAlbumAndPublishesResourcesEvent()
@@ -54,6 +50,27 @@ namespace Musify.Application.Tests.Albums
             Assert.Equal("cover.webp", stored.Pictures?.OriginalName);
             Assert.Equal($"uploads/{owner.Id}/Albums/OriginalPictures/cover.webp", stored.Pictures?.OriginalKey);
             await _eventBus.Received(1).PublishAsync(Arg.Any<Musify.Application.Events.CreateAlbumResourcesEvent>(), Arg.Any<CancellationToken>());
+        }
+
+        [Theory]
+        [InlineData("  Some words  ", "Some words")]
+        [InlineData("   ", null)]
+        public async Task Handle_StoresTheDescriptionCleanedAsAChangeDoes(string description, string? storedDescription)
+        {
+            _storageService
+                .HeadObjectAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(new ObjectMetaData("image/webp", 1024));
+            var owner = TestEntities.User();
+            var intent = TestEntities.UploadIntent(owner.Id, Musify.Domain.ValueObjects.UploadIntentPurpose.AlbumPicture);
+            await SeedAsync(owner, intent);
+
+            var result = await CreateHandler().Handle(
+                new CreateAlbumCommand(owner.Id, "My Album", description, null, intent.Id),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(storedDescription, result.AssertSuccess<AlbumApplicationResponse>().Description);
+            var stored = await StoredData.Albums.SingleAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(storedDescription, stored.Description);
         }
 
         [Fact]

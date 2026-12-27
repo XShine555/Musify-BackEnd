@@ -8,22 +8,23 @@ using Musify.Domain.ValueObjects;
 namespace Musify.Application.Tracks.Services
 {
     public class TrackPictureService(
-        PictureChangeService pictureChangeService,
+        UploadProcessingStarter uploadProcessingStarter,
         ApplicationStorageConfiguration storageConfiguration,
         TrackConfiguration trackConfiguration)
     {
-        public Task<PictureChangeResult> ChangeAsync(
+        /// <summary>The track keeps its current picture until the worker has processed the new one.</summary>
+        public Task<UploadProcessingStartResult> ChangeAsync(
             Track track,
             long userId,
             Guid imageIntentId,
             CancellationToken cancellationToken) =>
-            pictureChangeService.ChangeAsync(
+            uploadProcessingStarter.StartAsync(
                 userId,
-                imageIntentId,
-                UploadIntentPurpose.TrackPicture,
-                $"track {track.Id}",
-                pictureIntent =>
+                [new ExpectedUpload(imageIntentId, UploadIntentPurpose.TrackPicture)],
+                $"change picture of track {track.Id}",
+                intents =>
                 {
+                    var pictureIntent = intents[0];
                     var images = trackConfiguration.Routes.BuildImageSizes(trackConfiguration.PicturesSizes);
 
                     return new ChangeTrackPictureSourceEvent(
