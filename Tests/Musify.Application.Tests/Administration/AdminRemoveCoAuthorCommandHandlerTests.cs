@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Administration;
 using Musify.Application.Administration.Responses;
 using Musify.Application.Administration.Services;
-using Musify.Application.Notifications.Services;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
@@ -16,17 +15,13 @@ namespace Musify.Application.Tests.Administration
     public sealed class AdminRemoveCoAuthorCommandHandlerTests : HandlerTestBase
     {
         AdminRemoveTrackCoAuthorCommandHandler CreateTrackHandler() => new AdminRemoveTrackCoAuthorCommandHandler(
-            Database,
-            new AdminActivityRecorder(Database, TestClock.Create()),
-            new NotificationPublisher(Database, TestClock.Create()),
-            NoOpLogger<AdminRemoveTrackCoAuthorCommandHandler>());
+            TestCoAuthorRemovers.CreateTrack(Database),
+            new AdminActivityRecorder(Database, TestClock.Create()));
 
         AdminRemovePlayListCoAuthorCommandHandler CreatePlayListHandler() =>
             new AdminRemovePlayListCoAuthorCommandHandler(
-                Database,
-                new AdminActivityRecorder(Database, TestClock.Create()),
-                new NotificationPublisher(Database, TestClock.Create()),
-                NoOpLogger<AdminRemovePlayListCoAuthorCommandHandler>());
+                TestCoAuthorRemovers.CreatePlayList(Database),
+                new AdminActivityRecorder(Database, TestClock.Create()));
 
         [Fact]
         public async Task Track_AcceptedCoAuthor_IsRemovedWithTheLibraryEntryLoggedAndNotified()

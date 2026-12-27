@@ -197,9 +197,9 @@ namespace Musify.Application.Tests.Shared
 
             IUnion result = isAdministrator
                 ? await new AdminRemoveTrackCoAuthorCommandHandler(
-                        Database, Recorder, Publisher, NoOpLogger<AdminRemoveTrackCoAuthorCommandHandler>())
+                        TestCoAuthorRemovers.CreateTrack(Database), Recorder)
                     .Handle(new AdminRemoveTrackCoAuthorCommand(_owner.Id, track.Id, _guest.Id, "Reason"), Token)
-                : await new RemoveTrackCoAuthorCommandHandler(Database, Publisher, NoOpLogger<RemoveTrackCoAuthorCommandHandler>())
+                : await new RemoveTrackCoAuthorCommandHandler(TestCoAuthorRemovers.CreateTrack(Database), NoOpLogger<RemoveTrackCoAuthorCommandHandler>())
                     .Handle(new RemoveTrackCoAuthorCommand(_owner.Id, track.Id, _guest.Id), Token);
 
             Assert.IsType(acceptsMeanwhile ? typeof(Conflict) : typeof(NotFound), result.Value);
@@ -217,9 +217,9 @@ namespace Musify.Application.Tests.Shared
 
             IUnion result = isAdministrator
                 ? await new AdminRemovePlayListCoAuthorCommandHandler(
-                        Database, Recorder, Publisher, NoOpLogger<AdminRemovePlayListCoAuthorCommandHandler>())
+                        TestCoAuthorRemovers.CreatePlayList(Database), Recorder)
                     .Handle(new AdminRemovePlayListCoAuthorCommand(_owner.Id, playList.Id, _guest.Id, "Reason"), Token)
-                : await new RemovePlayListCoAuthorCommandHandler(Database, Publisher, NoOpLogger<RemovePlayListCoAuthorCommandHandler>())
+                : await new RemovePlayListCoAuthorCommandHandler(TestCoAuthorRemovers.CreatePlayList(Database), NoOpLogger<RemovePlayListCoAuthorCommandHandler>())
                     .Handle(new RemovePlayListCoAuthorCommand(_owner.Id, playList.Id, _guest.Id), Token);
 
             Assert.IsType(acceptsMeanwhile ? typeof(Conflict) : typeof(NotFound), result.Value);

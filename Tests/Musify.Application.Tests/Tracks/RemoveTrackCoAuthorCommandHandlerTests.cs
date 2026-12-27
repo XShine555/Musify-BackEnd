@@ -1,11 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using Musify.Application.Notifications.Services;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
-using Musify.Tests.Shared;
 using Xunit;
 
 namespace Musify.Application.Tests.Tracks
@@ -13,8 +11,7 @@ namespace Musify.Application.Tests.Tracks
     public sealed class RemoveTrackCoAuthorCommandHandlerTests : HandlerTestBase
     {
         RemoveTrackCoAuthorCommandHandler CreateHandler() => new RemoveTrackCoAuthorCommandHandler(
-            Database,
-            new NotificationPublisher(Database, TestClock.Create()),
+            TestCoAuthorRemovers.CreateTrack(Database),
             NoOpLogger<RemoveTrackCoAuthorCommandHandler>());
 
         [Fact]

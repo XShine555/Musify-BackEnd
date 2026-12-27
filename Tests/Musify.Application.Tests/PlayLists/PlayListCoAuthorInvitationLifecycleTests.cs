@@ -30,8 +30,7 @@ namespace Musify.Application.Tests.PlayLists
 
         RemovePlayListCoAuthorCommandHandler CreateRemoveHandler() =>
             new RemovePlayListCoAuthorCommandHandler(
-                Database,
-                Publisher,
+                TestCoAuthorRemovers.CreatePlayList(Database),
                 NoOpLogger<RemovePlayListCoAuthorCommandHandler>());
 
         GetPlayListCoAuthorsQueryHandler CreateListHandler() =>

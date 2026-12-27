@@ -22,6 +22,8 @@ namespace Musify.Application
             services.AddScoped<NotificationPublisher>();
             services.AddScoped<TrackAccess>();
             services.AddScoped<PlayListAccess>();
+            services.AddScoped<TrackCoAuthorRemover>();
+            services.AddScoped<PlayListCoAuthorRemover>();
             services.AddScoped<UploadIntentValidator>();
             services.AddScoped<UploadIntentIssuer>();
             services.AddScoped<UploadProcessingStarter>();
