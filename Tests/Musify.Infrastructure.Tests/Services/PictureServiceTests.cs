@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.Services;
+using NSubstitute;
 using SkiaSharp;
 using Xunit;
 
@@ -36,6 +38,19 @@ namespace Musify.Infrastructure.Tests.Services
             Assert.InRange(result.Width, 1, 200);
             Assert.InRange(result.Height, 1, 200);
             Assert.True(result.Width == 200 || result.Height == 200, "expected the longer side to land exactly on the target box");
+        }
+
+        [Fact]
+        public void ResizePictureAsWebp_UnreadablePicture_ThrowsAndLeavesTheErrorLogToTheCaller()
+        {
+            var logger = Substitute.For<ILogger<PictureService>>();
+            var service = new PictureService(new PictureConfiguration(), logger);
+            using var source = new MemoryStream("not a picture"u8.ToArray());
+
+            Assert.Throws<InvalidDataException>(() =>
+                service.ResizePictureAsWebp(source, 50, 50, TestContext.Current.CancellationToken));
+
+            Assert.DoesNotContain(LogLevel.Error, logger.ReceivedCalls().Select(call => call.GetArguments()[0]));
         }
 
         [Fact]

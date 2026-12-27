@@ -22,17 +22,10 @@ namespace Musify.Infrastructure.Services
                 Key = key,
             };
 
-            try
-            {
-                var response = await amazonS3.GetObjectAsync(request, cancellationToken);
-                logger.LogDebug("Retrieved file from S3 {Bucket}/{Key}", bucket, key);
-                return response.ResponseStream;
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Failed to get file from S3 {Bucket}/{Key}", bucket, key);
-                throw;
-            }
+            logger.LogDebug("Getting file from S3 {Bucket}/{Key}", bucket, key);
+            var response = await amazonS3.GetObjectAsync(request, cancellationToken);
+
+            return response.ResponseStream;
         }
 
         public async Task<Stream?> TryGetFileAsync(string bucket, string key, CancellationToken cancellationToken)
@@ -53,11 +46,6 @@ namespace Musify.Infrastructure.Services
             {
                 logger.LogWarning("File not found in S3 {Bucket}/{Key}", bucket, key);
                 return null;
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Failed to get file from S3 {Bucket}/{Key}", bucket, key);
-                throw;
             }
         }
 
@@ -94,11 +82,6 @@ namespace Musify.Infrastructure.Services
             catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 return null;
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "HEAD failed for {Bucket}/{Key}", bucket, key);
-                throw;
             }
         }
 

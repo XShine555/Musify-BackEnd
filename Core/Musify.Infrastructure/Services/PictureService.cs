@@ -14,27 +14,15 @@ namespace Musify.Infrastructure.Services
             int height,
             CancellationToken cancellationToken)
         {
-            try
-            {
-                logger.LogDebug("Resizing picture to {Width}x{Height}", width, height);
-                var resizedPicture = ResizePicture(pictureStream, width, height, cancellationToken);
+            logger.LogDebug("Resizing picture to {Width}x{Height}", width, height);
+            var resizedPicture = ResizePicture(pictureStream, width, height, cancellationToken);
 
-                logger.LogDebug(
-                    "Picture resized to {Width}x{Height}, length: {Length}",
-                    width,
-                    height,
-                    resizedPicture.Length);
-                return resizedPicture;
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "Failed to resize picture to {Width}x{Height}", width, height);
-                throw;
-            }
+            logger.LogDebug(
+                "Picture resized to {Width}x{Height}, length: {Length}",
+                width,
+                height,
+                resizedPicture.Length);
+            return resizedPicture;
         }
 
         MemoryStream ResizePicture(
