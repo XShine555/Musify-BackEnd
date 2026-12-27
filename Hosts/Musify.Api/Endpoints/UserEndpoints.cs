@@ -11,6 +11,7 @@ using Musify.Application.Tracks;
 using Musify.Application.Tracks.Responses;
 using Musify.Application.Users;
 
+using ListeningStatsResponse = Musify.Application.Users.Responses.ListeningStatsResponse;
 using UserApplicationResponse = Musify.Application.Users.Responses.UserApplicationResponse;
 using UserProfileResult = Musify.Application.Users.Responses.UserProfileResponse;
 using UserSummaryResult = Musify.Application.Users.Responses.UserSummaryResponse;

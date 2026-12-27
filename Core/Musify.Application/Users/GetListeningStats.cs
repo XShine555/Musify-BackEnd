@@ -2,6 +2,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.Shared.Results;
+using Musify.Application.Users.Responses;
 
 namespace Musify.Application.Users
 {

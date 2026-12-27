@@ -1,6 +1,7 @@
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
 using Musify.Application.Users;
+using Musify.Application.Users.Responses;
 using Musify.Tests.Shared;
 using Xunit;
 

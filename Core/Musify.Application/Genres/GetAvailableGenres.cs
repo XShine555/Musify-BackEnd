@@ -1,4 +1,5 @@
 using Mediator;
+using Musify.Application.Genres.Responses;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Genres

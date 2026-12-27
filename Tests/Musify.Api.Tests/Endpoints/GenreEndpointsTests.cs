@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Musify.Api.DataTransferObjects.Tracks;
 using Musify.Api.Tests.TestSupport;
 using Musify.Application.Genres;
+using Musify.Application.Genres.Responses;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
