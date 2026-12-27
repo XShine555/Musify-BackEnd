@@ -20,8 +20,6 @@ namespace Musify.Application.Configuration
         [Range(5, 3600)]
         public int DevicePresenceSeconds { get; set; } = 45;
 
-        public bool AutoplayEnabled { get; set; } = true;
-
         [Range(1, 100)]
         public int AutoplayBatchSize { get; set; } = 20;
 

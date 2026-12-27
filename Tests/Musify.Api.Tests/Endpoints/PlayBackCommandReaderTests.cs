@@ -49,6 +49,7 @@ namespace Musify.Api.Tests.Endpoints
         [InlineData("""{"type":"Start","context":{"type":"Library","sort":"None"},"start":{"type":"Beginning"}}""")]
         [InlineData("""{"type":"Insert","context":{"type":"Favorites"},"placement":"None"}""")]
         [InlineData("""{"type":"Settings","changes":[null]}""")]
+        [InlineData("""{"type":"Settings","changes":[{"type":"Autoplay","autoplay":false}]}""")]
         [InlineData("""{"type":"Settings","changes":[{"type":"Shuffle","shuffle":true},{"type":"Shuffle","shuffle":false}]}""")]
         [InlineData("""{"type":"Settings","changes":[{"type":"Shuffle","shuffle":true},{"type":"Repeat","repeat":99}]}""")]
         public async Task InvalidOperationFields_AreRejected(string operation)

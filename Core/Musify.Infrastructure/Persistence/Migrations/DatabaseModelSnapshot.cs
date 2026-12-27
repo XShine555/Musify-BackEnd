@@ -622,11 +622,6 @@ namespace Musify.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CurrentEntryId")
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("IsAutoplayEnabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
-
                     b.Property<bool>("IsPlaying")
                         .HasColumnType("boolean");
 
@@ -1172,7 +1167,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.OwnsOne("Musify.Domain.ValueObjects.AlbumPictures", "Pictures", b1 =>
+                    b.OwnsOne("Musify.Domain.ValueObjects.CoverPictures", "Pictures", b1 =>
                         {
                             b1.Property<Guid>("AlbumId")
                                 .HasColumnType("uuid");
@@ -1347,7 +1342,7 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.OwnsOne("Musify.Domain.ValueObjects.PlayListPictures", "Pictures", b1 =>
+                    b.OwnsOne("Musify.Domain.ValueObjects.CoverPictures", "Pictures", b1 =>
                         {
                             b1.Property<Guid>("PlayListId")
                                 .HasColumnType("uuid");

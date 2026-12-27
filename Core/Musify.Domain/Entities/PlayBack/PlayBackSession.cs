@@ -33,9 +33,6 @@ namespace Musify.Domain.Entities.PlayBack
         [Required]
         public PlayBackRepeatMode Repeat { get; set; }
 
-        [Required]
-        public bool IsAutoplayEnabled { get; set; } = true;
-
         public Guid? ActiveDeviceId { get; set; }
 
         [Required]

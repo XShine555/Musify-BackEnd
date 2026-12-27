@@ -73,7 +73,6 @@ namespace Musify.Infrastructure.Tests.Persistence
             var session = await database.PlayBackSessions.SingleAsync(Token);
             Assert.Equal(_currentEntryId, session.CurrentEntryId);
             Assert.Equal(42.5, session.PositionSeconds);
-            Assert.True(session.IsAutoplayEnabled);
 
             var entries = await database.PlayBackQueueEntries.OrderBy(entry => entry.Position).ToListAsync(Token);
             Assert.Equal(
@@ -92,26 +91,8 @@ namespace Musify.Infrastructure.Tests.Persistence
             // An instance of the previous version can still add rows without the new columns.
             await InsertPreviousEntryAsync(database, Guid.NewGuid(), position: 4, isPriority: false);
 
-            session.IsAutoplayEnabled = false;
-            await database.SaveChangesAsync(Token);
-            database.ChangeTracker.Clear();
-            Assert.False((await database.PlayBackSessions.SingleAsync(Token)).IsAutoplayEnabled);
-
             await migrator.MigrateAsync(PreviousMigration, Token);
             await database.Database.EnsureDeletedAsync(Token);
-        }
-
-        [Fact]
-        public async Task NewSession_CanBeStoredWithAutoplayDisabled()
-        {
-            var userId = Random.Shared.NextInt64(1, long.MaxValue);
-            await using var database = fixture.CreateDatabase();
-
-            database.PlayBackSessions.Add(new PlayBackSession { UserId = userId, IsAutoplayEnabled = false });
-            await database.SaveChangesAsync(Token);
-            database.ChangeTracker.Clear();
-
-            Assert.False((await database.PlayBackSessions.SingleAsync(session => session.UserId == userId, Token)).IsAutoplayEnabled);
         }
     }
 }

@@ -26,9 +26,6 @@ namespace Musify.Infrastructure.Persistence.ModelConfigurations
 
             builder.Property(session => session.ContextLibrarySort)
                 .HasConversion<int>();
-
-            builder.Property(session => session.IsAutoplayEnabled)
-                .HasDefaultValue(true);
         }
 
         public void Configure(EntityTypeBuilder<PlayBackQueueEntry> builder)

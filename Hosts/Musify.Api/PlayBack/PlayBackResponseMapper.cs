@@ -31,7 +31,7 @@ namespace Musify.Api.PlayBack
                 entry.Section)).ToArray(),
             value.CurrentEntryId,
             value.Context == null ? null : ToResponse(value.Context),
-            value.Shuffle, value.Repeat, value.IsAutoplayEnabled, value.ActiveDeviceId, value.UpdatedAt,
+            value.Shuffle, value.Repeat, value.ActiveDeviceId, value.UpdatedAt,
             value.PositionSeconds, value.PositionRevision, value.IsPlaying);
 
         static PlayBackContextDto ToResponse(PlayBackContext value) => value switch

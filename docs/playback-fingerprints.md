@@ -42,7 +42,7 @@ The envelope writes the format token, command id, expected version, device id, t
 
 - Contexts: `playlist`, `album`, `mix` or `track` followed by the context GUID; `favorites` with no payload; `library` followed by `title` or `newest`; `selection` followed by the count and the ordered track GUIDs (duplicates kept).
 - Start selections: `beginning` (no payload), `track` plus a track GUID, or `source-item` plus a source-item GUID.
-- Settings: `shuffle` or `autoplay` plus a boolean, or `repeat` plus `off` or `track`.
+- Settings: `shuffle` plus a boolean, or `repeat` plus `off` or `track`.
 - Unsupported operations, contexts, selections and settings are rejected rather than encoded as numbers.
 
 ## Changing the format

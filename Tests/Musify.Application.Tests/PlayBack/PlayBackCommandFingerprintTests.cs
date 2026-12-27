@@ -88,10 +88,6 @@ namespace Musify.Application.Tests.PlayBack
                 "v1:5D59D8970BD267B7D0FE5E4EC6BFAAECEDFBB527B33DDA60ACF9DB17CA2CB932"];
             yield return [new SettingsPlayBackOperation([new ShufflePlayBackSetting(Shuffle: true)]),
                 "v1:C71E6E46DA28C39E76DA3A8A52C6EA915898A228D3932E9C547A1F43F757113D"];
-            yield return [new SettingsPlayBackOperation([new AutoplayPlayBackSetting(Autoplay: false)]),
-                "v1:90CA80CDE6D88ED19A697B1638A9C23334E41C9E17DACA5C9BA2148C52382974"];
-            yield return [new SettingsPlayBackOperation([new AutoplayPlayBackSetting(Autoplay: true)]),
-                "v1:DA18925644EF52BCB6647A1AA677CEF8C091AA9AFCA1CE8367D5EF03F6B76D42"];
             yield return [new SeekPlayBackOperation(_entryId, 0),
                 "v1:F6E462233C1E6C289BAFCD9E50163F27A5550AE338B2C0F7F9A17E63E3255F32"];
             yield return [new SeekPlayBackOperation(_entryId, double.Epsilon),

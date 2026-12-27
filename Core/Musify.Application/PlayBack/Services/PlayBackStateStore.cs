@@ -47,7 +47,6 @@ namespace Musify.Application.PlayBack.Services
                 Context = context,
                 Shuffle = session.Shuffle,
                 Repeat = session.Repeat,
-                IsAutoplayEnabled = session.IsAutoplayEnabled,
                 ActiveDeviceId = session.ActiveDeviceId,
                 UpdatedAt = session.UpdatedAt,
                 PositionSeconds = session.PositionSeconds,
@@ -255,7 +254,6 @@ namespace Musify.Application.PlayBack.Services
 
             session.Shuffle = state.Shuffle;
             session.Repeat = state.Repeat;
-            session.IsAutoplayEnabled = state.IsAutoplayEnabled;
             session.ActiveDeviceId = state.ActiveDeviceId;
             session.UpdatedAt = updatedAt;
             session.PositionSeconds = state.PositionSeconds;

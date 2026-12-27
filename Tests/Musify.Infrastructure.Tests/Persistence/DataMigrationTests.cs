@@ -230,6 +230,7 @@ namespace Musify.Infrastructure.Tests.Persistence
             await MigrateAsync(FailedPictureMigration);
 
             Assert.Equal(1, await CountAsync($"""SELECT count(*)::int AS "Value" FROM "Tracks" WHERE NOT "DownloadRequested" AND "RetryCount" = 0"""));
+            Assert.Equal(1, await CountAsync($"""SELECT count(*)::int AS "Value" FROM "PlayBackSessions" WHERE "IsAutoplayEnabled" """));
             await _database.Database.ExecuteSqlAsync($"""
                 INSERT INTO "Upload" ("Id", "Bucket", "Key", "ContentType", "CreatedTime", "State")
                 VALUES ({Guid.NewGuid()}, 'bucket', 'key', 'image/webp', now(), 2)
@@ -241,6 +242,7 @@ namespace Musify.Infrastructure.Tests.Persistence
             Assert.Equal(MixKind.Daily, (await _database.Mixes.AsNoTracking().SingleAsync(Token)).Kind);
             Assert.Equal(1, await _database.MixItems.CountAsync(Token));
             Assert.Equal(2, await _database.ListeningHistories.CountAsync(Token));
+            Assert.Equal(user.Id, (await _database.PlayBackSessions.AsNoTracking().SingleAsync(Token)).UserId);
             Assert.Equal(PlayBackQueueSection.Manual, (await _database.PlayBackQueueEntries.AsNoTracking().SingleAsync(Token)).Section);
         }
 

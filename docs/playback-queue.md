@@ -5,7 +5,6 @@ The API owns one persistent playback session per authenticated user. Session met
 ## Configuration
 
 - `PlayBack:MaximumItems`: maximum entries in a resolved context, and maximum context and manual entries after an insertion. Autoplay entries do not count. Default 10,000 (`PlayBack__MaximumItems`).
-- `PlayBack:AutoplayEnabled`: server switch for automatic continuation. Default true.
 - `PlayBack:AutoplayLowWaterMark`: continuation is added when fewer upcoming entries remain. Default 10, range 1-100.
 - `PlayBack:AutoplayBatchSize`: tracks added each time. Default 20, range 1-100.
 - `PlayBack:DevicePresenceSeconds`: how long a device stays online after its last heartbeat. Default 45, range 5-3600 (`PlayBack__DevicePresenceSeconds`).
@@ -59,7 +58,7 @@ All routes require authentication and take the user from the identity.
 A command has a unique `commandId`, `expectedVersion`, `deviceId` and a required `operation` whose `type` selects its payload: `Start`, `Insert`, `Next`, `Ended`, `Previous`, `Select`, `Remove`, `Move`, `MoveToEnd`, `Clear`, `Settings`, `TakeOver`, `Checkpoint`, `Seek`, `SetPlaying`, `Transfer`. The old flat format is rejected.
 
 - `Start` needs a context and a start selection (`Beginning`, `Track`, `SourceItem`).
-- `Settings` needs distinct `Repeat`, `Shuffle` and `Autoplay` changes, each with a value. Omit a change to leave it as is.
+- `Settings` needs distinct `Repeat` and `Shuffle` changes, each with a value. Omit a change to leave it as is.
 - `Checkpoint` needs `expectedEntryId`, `positionSeconds` and `isPlaying`. `Seek` and `SetPlaying` change only their value.
 - `Move` needs a destination `beforeEntryId`. `MoveToEnd` is the end destination.
 - Enums are named strings; numeric and unknown values are rejected.
@@ -83,7 +82,7 @@ Upcoming entries belong to a section, always in this order: `Manual` (added by t
 - When fewer entries than the low-water mark remain, a batch is appended in the same save as the command. `Next` and `Ended` refill before advancing, so a session that stopped at its last entry continues. `Start`, `Select`, `Remove`, `Clear` and `Settings` refill afterwards. Checkpoints, seeks, play and pause, and reads never do.
 - Candidates are any playable track in the catalog. They are ranked by the genres and artists of the context, then by the user's likes and favorite genres, minus what was heard in the last 24 hours, with some randomness. More than two consecutive tracks by one artist are avoided when there is an alternative.
 - `PlayBackAutoplayTracks` records what was suggested since the last `Start`, so removed or skipped tracks do not come back. When the catalog is exhausted it repeats, leaving out what is queued and the latest tracks played. Playback stops only when no other track is playable.
-- `isAutoplayEnabled` is a per-user setting that `Start` does not change. Turning it off removes the upcoming autoplay entries.
+- Automatic continuation is always on: neither the user nor the configuration can turn it off.
 - Autoplay entries have `origin` `Track` and are recognized by `section`. New `origin` or context values would break released native clients, which reject unknown enum values.
 - `contextTitle` names the playlist, album, mix or track. It is null for the other contexts and when the source is no longer visible.
 

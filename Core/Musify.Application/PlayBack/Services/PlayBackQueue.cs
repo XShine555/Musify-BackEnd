@@ -260,7 +260,7 @@ namespace Musify.Application.PlayBack.Services
         {
             var pendingManualEntries = PlayBackQueueOrder.GetUpcomingManualEntries(state);
 
-            PlayBackQueueOrder.RemoveUpcoming(state, PlayBackQueueSection.Manual);
+            PlayBackQueueOrder.RemoveUpcomingManualEntries(state);
             state.Items.InsertRange(state.FindEntryIndex(entryId) + 1, pendingManualEntries);
         }
 
@@ -314,7 +314,7 @@ namespace Musify.Application.PlayBack.Services
 
         static PlayBackOperationResult ClearManual(PlayBackState state)
         {
-            PlayBackQueueOrder.RemoveUpcoming(state, PlayBackQueueSection.Manual);
+            PlayBackQueueOrder.RemoveUpcomingManualEntries(state);
 
             return new Success();
         }
@@ -330,9 +330,6 @@ namespace Musify.Application.PlayBack.Services
                         break;
                     case ShufflePlayBackSetting shuffle:
                         SetShuffle(state, shuffleEnabled: shuffle.Shuffle);
-                        break;
-                    case AutoplayPlayBackSetting autoplay:
-                        SetAutoplay(state, autoplayEnabled: autoplay.Autoplay);
                         break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(operation), "Unsupported playback setting.");
@@ -400,14 +397,6 @@ namespace Musify.Application.PlayBack.Services
                 PlayBackQueueOrder.ShuffleContext(state);
             else
                 PlayBackQueueOrder.RestoreContextOrder(state);
-        }
-
-        static void SetAutoplay(PlayBackState state, bool autoplayEnabled)
-        {
-            state.IsAutoplayEnabled = autoplayEnabled;
-
-            if (!autoplayEnabled)
-                PlayBackQueueOrder.RemoveUpcoming(state, PlayBackQueueSection.Autoplay);
         }
     }
 }

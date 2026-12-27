@@ -36,7 +36,6 @@ namespace Musify.Api.Tests.PlayBack
             yield return [new CheckpointPlayBackOperationRequest(_entryId, 42, IsPlaying: false)];
             yield return [new SeekPlayBackOperationRequest(_entryId, 42)];
             yield return [new SetPlayingPlayBackOperationRequest(_entryId, IsPlaying: true)];
-            yield return [new SettingsPlayBackOperationRequest([new AutoplayPlayBackSettingRequest(Autoplay: false)])];
             yield return [new SettingsPlayBackOperationRequest([
                 new RepeatPlayBackSettingRequest(PlayBackRepeatMode.Track), new ShufflePlayBackSettingRequest(Shuffle: true)])];
             var contexts = new PlayBackContextDto[]
@@ -144,7 +143,6 @@ namespace Musify.Api.Tests.PlayBack
             Assert.Equal(expectedSection, entry.GetProperty("section").GetString());
             Assert.Equal(expectedPriority, entry.GetProperty("isPriority").GetBoolean());
             Assert.Equal("Track", entry.GetProperty("origin").GetString());
-            Assert.True(document.RootElement.GetProperty("isAutoplayEnabled").GetBoolean());
         }
     }
 }

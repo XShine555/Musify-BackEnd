@@ -17,12 +17,12 @@ namespace Musify.Application.PlayBack.Services
                 .Where(entry => entry.Section == PlayBackQueueSection.Manual)
                 .ToList();
 
-        public static void RemoveUpcoming(PlayBackState state, PlayBackQueueSection section)
+        public static void RemoveUpcomingManualEntries(PlayBackState state)
         {
             var currentIndex = state.FindEntryIndex(state.CurrentEntryId);
 
             state.Items = state.Items
-                .Where((entry, index) => index <= currentIndex || entry.Section != section)
+                .Where((entry, index) => index <= currentIndex || entry.Section != PlayBackQueueSection.Manual)
                 .ToList();
         }
 

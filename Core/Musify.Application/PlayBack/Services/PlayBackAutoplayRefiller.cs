@@ -44,9 +44,7 @@ namespace Musify.Application.PlayBack.Services
         }
 
         bool NeedsTracks(PlayBackState state) =>
-            configuration.AutoplayEnabled
-            && state.IsAutoplayEnabled
-            && state.CurrentEntryId.HasValue
+            state.CurrentEntryId.HasValue
             && PlayBackQueueOrder.CountUpcoming(state) < configuration.AutoplayLowWaterMark;
 
         async Task<IReadOnlyCollection<Guid>> AppendTracksAsync(

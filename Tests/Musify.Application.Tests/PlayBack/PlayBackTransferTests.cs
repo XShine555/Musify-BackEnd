@@ -42,7 +42,7 @@ namespace Musify.Application.Tests.PlayBack
         PlayBackCommandExecutor CommandExecutor => PlayBackTestServices.CreateExecutor(
             Database,
             _eventBus,
-            TestConfigurations.PlayBack(autoplayEnabled: false));
+            TestConfigurations.PlayBack(autoplayLowWaterMark: 0));
 
         async Task<ExecutePlayBackResult> ExecuteAsync(Guid commandDeviceId, PlayBackOperation operation, long version)
         {

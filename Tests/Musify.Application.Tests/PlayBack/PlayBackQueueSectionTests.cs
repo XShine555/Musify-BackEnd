@@ -252,18 +252,6 @@ namespace Musify.Application.Tests.PlayBack
         }
 
         [Fact]
-        public void DisablingAutoplay_RemovesItsUpcomingEntries()
-        {
-            Start("c1 c2", "c1");
-            AddAutoplay("a1", "a2");
-
-            Apply(new SettingsPlayBackOperation([new AutoplayPlayBackSetting(Autoplay: false)])).AssertSuccess();
-
-            Assert.False(_state.IsAutoplayEnabled);
-            Assert.Equal("c2", Upcoming);
-        }
-
-        [Fact]
         public void History_KeepsTheContext_AndTheLatestFiftyOtherEntries()
         {
             Start("c1 c2", "c1");

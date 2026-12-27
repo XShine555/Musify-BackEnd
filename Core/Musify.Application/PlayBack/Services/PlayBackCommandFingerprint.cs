@@ -209,10 +209,6 @@ namespace Musify.Application.PlayBack.Services
                             _ => throw new ArgumentOutOfRangeException(nameof(changes), "Unsupported PlayBack repeat mode.")
                         });
                         break;
-                    case AutoplayPlayBackSetting autoplay:
-                        WriteToken(writer, "autoplay");
-                        writer.Write(autoplay.Autoplay);
-                        break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(changes), "Unsupported PlayBack setting.");
                 }

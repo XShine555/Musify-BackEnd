@@ -15,8 +15,6 @@ namespace Musify.Application.PlayBack.Models
 
         public PlayBackRepeatMode Repeat { get; set; } = PlayBackRepeatMode.Off;
 
-        public bool IsAutoplayEnabled { get; set; } = true;
-
         public Guid? ActiveDeviceId { get; set; }
 
         public DateTime? UpdatedAt { get; set; }

@@ -89,9 +89,6 @@ namespace Musify.Api.Tests.PlayBack
             yield return SettingRow(
                 """{"type":"Repeat","repeat":"Track"}""",
                 new RepeatPlayBackSetting(PlayBackRepeatMode.Track));
-            yield return SettingRow(
-                """{"type":"Autoplay","autoplay":true}""",
-                new AutoplayPlayBackSetting(Autoplay: true));
 
             foreach (var context in Contexts())
                 yield return StartRow(context.Data.Item1, context.Data.Item2);
