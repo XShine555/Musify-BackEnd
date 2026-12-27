@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Musify.Application.Contracts;
 using Musify.Application.PlayLists.Responses;
 using Musify.Domain.Entities.PlayLists;
-using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.PlayLists.Services
 {
@@ -14,34 +13,14 @@ namespace Musify.Application.PlayLists.Services
             long requestingUserId,
             CancellationToken cancellationToken)
         {
-            var entry = await database.PlayLists
+            var row = await database.PlayLists
                 .AsNoTracking()
+                .IncludeAcceptedCoAuthors()
                 .Where(candidate => candidate.Id == playList.Id)
-                .Select(candidate => new
-                {
-                    OwnerName = candidate.User.Name,
-                    TrackCount = candidate.PlayListTracks.Count(track =>
-                        track.Track.LifeCycleStatus == LifeCycleStatus.Active),
-                    CoverTrackIds = candidate.PlayListTracks
-                        .Where(track => track.Track.LifeCycleStatus == LifeCycleStatus.Active)
-                        .OrderBy(track => track.Position)
-                        .Take(PlayListApplicationResponse.CoverTrackCount)
-                        .Select(track => track.TrackId)
-                        .ToList()
-                })
+                .SelectRow()
                 .SingleAsync(cancellationToken);
 
-            await database.PlayListCoAuthors
-                .Where(coAuthor => coAuthor.PlayListId == playList.Id && coAuthor.Status == CoAuthorStatus.Accepted)
-                .Include(coAuthor => coAuthor.User)
-                .LoadAsync(cancellationToken);
-
-            return PlayListApplicationResponse.FromEntity(
-                playList,
-                entry.OwnerName,
-                entry.TrackCount,
-                entry.CoverTrackIds,
-                requestingUserId);
+            return row.ToResponse(requestingUserId);
         }
     }
 }

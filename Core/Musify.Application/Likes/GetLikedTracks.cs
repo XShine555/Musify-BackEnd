@@ -4,6 +4,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks.Services;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
@@ -29,12 +30,7 @@ namespace Musify.Application.Likes
 
             var likesQuery = database.TrackLikes
                 .AsNoTracking()
-                .Include(like => like.Track.Owner)
-                .Include(like => like.Track.Tags)
-                .Include(like => like.Track.AlbumTracks)
-                .ThenInclude(entry => entry.Album)
-                .Include(like => like.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
-                .ThenInclude(c => c.User)
+                .IncludeTrackResponseDetails(like => like.Track)
                 .Where(like => like.UserId == request.UserId && like.Track.LifeCycleStatus == LifeCycleStatus.Active);
 
             var totalCount = await likesQuery.CountAsync(cancellationToken);

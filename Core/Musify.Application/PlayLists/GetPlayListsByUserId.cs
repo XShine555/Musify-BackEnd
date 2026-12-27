@@ -55,28 +55,11 @@ namespace Musify.Application.PlayLists
             var pagedEntities = await playListsQuery
                 .OrderBy(p => p.CreatedAt)
                 .ThenBy(p => p.Id)
-                .Select(p => new
-                {
-                    PlayList = p,
-                    OwnerName = p.User.Name,
-                    TrackCount = p.PlayListTracks.Count(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active),
-                    CoverTrackIds = p.PlayListTracks
-                        .Where(plt => plt.Track.LifeCycleStatus == LifeCycleStatus.Active)
-                        .OrderBy(plt => plt.Position)
-                        .Take(PlayListApplicationResponse.CoverTrackCount)
-                        .Select(plt => plt.TrackId)
-                        .ToList()
-                })
+                .SelectRow()
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
             var pagedPlayLists = new StaticPagedList<PlayListApplicationResponse>(
-                pagedEntities.Select(entry =>
-                    PlayListApplicationResponse.FromEntity(
-                        entry.PlayList,
-                        entry.OwnerName,
-                        entry.TrackCount,
-                        entry.CoverTrackIds,
-                        request.RequestingUserId)),
+                pagedEntities.Select(row => row.ToResponse(request.RequestingUserId)),
                 pagedEntities.PageNumber, pagedEntities.PageSize, pagedEntities.TotalItemCount);
 
             return PaginatedResponse<PlayListApplicationResponse>.FromPagedList(pagedPlayLists);

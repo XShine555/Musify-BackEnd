@@ -30,10 +30,7 @@ namespace Musify.Application.Tracks
 
             var tracksQuery = database.Tracks
                 .AsNoTracking()
-                .Include(track => track.Owner)
-                .Include(track => track.Tags)
-                .IncludeAcceptedCoAuthors()
-                .IncludeAlbums()
+                .IncludeResponseDetails()
                 .Where(track => track.LifeCycleStatus == LifeCycleStatus.Active)
                 .Where(track => track.UserTracks.Any());
 

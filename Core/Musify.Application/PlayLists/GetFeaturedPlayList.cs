@@ -24,42 +24,28 @@ namespace Musify.Application.PlayLists
             CancellationToken cancellationToken)
         {
             // Its owner can hide the playlist after an administrator chose it.
-            var entry = await database.PlayLists
+            var row = await database.PlayLists
                 .AsNoTracking()
                 .IncludeAcceptedCoAuthors()
                 .Where(playList => playList.FeaturedAt.HasValue)
                 .Where(playList => playList.Visibility == PlaylistVisibility.Public)
                 .Where(playList => playList.LifeCycleStatus == LifeCycleStatus.Active)
                 .OrderByDescending(playList => playList.FeaturedAt)
-                .Select(playList => new
-                {
-                    PlayList = playList,
-                    OwnerName = playList.User.Name,
-                    TrackCount = playList.PlayListTracks.Count(link =>
-                        link.Track.LifeCycleStatus == LifeCycleStatus.Active),
-                    DurationSeconds = playList.PlayListTracks
-                        .Where(link => link.Track.LifeCycleStatus == LifeCycleStatus.Active)
-                        .Sum(link => link.Track.DurationSeconds),
-                    CoverTrackIds = playList.PlayListTracks
-                        .Where(link => link.Track.LifeCycleStatus == LifeCycleStatus.Active)
-                        .OrderBy(link => link.Position)
-                        .Take(PlayListApplicationResponse.CoverTrackCount)
-                        .Select(link => link.TrackId)
-                        .ToList()
-                })
+                .SelectRow()
                 .FirstOrDefaultAsync(cancellationToken);
-            if (entry == null)
+            if (row == null)
                 return new NotFound("No playlist is featured");
+
+            var durationSeconds = await database.PlayListHasTracks
+                .Where(link => link.PlayListId == row.PlayList.Id && link.Track.LifeCycleStatus == LifeCycleStatus.Active)
+                .SumAsync(link => link.Track.DurationSeconds, cancellationToken);
 
             var mostPlayedTracks = await database.Tracks
                 .AsNoTracking()
-                .Include(track => track.Owner)
-                .Include(track => track.Tags)
-                .IncludeAcceptedCoAuthors()
-                .IncludeAlbums()
+                .IncludeResponseDetails()
                 .Where(track => track.LifeCycleStatus == LifeCycleStatus.Active)
                 .Where(track => database.PlayListHasTracks.Any(link =>
-                    link.PlayListId == entry.PlayList.Id && link.TrackId == track.Id))
+                    link.PlayListId == row.PlayList.Id && link.TrackId == track.Id))
                 .Select(track => new
                 {
                     Track = track,
@@ -72,13 +58,8 @@ namespace Musify.Application.PlayLists
                 .ToListAsync(cancellationToken);
 
             return new FeaturedPlayListApplicationResponse(
-                PlayListApplicationResponse.FromEntity(
-                    entry.PlayList,
-                    entry.OwnerName,
-                    entry.TrackCount,
-                    entry.CoverTrackIds,
-                    request.RequestingUserId),
-                entry.DurationSeconds,
+                row.ToResponse(request.RequestingUserId),
+                durationSeconds,
                 mostPlayedTracks
                     .Select(item => TrackApplicationResponse.FromEntity(
                         item.Track,

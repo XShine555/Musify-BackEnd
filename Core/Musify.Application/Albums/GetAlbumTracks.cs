@@ -4,6 +4,7 @@ using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tracks.Responses;
+using Musify.Application.Tracks.Services;
 using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
@@ -36,12 +37,7 @@ namespace Musify.Application.Albums
 
             var tracksQuery = database.AlbumHasTracks
                 .AsNoTracking()
-                .Include(albumTrack => albumTrack.Track.Owner)
-                .Include(albumTrack => albumTrack.Track.Tags)
-                .Include(albumTrack => albumTrack.Track.AlbumTracks)
-                .ThenInclude(entry => entry.Album)
-                .Include(albumTrack => albumTrack.Track.CoAuthors.Where(c => c.Status == CoAuthorStatus.Accepted))
-                .ThenInclude(c => c.User)
+                .IncludeTrackResponseDetails(albumTrack => albumTrack.Track)
                 .Where(albumTrack => albumTrack.AlbumId == request.AlbumId)
                 .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active);
 

@@ -34,10 +34,7 @@ namespace Musify.Application.Tracks
 
             var tracksQuery = database.Tracks
                 .AsNoTracking()
-                .Include(track => track.Owner)
-                .Include(track => track.Tags)
-                .IncludeAcceptedCoAuthors()
-                .IncludeAlbums()
+                .IncludeResponseDetails()
                 .Where(track => track.OwnerUserId == request.UserId
                     || track.CoAuthors.Any(coAuthor =>
                         coAuthor.UserId == request.UserId && coAuthor.Status == CoAuthorStatus.Accepted));

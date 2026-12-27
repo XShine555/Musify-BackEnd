@@ -1,10 +1,10 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
+using Musify.Application.Albums.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
-using Musify.Domain.ValueObjects;
 using X.PagedList;
 using X.PagedList.EF;
 
@@ -40,28 +40,11 @@ namespace Musify.Application.Albums
                     normalizedTitle != string.Empty && album.NormalizedTitle.StartsWith(normalizedTitle))
                 .ThenByDescending(album => album.CreatedAt)
                 .ThenBy(album => album.Id)
-                .Select(album => new
-                {
-                    Album = album,
-                    OwnerName = album.Owner.Name,
-                    TrackCount = album.AlbumTracks.Count(albumTrack =>
-                        albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active),
-                    CoverTrackIds = album.AlbumTracks
-                        .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active)
-                        .OrderBy(albumTrack => albumTrack.TrackNumber)
-                        .Take(AlbumApplicationResponse.CoverTrackCount)
-                        .Select(albumTrack => albumTrack.TrackId)
-                        .ToList()
-                })
+                .SelectRow()
                 .ToPagedListAsync(request.PageNumber, request.PageSize, totalCount, cancellationToken);
 
             var items = pagedEntities
-                .Select(entry => AlbumSearchItemResponse.FromAlbum(
-                    AlbumApplicationResponse.FromEntity(
-                        entry.Album,
-                        entry.OwnerName,
-                        entry.TrackCount,
-                        entry.CoverTrackIds)))
+                .Select(row => AlbumSearchItemResponse.FromAlbum(row.ToResponse()))
                 .ToList();
 
             return new AlbumsSearchResponse(

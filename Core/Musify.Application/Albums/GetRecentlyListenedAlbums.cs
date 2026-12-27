@@ -1,10 +1,10 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Musify.Application.Albums.Responses;
+using Musify.Application.Albums.Services;
 using Musify.Application.Contracts;
 using Musify.Application.Shared;
 using Musify.Application.Shared.Results;
-using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Albums
 {
@@ -48,29 +48,12 @@ namespace Musify.Application.Albums
             var albums = await database.Albums
                 .AsNoTracking()
                 .Where(album => albumIds.Contains(album.Id))
-                .Select(album => new
-                {
-                    Album = album,
-                    OwnerName = album.Owner.Name,
-                    TrackCount = album.AlbumTracks.Count(albumTrack =>
-                        albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active),
-                    CoverTrackIds = album.AlbumTracks
-                        .Where(albumTrack => albumTrack.Track.LifeCycleStatus == LifeCycleStatus.Active)
-                        .OrderBy(albumTrack => albumTrack.TrackNumber)
-                        .Take(AlbumApplicationResponse.CoverTrackCount)
-                        .Select(albumTrack => albumTrack.TrackId)
-                        .ToList()
-                })
-                .ToDictionaryAsync(entry => entry.Album.Id, cancellationToken);
+                .SelectRow()
+                .ToDictionaryAsync(row => row.Album.Id, cancellationToken);
 
             return ranked
                 .Where(entry => albums.ContainsKey(entry.AlbumId))
-                .Select(entry => albums[entry.AlbumId])
-                .Select(entry => AlbumApplicationResponse.FromEntity(
-                    entry.Album,
-                    entry.OwnerName,
-                    entry.TrackCount,
-                    entry.CoverTrackIds))
+                .Select(entry => albums[entry.AlbumId].ToResponse())
                 .ToList();
         }
     }
