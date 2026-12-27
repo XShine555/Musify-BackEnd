@@ -6,7 +6,5 @@ namespace Musify.Application.Contracts
             string sourceFilePath,
             string destinationPath,
             CancellationToken cancellationToken);
-
-        Task<bool> IsValidAudioFileAsync(string filePath, CancellationToken cancellationToken);
     }
 }

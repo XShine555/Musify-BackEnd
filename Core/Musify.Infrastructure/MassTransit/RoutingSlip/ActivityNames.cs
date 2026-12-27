@@ -22,8 +22,6 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip
 
         internal const string DownloadFile = "DownloadFile";
 
-        internal const string DownloadThumbnail = "DownloadThumbnail";
-
         internal const string TranscodeAudio = "TranscodeAudio";
 
         internal const string ResizeSmall = "ResizeSmall";

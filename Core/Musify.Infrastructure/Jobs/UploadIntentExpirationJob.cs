@@ -56,9 +56,6 @@ namespace Musify.Infrastructure.Jobs
             if (expiredCount > 0)
                 logger.LogInformation("Marked {Count} upload intents as Expired", expiredCount);
 
-            if (uploadIntentConfiguration.ExpiredIntentsRetentionDays < 0)
-                return;
-
             var retentionCutoff = now.AddDays(-uploadIntentConfiguration.ExpiredIntentsRetentionDays);
             var deletedCount = await database.UploadIntents
                 .Where(intent => intent.Status == UploadIntentStatus.Expired && intent.ExpiresAt < retentionCutoff)

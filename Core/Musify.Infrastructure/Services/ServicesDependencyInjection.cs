@@ -54,16 +54,9 @@ namespace Musify.Infrastructure.Services
             return serviceDescriptors;
         }
 
-        public static IServiceCollection AddUploadIntentConfiguration(this IServiceCollection serviceDescriptors, IConfiguration configuration)
-        {
-            serviceDescriptors.AddValidatedOptions<UploadIntentConfiguration>(configuration, UploadIntentConfiguration.SectionName);
-
-            return serviceDescriptors;
-        }
-
         public static IServiceCollection AddUploadIntentJobs(this IServiceCollection serviceDescriptors, IConfiguration configuration)
         {
-            serviceDescriptors.AddUploadIntentConfiguration(configuration);
+            serviceDescriptors.AddValidatedOptions<UploadIntentConfiguration>(configuration, UploadIntentConfiguration.SectionName);
 
             serviceDescriptors.AddHostedService<UploadIntentExpirationJob>();
             serviceDescriptors.AddHostedService<TemporalUploadsCleanUpJob>();

@@ -89,7 +89,6 @@ namespace Musify.Infrastructure.Tests.TestSupport
                 services.AddScoped<IStorageService, StorageService>();
                 services.AddPictureService(configuration);
                 services.AddSingleton(Substitute.For<IAudioTranscoderService>());
-                services.AddHttpClient();
                 services.AddDatabase(configuration);
                 services.AddMassTransitConsumers(configuration);
                 services.AddScoped<IEventBus, MassTransitEventBus>();

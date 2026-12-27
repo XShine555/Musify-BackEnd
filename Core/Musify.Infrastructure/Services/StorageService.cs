@@ -63,27 +63,12 @@ namespace Musify.Infrastructure.Services
             }
         }
 
-        public async Task<string> GetUrlAsync(string bucket, string key, TimeSpan expirationTime, CancellationToken cancellationToken)
-        {
-            var request = new GetPreSignedUrlRequest
-            {
-                BucketName = bucket,
-                Key = key,
-                Expires = timeProvider.GetUtcNow().UtcDateTime + expirationTime,
-                Protocol = storageClientConfiguration.UseHttp ? Protocol.HTTP : Protocol.HTTPS
-            };
-
-            logger.LogDebug("Generating pre-signed URL for {Bucket}/{Key}", bucket, key);
-            return await amazonS3.GetPreSignedURLAsync(request);
-        }
-
         public async Task<string> GetUploadUrlAsync(
             string bucket,
             string key,
             string contentType,
             TimeSpan expirationTime,
-            CancellationToken cancellationToken,
-            bool preventOverwrite = true)
+            CancellationToken cancellationToken)
         {
             var request = new GetPreSignedUrlRequest
             {
@@ -95,8 +80,7 @@ namespace Musify.Infrastructure.Services
                 ContentType = contentType
             };
 
-            if (preventOverwrite)
-                request.Headers["If-None-Match"] = "*";
+            request.Headers["If-None-Match"] = "*";
 
             logger.LogDebug("Generating pre-signed upload URL for {Bucket}/{Key}", bucket, key);
             return await amazonS3.GetPreSignedURLAsync(request);

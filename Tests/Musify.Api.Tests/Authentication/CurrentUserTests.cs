@@ -18,30 +18,19 @@ namespace Musify.Api.Tests.Authentication
             new(new ClaimsIdentity(claims, authenticationType: "TestAuth"));
 
         [Fact]
-        public async Task BindAsync_AuthenticatedPrincipalWithValidClaims_PopulatesEveryField()
+        public async Task BindAsync_AuthenticatedPrincipal_ReadsTheIdFromTheSubject()
         {
-            var principal = AuthenticatedPrincipal(
-                new Claim(OidcClaimTypes.Subject, "42"),
-                new Claim(OidcClaimTypes.Name, "jdoe"),
-                new Claim(OidcClaimTypes.GivenName, "Jane"),
-                new Claim(OidcClaimTypes.FamilyName, "Doe"));
+            var user = await BindAsync(AuthenticatedPrincipal(new Claim(OidcClaimTypes.Subject, "42")));
 
-            var user = await BindAsync(principal);
-
-            Assert.True(user.IsAuthenticated);
             Assert.Equal(42, user.Id);
             Assert.Equal(42, user.RequiredId);
-            Assert.Equal("jdoe", user.Username);
-            Assert.Equal("Jane", user.FirstName);
-            Assert.Equal("Doe", user.LastName);
         }
 
         [Fact]
-        public async Task BindAsync_AnonymousPrincipal_IsNotAuthenticatedAndHasNoId()
+        public async Task BindAsync_AnonymousPrincipal_HasNoId()
         {
             var user = await BindAsync(new ClaimsPrincipal(new ClaimsIdentity()));
 
-            Assert.False(user.IsAuthenticated);
             Assert.Null(user.Id);
         }
 

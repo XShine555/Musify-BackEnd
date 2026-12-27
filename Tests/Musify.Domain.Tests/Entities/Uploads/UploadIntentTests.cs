@@ -41,26 +41,6 @@ namespace Musify.Domain.Tests.Entities.Uploads
         }
 
         [Fact]
-        public void Expire_IssuedIntent_MarksExpiredAndIncrementsVersion()
-        {
-            var intent = CreateIntent();
-
-            intent.Expire();
-
-            Assert.Equal(UploadIntentStatus.Expired, intent.Status);
-            Assert.Equal(1, intent.Version);
-        }
-
-        [Fact]
-        public void Expire_ConsumedIntent_Throws()
-        {
-            var intent = CreateIntent();
-            intent.Consume();
-
-            Assert.Throws<InvalidOperationException>(intent.Expire);
-        }
-
-        [Fact]
         public void RestoreAfterFailedConsumption_NotYetExpired_ReturnsToIssued()
         {
             var intent = CreateIntent();

@@ -63,17 +63,6 @@ namespace Musify.Domain.Entities.Uploads
             Version++;
         }
 
-        public void Expire()
-        {
-            if (Status != UploadIntentStatus.Issued)
-            {
-                throw new InvalidOperationException($"Upload intent {Id} cannot expire from status {Status}.");
-            }
-
-            Status = UploadIntentStatus.Expired;
-            Version++;
-        }
-
         /// <summary>
         /// Reverts a consumed intent after a failed workflow. The intent becomes Issued again,
         /// or Expired when its expiry time has already passed.

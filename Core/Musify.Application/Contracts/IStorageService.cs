@@ -11,9 +11,10 @@ namespace Musify.Application.Contracts
 
         Task<ObjectMetaData?> HeadObjectAsync(string bucket, string key, CancellationToken cancellationToken);
 
-        Task<string> GetUrlAsync(string bucket, string key, TimeSpan expirationTime, CancellationToken cancellationToken);
-
-        Task<string> GetUploadUrlAsync(string bucket, string key, string contentType, TimeSpan expirationTime, CancellationToken cancellationToken, bool preventOverwrite = true);
+        /// <summary>
+        /// Returns a signed address that accepts one upload. It cannot replace an existing object.
+        /// </summary>
+        Task<string> GetUploadUrlAsync(string bucket, string key, string contentType, TimeSpan expirationTime, CancellationToken cancellationToken);
 
         Task UploadFileAsync(string filePath, string bucket, string key, CancellationToken cancellationToken);
 

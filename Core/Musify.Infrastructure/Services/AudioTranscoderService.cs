@@ -104,48 +104,6 @@ namespace Musify.Infrastructure.Services
             return new TimeSpan(hours, minutes, 0) + TimeSpan.FromSeconds(seconds);
         }
 
-        public async Task<bool> IsValidAudioFileAsync(string filePath, CancellationToken cancellationToken)
-        {
-            if (!File.Exists(filePath))
-            {
-                logger.LogWarning("Audio validation requested for non-existing file {FilePath}", filePath);
-                return false;
-            }
-
-            try
-            {
-                logger.LogDebug("Validating audio file {FilePath}", filePath);
-
-                var executionResult = await ExecuteFfmpegAsync(
-                    BuildValidateAudioArguments(filePath),
-                    Path.GetDirectoryName(filePath) ?? Environment.CurrentDirectory,
-                    "ValidateAudioFile",
-                    cancellationToken);
-
-                var isValid = executionResult.ExitCode == 0;
-                if (!isValid)
-                {
-                    logger.LogWarning("Audio validation failed for {FilePath}: {StandardError}", filePath, executionResult.StandardError);
-                }
-                else
-                {
-                    logger.LogDebug("Audio validation successful for {FilePath}", filePath);
-                }
-
-                return isValid;
-            }
-            catch (TimeoutException timeoutException)
-            {
-                logger.LogError(timeoutException, "Audio validation timed out for {FilePath}", filePath);
-            }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Failed to validate audio file {FilePath}", filePath);
-            }
-
-            return false;
-        }
-
         async Task<FfmpegExecutionResult> ExecuteFfmpegAsync(
             IReadOnlyList<string> arguments,
             string workingDirectory,
@@ -259,9 +217,6 @@ namespace Musify.Infrastructure.Services
 
         static IReadOnlyList<string> BuildSourceInputArguments(string filePath) =>
             ["-nostdin", "-protocol_whitelist", "file", "-format_whitelist", SourceFormats, "-i", filePath];
-
-        static IReadOnlyList<string> BuildValidateAudioArguments(string filePath) =>
-            ["-v", "error", "-i", filePath, "-map", "0:a:0", "-f", "null", "-"];
 
         static IReadOnlyList<string> BuildProbeDurationArguments(string filePath) =>
             ["-hide_banner", "-i", filePath, "-f", "null", "-"];
