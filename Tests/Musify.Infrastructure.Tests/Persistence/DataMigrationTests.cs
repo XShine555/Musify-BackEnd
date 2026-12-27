@@ -22,9 +22,13 @@ namespace Musify.Infrastructure.Tests.Persistence
 
         const string UniqueUserTrackMigration = "20261224231859_AddUniqueUserTrack";
 
+        const string FailedPictureMigration = "20261224231903_KeepResourcesWithoutTheirFailedPicture";
+
         const string DropUploadMigration = "20261225145129_DropUpload";
 
         const string IndexListeningHistoryMigration = "20261225145558_IndexListeningHistory";
+
+        const string DailyJobRunsMigration = "20261225150548_AddDailyJobRuns";
 
         const string DatabaseName = "musify_data_migration_test";
 
@@ -173,6 +177,77 @@ namespace Musify.Infrastructure.Tests.Persistence
                 """, Token);
 
             return mixId;
+        }
+
+        [Fact]
+        public async Task HangfireObjects_AreRemovedAndNothingElseInItsSchema()
+        {
+            await MigrateAsync(DailyJobRunsMigration);
+            await _database.Database.ExecuteSqlAsync($"""
+                CREATE SCHEMA hangfire;
+                CREATE TABLE hangfire.job (id bigint PRIMARY KEY);
+                CREATE TABLE hangfire.state (id bigint PRIMARY KEY, jobid bigint NOT NULL REFERENCES hangfire.job (id));
+                CREATE TABLE hangfire.set (id bigint PRIMARY KEY);
+                CREATE TABLE hangfire.other (id bigint PRIMARY KEY);
+                INSERT INTO hangfire.job VALUES (1);
+                INSERT INTO hangfire.state VALUES (1, 1);
+                """, Token);
+
+            await MigrateAsync(targetMigration: null);
+
+            Assert.Equal(["other"], await GetHangfireTablesAsync());
+
+            await MigrateAsync(DailyJobRunsMigration);
+            await _database.Database.ExecuteSqlAsync($"DROP TABLE hangfire.other", Token);
+            await MigrateAsync(targetMigration: null);
+
+            Assert.Equal(0, await CountAsync($"""SELECT count(*)::int AS "Value" FROM pg_namespace WHERE nspname = 'hangfire'"""));
+        }
+
+        Task<List<string>> GetHangfireTablesAsync() => _database.Database
+            .SqlQuery<string>($"""SELECT table_name::text AS "Value" FROM information_schema.tables WHERE table_schema = 'hangfire'""")
+            .ToListAsync(Token);
+
+        Task<int> CountAsync(FormattableString query) => _database.Database.SqlQuery<int>(query).SingleAsync(Token);
+
+        [Fact]
+        public async Task LatestMigrations_RevertedAndAppliedAgain_KeepTheRows()
+        {
+            await MigrateAsync(targetMigration: null);
+            var user = TestEntities.User();
+            var track = TestEntities.Track(user);
+            var mix = TestEntities.Mix(user.Id, "Tu mezcla diaria", kind: MixKind.Daily);
+            _database.AddRange(
+                user, track, mix,
+                TestEntities.MixItem(mix.Id, track.Id),
+                TestEntities.ListeningHistory(user.Id, track.Id),
+                TestEntities.ListeningHistory(user.Id, track.Id, isCounted: false),
+                new PlayBackSession { UserId = user.Id },
+                CreateQueueEntry(PlayBackQueueSection.Manual));
+            await _database.SaveChangesAsync(Token);
+            _database.ChangeTracker.Clear();
+
+            await MigrateAsync(FailedPictureMigration);
+
+            Assert.Equal(1, await CountAsync($"""SELECT count(*)::int AS "Value" FROM "Tracks" WHERE NOT "DownloadRequested" AND "RetryCount" = 0"""));
+            await _database.Database.ExecuteSqlAsync($"""
+                INSERT INTO "Upload" ("Id", "Bucket", "Key", "ContentType", "CreatedTime", "State")
+                VALUES ({Guid.NewGuid()}, 'bucket', 'key', 'image/webp', now(), 2)
+                """, Token);
+
+            await MigrateAsync(targetMigration: null);
+
+            Assert.Equal(track.Title, (await _database.Tracks.AsNoTracking().SingleAsync(Token)).Title);
+            Assert.Equal(MixKind.Daily, (await _database.Mixes.AsNoTracking().SingleAsync(Token)).Kind);
+            Assert.Equal(1, await _database.MixItems.CountAsync(Token));
+            Assert.Equal(2, await _database.ListeningHistories.CountAsync(Token));
+            Assert.Equal(PlayBackQueueSection.Manual, (await _database.PlayBackQueueEntries.AsNoTracking().SingleAsync(Token)).Section);
+        }
+
+        [Fact]
+        public void Model_HasNoChangeWithoutAMigration()
+        {
+            Assert.False(_database.Database.HasPendingModelChanges());
         }
 
         static PlayBackQueueEntry CreateQueueEntry(PlayBackQueueSection section) => new PlayBackQueueEntry

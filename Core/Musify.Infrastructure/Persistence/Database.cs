@@ -14,6 +14,7 @@ using Musify.Domain.Entities.Uploads;
 using Musify.Domain.Entities.Users;
 using Musify.Domain.ValueObjects;
 using Musify.Infrastructure.Configuration;
+using Musify.Infrastructure.Jobs;
 using Npgsql;
 using AppIDatabase = Musify.Application.Contracts.IDatabase;
 
@@ -89,6 +90,9 @@ namespace Musify.Infrastructure.Persistence
         public DbSet<PlayListCoAuthor> PlayListCoAuthors => Set<PlayListCoAuthor>();
 
         public DbSet<Notification> Notifications => Set<Notification>();
+
+        // Only the jobs use it, so it is not part of IDatabase.
+        public DbSet<DailyJobRun> DailyJobRuns => Set<DailyJobRun>();
 
         public async Task<IDatabaseTransaction> BeginTransactionAsync(System.Data.IsolationLevel isolationLevel, CancellationToken cancellationToken)
         {

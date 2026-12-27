@@ -183,7 +183,7 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 - Events are positional records with everything the consumer needs. Names say what happened or was requested.
 - Multi-step media work uses MassTransit routing slips. Each step is an `IActivity<TArguments, TLog>` in `Infrastructure/MassTransit/Activities/<Area>` with its own `Arguments` and `Logs` records and `public const string ExecuteEndpointName` in kebab-case. `Compensate` undoes `Execute`, logs failures, and returns `Failed(exception)`.
 - Long-running state uses sagas in `MassTransit/Sagas`. Delivery uses the transactional outbox, so consumers must be idempotent.
-- Periodic work is a `BackgroundService` job in `Infrastructure/Jobs`: a `PeriodicTimer` loop, a new scope per run through `IServiceScopeFactory`, an `internal RunAsync` that tests call directly, and the interval from validated configuration.
+- Periodic work is a job in `Infrastructure/Jobs`, registered in `AddJobs`. Work every few minutes or hours derives from `PeriodicJob`, with a new scope per run through `IServiceScopeFactory` and the interval from validated configuration. Work once a day at a fixed time implements `IDailyJob` and must be safe to repeat. Tests call `RunAsync` directly.
 - Do not catch broad exceptions without the cancellation filter, and do not use exceptions for expected domain outcomes.
 
 ## Backend tests

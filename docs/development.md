@@ -55,6 +55,7 @@ The deployment stops the API, the Worker and the gateway before it applies the m
 - `DropUnusedAudioAndQueueColumns` removes `DownloadRequested`, `RetryCount` and `LastRetryAt` of `Tracks`, and `IsPriority` of `PlayBackQueueEntries`, which `Section` replaced. The API still answers `isPriority`, computed from the section.
 - `IndexListeningHistory` replaces the two simple indexes of `ListeningHistory`. PostgreSQL blocks writes to the table while it builds them, which only takes long with millions of rows.
 - `AddMixKind` stores the kind of every existing mix, derived from its title.
+- `AddDailyJobRuns` and `DropHangfire` replace Hangfire. The second one drops its tables if they exist, and its schema if nothing else is in it. The first start after the upgrade runs the four daily jobs once, because no run is recorded yet.
 
 `Down` creates what was removed again, without its old rows.
 

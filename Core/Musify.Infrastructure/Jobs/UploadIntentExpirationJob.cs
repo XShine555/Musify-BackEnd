@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
@@ -13,37 +12,17 @@ namespace Musify.Infrastructure.Jobs
         ILogger<UploadIntentExpirationJob> logger,
         UploadIntentConfiguration uploadIntentConfiguration,
         TimeProvider timeProvider)
-        : BackgroundService
+        : PeriodicJob(
+            nameof(UploadIntentExpirationJob),
+            TimeSpan.FromSeconds(uploadIntentConfiguration.ExpirationJobIntervalSeconds),
+            logger,
+            timeProvider)
     {
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            logger.LogInformation("UploadIntentExpirationJob started (interval: {Interval}s)", uploadIntentConfiguration.ExpirationJobIntervalSeconds);
-
-            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(uploadIntentConfiguration.ExpirationJobIntervalSeconds));
-
-            do
-            {
-                try
-                {
-                    await RunAsync(stoppingToken);
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    return;
-                }
-                catch (Exception exception)
-                {
-                    logger.LogError(exception, "Error in UploadIntentExpirationJob");
-                }
-            }
-            while (await timer.WaitForNextTickAsync(stoppingToken));
-        }
-
-        internal async Task RunAsync(CancellationToken cancellationToken)
+        internal override async Task RunAsync(CancellationToken cancellationToken)
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var database = scope.ServiceProvider.GetRequiredService<IDatabase>();
-            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var now = TimeProvider.GetUtcNow().UtcDateTime;
 
             var expiredCount = await database.UploadIntents
                 .Where(intent => intent.Status == UploadIntentStatus.Issued && intent.ExpiresAt < now)
@@ -54,7 +33,7 @@ namespace Musify.Infrastructure.Jobs
                     cancellationToken);
 
             if (expiredCount > 0)
-                logger.LogInformation("Marked {Count} upload intents as Expired", expiredCount);
+                Logger.LogInformation("Marked {Count} upload intents as Expired", expiredCount);
 
             var retentionCutoff = now.AddDays(-uploadIntentConfiguration.ExpiredIntentsRetentionDays);
             var deletedCount = await database.UploadIntents
@@ -63,7 +42,7 @@ namespace Musify.Infrastructure.Jobs
 
             if (deletedCount > 0)
             {
-                logger.LogInformation("Deleted {Count} old Expired upload intents past retention window", deletedCount);
+                Logger.LogInformation("Deleted {Count} old Expired upload intents past retention window", deletedCount);
             }
         }
     }

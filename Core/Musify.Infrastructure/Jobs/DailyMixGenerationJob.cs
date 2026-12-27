@@ -11,6 +11,7 @@ namespace Musify.Infrastructure.Jobs
         IDatabase database,
         IMediator mediator,
         ILogger<DailyMixGenerationJob> logger)
+        : IDailyJob
     {
         public async Task RunAsync(CancellationToken cancellationToken)
         {

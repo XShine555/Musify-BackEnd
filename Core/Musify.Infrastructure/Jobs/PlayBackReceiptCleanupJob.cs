@@ -10,6 +10,7 @@ namespace Musify.Infrastructure.Jobs
         WorkerConfiguration configuration,
         ILogger<PlayBackReceiptCleanupJob> logger,
         TimeProvider timeProvider)
+        : IDailyJob
     {
         public async Task RunAsync(CancellationToken cancellationToken)
         {

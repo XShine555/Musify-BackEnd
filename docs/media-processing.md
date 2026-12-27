@@ -55,9 +55,26 @@ The Worker needs the same bucket as the API and these sections: `PlayList`, `Alb
 
 ## Jobs
 
+They all run in the Worker and are registered in `AddJobs`. There are two kinds.
+
+`PeriodicJob` runs at the start and then once per configured interval, in every Worker instance:
+
 - `UploadIntentExpirationJob` expires issued intents and deletes expired rows past retention with conditional SQL, so it never overwrites an intent consumed at the same time.
 - `TemporalUploadsCleanUpJob` removes old temporary uploads.
 
-Both run in the Worker. Without them stale intents are never cleaned up.
+Without them stale intents are never cleaned up.
 
 - `StorageUsageJob` measures the bucket per category (audio, images, metadata) and stores a snapshot for the administration area. It needs the `StorageUsage` and `Album` configuration sections, see [storage.md](storage.md).
+
+`DailyJobRunner` runs an `IDailyJob` at a fixed UTC time:
+
+| Job | Time (UTC) | Work |
+| --- | --- | --- |
+| `DailyMixGenerationJob` | 00:00 | Generates the mixes of every user who has listened to something. |
+| `ListeningHistoryCleanupJob` | 03:00 | Deletes old listens that did not count. |
+| `PlayBackReceiptCleanupJob` | 04:00 | Deletes playback command receipts past `Workers:PlayBackReceiptRetentionDays`. |
+| `PlayBackDeviceCleanupJob` | 04:15 | Deletes devices not seen for `Workers:PlayBackDeviceRetentionDays`. |
+
+- `DailyJobRuns` stores the scheduled time of the last completed run of each job. Its row stays locked during the run, so with several Workers only one runs the job.
+- A run missed while the Worker was down is done when it starts, once, however many days were missed.
+- A run that fails, or that a crash interrupts, is not recorded. It is tried again every 15 minutes, or at the next start.

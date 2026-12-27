@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
@@ -12,40 +11,18 @@ namespace Musify.Infrastructure.Jobs
         ApplicationStorageConfiguration storageConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration,
         TimeProvider timeProvider)
-        : BackgroundService
+        : PeriodicJob(
+            nameof(TemporalUploadsCleanUpJob),
+            TimeSpan.FromSeconds(uploadIntentConfiguration.TemporalCleanUpJobIntervalSeconds),
+            logger,
+            timeProvider)
     {
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            logger.LogInformation("TemporalUploadsCleanUpJob started (interval: {Interval}s, prefix: {Prefix} )",
-                uploadIntentConfiguration.TemporalCleanUpJobIntervalSeconds,
-                uploadIntentConfiguration.TemporalRootPrefix);
-
-            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(uploadIntentConfiguration.TemporalCleanUpJobIntervalSeconds));
-
-            do
-            {
-                try
-                {
-                    await RunAsync(stoppingToken);
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    return;
-                }
-                catch (Exception exception)
-                {
-                    logger.LogError(exception, "Error in TemporalUploadsCleanUpJob");
-                }
-            }
-            while (await timer.WaitForNextTickAsync(stoppingToken));
-        }
-
-        internal async Task RunAsync(CancellationToken cancellationToken)
+        internal override async Task RunAsync(CancellationToken cancellationToken)
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var storageService = scope.ServiceProvider.GetRequiredService<IStorageService>();
 
-            var cutOff = timeProvider.GetUtcNow().UtcDateTime.AddDays(-uploadIntentConfiguration.TemporalUploadsRetentionDays);
+            var cutOff = TimeProvider.GetUtcNow().UtcDateTime.AddDays(-uploadIntentConfiguration.TemporalUploadsRetentionDays);
             var deleted = 0;
             var errors = 0;
 
@@ -65,13 +42,13 @@ namespace Musify.Infrastructure.Jobs
                 catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                 {
                     errors++;
-                    logger.LogWarning(exception, "Failed to delete orphaned temp object {Key}", key);
+                    Logger.LogWarning(exception, "Failed to delete orphaned temp object {Key}", key);
                 }
             }
 
             if (deleted > 0 || errors > 0)
             {
-                logger.LogInformation("TemporalUploadsCleanUpJob: deleted {Deleted} orphaned objects, {Errors} errors", deleted, errors);
+                Logger.LogInformation("TemporalUploadsCleanUpJob: deleted {Deleted} orphaned objects, {Errors} errors", deleted, errors);
             }
         }
     }

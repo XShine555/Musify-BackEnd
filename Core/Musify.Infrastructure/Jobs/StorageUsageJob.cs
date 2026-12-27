@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
@@ -17,7 +16,11 @@ namespace Musify.Infrastructure.Jobs
         PlayListConfiguration playListConfiguration,
         AlbumConfiguration albumConfiguration,
         TimeProvider timeProvider)
-        : BackgroundService
+        : PeriodicJob(
+            nameof(StorageUsageJob),
+            TimeSpan.FromSeconds(usageConfiguration.MeasurementIntervalSeconds),
+            logger,
+            timeProvider)
     {
         static readonly HashSet<string> _imageExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -29,33 +32,7 @@ namespace Musify.Infrastructure.Jobs
             ".avif"
         };
 
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            logger.LogInformation(
-                "StorageUsageJob started (interval: {Interval}s)",
-                usageConfiguration.MeasurementIntervalSeconds);
-
-            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(usageConfiguration.MeasurementIntervalSeconds));
-
-            do
-            {
-                try
-                {
-                    await RunAsync(stoppingToken);
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    return;
-                }
-                catch (Exception exception)
-                {
-                    logger.LogError(exception, "Error in StorageUsageJob");
-                }
-            }
-            while (await timer.WaitForNextTickAsync(stoppingToken));
-        }
-
-        internal async Task RunAsync(CancellationToken cancellationToken)
+        internal override async Task RunAsync(CancellationToken cancellationToken)
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var database = scope.ServiceProvider.GetRequiredService<IDatabase>();
@@ -93,7 +70,7 @@ namespace Musify.Infrastructure.Jobs
                 }
             }
 
-            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var now = TimeProvider.GetUtcNow().UtcDateTime;
             database.StorageUsageSnapshots.Add(new StorageUsageSnapshot
             {
                 MeasuredAt = now,
@@ -111,7 +88,7 @@ namespace Musify.Infrastructure.Jobs
                 .Where(snapshot => snapshot.MeasuredAt < retentionCutoff)
                 .ExecuteDeleteAsync(cancellationToken);
 
-            logger.LogInformation(
+            Logger.LogInformation(
                 "Measured storage usage: {AudioBytes} audio bytes, {ImageBytes} image bytes, {MetadataBytes} other bytes; "
                 + "deleted {DeletedCount} old snapshots",
                 audioBytes,

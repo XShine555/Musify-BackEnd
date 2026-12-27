@@ -1,6 +1,4 @@
 using Amazon.S3;
-using Hangfire;
-using Hangfire.PostgreSql;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -8,7 +6,6 @@ using Microsoft.Extensions.Options;
 using Musify.Application.Configuration;
 using Musify.Application.Contracts;
 using Musify.Infrastructure.Configuration;
-using Musify.Infrastructure.Jobs;
 
 namespace Musify.Infrastructure.Services
 {
@@ -46,42 +43,6 @@ namespace Musify.Infrastructure.Services
                 serviceProvider.GetRequiredService<IOptions<PictureConfiguration>>().Value);
 
             serviceDescriptors.AddScoped<IPictureService, PictureService>();
-            return serviceDescriptors;
-        }
-
-        public static IServiceCollection AddUploadIntentJobs(this IServiceCollection serviceDescriptors, IConfiguration configuration)
-        {
-            serviceDescriptors.AddValidatedOptions<UploadIntentConfiguration>(configuration, UploadIntentConfiguration.SectionName);
-
-            serviceDescriptors.AddHostedService<UploadIntentExpirationJob>();
-            serviceDescriptors.AddHostedService<TemporalUploadsCleanUpJob>();
-
-            return serviceDescriptors;
-        }
-
-        public static IServiceCollection AddStorageUsageJob(this IServiceCollection serviceDescriptors, IConfiguration configuration)
-        {
-            serviceDescriptors.AddValidatedOptions<StorageUsageConfiguration>(configuration, StorageUsageConfiguration.SectionName);
-            serviceDescriptors.AddValidatedOptions<AlbumConfiguration>(configuration, AlbumConfiguration.SectionName);
-
-            serviceDescriptors.AddHostedService<StorageUsageJob>();
-
-            return serviceDescriptors;
-        }
-
-        public static IServiceCollection AddDailyMixGenerationJob(this IServiceCollection serviceDescriptors, IConfiguration configuration)
-        {
-            serviceDescriptors.AddHangfire((serviceProvider, hangfireConfiguration) =>
-            {
-                var databaseConfiguration = serviceProvider.GetRequiredService<DatabaseConfiguration>();
-                hangfireConfiguration.UsePostgreSqlStorage(options =>
-                    options.UseNpgsqlConnection(databaseConfiguration.ConnectionString));
-            });
-
-            serviceDescriptors.AddHangfireServer();
-            serviceDescriptors.AddScoped<DailyMixGenerationJob>();
-            serviceDescriptors.AddScoped<ListeningHistoryCleanupJob>();
-
             return serviceDescriptors;
         }
 
