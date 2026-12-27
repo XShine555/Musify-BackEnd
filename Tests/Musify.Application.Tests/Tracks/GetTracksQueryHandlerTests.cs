@@ -70,13 +70,19 @@ namespace Musify.Application.Tests.Tracks
                 queen, bowie, prince, pressure, radio,
                 new TrackCoAuthor
                 {
-                    TrackId = pressure.Id, UserId = bowie.Id, InvitedByUserId = queen.Id,
-                    Status = CoAuthorStatus.Accepted, InvitedAt = pressure.CreatedAt
+                    TrackId = pressure.Id,
+                    UserId = bowie.Id,
+                    InvitedByUserId = queen.Id,
+                    Status = CoAuthorStatus.Accepted,
+                    InvitedAt = pressure.CreatedAt
                 },
                 new TrackCoAuthor
                 {
-                    TrackId = radio.Id, UserId = prince.Id, InvitedByUserId = queen.Id,
-                    Status = CoAuthorStatus.Pending, InvitedAt = radio.CreatedAt
+                    TrackId = radio.Id,
+                    UserId = prince.Id,
+                    InvitedByUserId = queen.Id,
+                    Status = CoAuthorStatus.Pending,
+                    InvitedAt = radio.CreatedAt
                 },
                 new UserHasTrack { UserId = queen.Id, TrackId = pressure.Id },
                 new UserHasTrack { UserId = queen.Id, TrackId = radio.Id });
