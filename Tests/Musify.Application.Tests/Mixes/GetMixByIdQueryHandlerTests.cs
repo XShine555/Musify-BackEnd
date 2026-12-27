@@ -2,6 +2,7 @@ using Musify.Application.Mixes;
 using Musify.Application.Mixes.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
+using Musify.Domain.ValueObjects;
 using Xunit;
 
 namespace Musify.Application.Tests.Mixes
@@ -16,7 +17,7 @@ namespace Musify.Application.Tests.Mixes
             var owner = TestEntities.User();
             var firstTrack = TestEntities.Track(owner, "First");
             var secondTrack = TestEntities.Track(owner, "Second");
-            var mix = TestEntities.Mix(owner.Id, "Discovery");
+            var mix = TestEntities.Mix(owner.Id, "Discovery", kind: MixKind.Daily);
             var second = TestEntities.MixItem(mix.Id, secondTrack.Id, position: 1);
             var first = TestEntities.MixItem(mix.Id, firstTrack.Id, position: 0);
             await SeedAsync(owner, firstTrack, secondTrack, mix, second, first);
@@ -25,6 +26,7 @@ namespace Musify.Application.Tests.Mixes
 
             result.AssertSuccess();
             Assert.Equal("Discovery", result.AssertSuccess<MixApplicationResponse>().Title);
+            Assert.Equal(MixKind.Daily, result.AssertSuccess<MixApplicationResponse>().Kind);
             Assert.Equal(["First", "Second"], result.AssertSuccess<MixApplicationResponse>().Items.Select(item => item.Title));
         }
 

@@ -6,6 +6,7 @@ using Musify.Domain.Entities.Listening;
 using Musify.Domain.Entities.Mixes;
 using Musify.Domain.Entities.Tracks;
 using Musify.Domain.Entities.Users;
+using Musify.Domain.ValueObjects;
 using Xunit;
 
 namespace Musify.Application.Tests.Mixes
@@ -42,6 +43,7 @@ namespace Musify.Application.Tests.Mixes
             result.AssertSuccess();
             var mixes = await Database.Mixes.ToListAsync(TestContext.Current.CancellationToken);
             Assert.Single(mixes);
+            Assert.Equal(MixKind.Daily, mixes[0].Kind);
             Assert.Equal("Tu mezcla diaria", mixes[0].Title);
         }
 
@@ -66,8 +68,8 @@ namespace Musify.Application.Tests.Mixes
             result.AssertSuccess();
             var mixes = await Database.Mixes.ToListAsync(TestContext.Current.CancellationToken);
             Assert.DoesNotContain(mixes, mix => mix.Title == "Stale Mix");
-            Assert.Contains(mixes, mix => mix.Title == "Descubrimiento");
-            Assert.Contains(mixes, mix => mix.Title == "Tu mezcla diaria");
+            Assert.Contains(mixes, mix => mix.Kind == MixKind.Discovery && mix.Title == "Descubrimiento");
+            Assert.Contains(mixes, mix => mix.Kind == MixKind.Daily && mix.Title == "Tu mezcla diaria");
             Assert.Empty(await Database.MixItems.Where(item => item.MixId == staleMix.Id).ToListAsync(TestContext.Current.CancellationToken));
 
             var discoveryMix = mixes.Single(mix => mix.Title == "Descubrimiento");

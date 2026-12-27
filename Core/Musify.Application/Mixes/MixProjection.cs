@@ -13,6 +13,7 @@ namespace Musify.Application.Mixes
                 mix.Id,
                 mix.Title,
                 mix.Subtitle,
+                mix.Kind,
                 mix.Items.Count(item => item.Track.LifeCycleStatus == LifeCycleStatus.Active),
                 mix.Items
                     .Where(item => item.Track.LifeCycleStatus == LifeCycleStatus.Active)

@@ -165,10 +165,12 @@ namespace Musify.Application.Tests.TestSupport
             long userId,
             string title = "Test Mix",
             string? subtitle = null,
-            int position = 0) =>
+            int position = 0,
+            MixKind kind = MixKind.Discovery) =>
             new()
             {
                 UserId = userId,
+                Kind = kind,
                 Title = title,
                 Subtitle = subtitle,
                 Position = position

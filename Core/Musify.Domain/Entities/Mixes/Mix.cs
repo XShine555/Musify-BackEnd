@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Musify.Domain.Abstractions;
 using Musify.Domain.Entities.Users;
+using Musify.Domain.ValueObjects;
 
 namespace Musify.Domain.Entities.Mixes
 {
@@ -15,6 +16,10 @@ namespace Musify.Domain.Entities.Mixes
         [Required]
         public required long UserId { get; set; }
 
+        [Required]
+        public required MixKind Kind { get; set; }
+
+        // Clients choose the text from Kind. Title and Subtitle remain for the versions that do not read it.
         [Required]
         [MaxLength(100)]
         public required string Title { get; set; }

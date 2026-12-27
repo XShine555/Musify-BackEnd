@@ -20,7 +20,7 @@ namespace Musify.Application.Mixes
         ILogger<GenerateMixesForUserCommandHandler> logger)
         : ICommandHandler<GenerateMixesForUserCommand, GenerateMixesForUserResult>
     {
-        sealed record MixDraft(string Title, string? Subtitle, IReadOnlyList<Guid> TrackIds);
+        sealed record MixDraft(MixKind Kind, string Title, string? Subtitle, IReadOnlyList<Guid> TrackIds);
 
         public async ValueTask<GenerateMixesForUserResult> Handle(GenerateMixesForUserCommand request, CancellationToken cancellationToken)
         {
@@ -55,6 +55,7 @@ namespace Musify.Application.Mixes
             if (discovery.Count > 0)
             {
                 drafts.Add(new MixDraft(
+                    MixKind.Discovery,
                     "Descubrimiento",
                     "Canciones de tu biblioteca que todavía no has escuchado.",
                     discovery));
@@ -64,6 +65,7 @@ namespace Musify.Application.Mixes
             if (daily.Count > 0)
             {
                 drafts.Add(new MixDraft(
+                    MixKind.Daily,
                     "Tu mezcla diaria",
                     "Lo que más escuchas, con alguna sorpresa de tu biblioteca.",
                     daily));
@@ -127,6 +129,7 @@ namespace Musify.Application.Mixes
                 var mix = new Mix
                 {
                     UserId = userId,
+                    Kind = draft.Kind,
                     Title = draft.Title,
                     Subtitle = draft.Subtitle,
                     Position = position

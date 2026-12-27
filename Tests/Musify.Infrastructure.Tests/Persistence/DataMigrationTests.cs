@@ -24,6 +24,8 @@ namespace Musify.Infrastructure.Tests.Persistence
 
         const string DropUploadMigration = "20261225145129_DropUpload";
 
+        const string IndexListeningHistoryMigration = "20261225145558_IndexListeningHistory";
+
         const string DatabaseName = "musify_data_migration_test";
 
         Database _database = null!;
@@ -129,6 +131,48 @@ namespace Musify.Infrastructure.Tests.Persistence
                 .SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "PlayBackQueueEntries" WHERE "IsPriority" """)
                 .ToListAsync(Token);
             Assert.Equal([manualEntry.Id], priorityEntryIds);
+        }
+
+        [Fact]
+        public async Task ExistingMixes_KeepTheirItemsAndReceiveTheirKind()
+        {
+            await MigrateAsync(IndexListeningHistoryMigration);
+            var user = TestEntities.User();
+            var track = TestEntities.Track(user);
+            _database.AddRange(user, track);
+            await _database.SaveChangesAsync(Token);
+            var discoveryId = await InsertMixAsync(user.Id, track.Id, "Descubrimiento", position: 0);
+            var dailyId = await InsertMixAsync(user.Id, track.Id, "Tu mezcla diaria", position: 1);
+            var onlyDailyId = await InsertMixAsync(user.Id, track.Id, "Tu mezcla diaria", position: 0);
+            var renamedFirstId = await InsertMixAsync(user.Id, track.Id, "Another title", position: 0);
+            var renamedSecondId = await InsertMixAsync(user.Id, track.Id, "Another title", position: 1);
+
+            await MigrateAsync(targetMigration: null);
+
+            var kinds = await _database.Mixes.AsNoTracking().ToDictionaryAsync(mix => mix.Id, mix => mix.Kind, Token);
+            Assert.Equal(5, kinds.Count);
+            Assert.Equal(MixKind.Discovery, kinds[discoveryId]);
+            Assert.Equal(MixKind.Daily, kinds[dailyId]);
+            Assert.Equal(MixKind.Daily, kinds[onlyDailyId]);
+            Assert.Equal(MixKind.Discovery, kinds[renamedFirstId]);
+            Assert.Equal(MixKind.Daily, kinds[renamedSecondId]);
+            Assert.Equal(5, await _database.MixItems.CountAsync(Token));
+
+            await MigrateAsync(IndexListeningHistoryMigration);
+            Assert.Equal(5, await _database.MixItems.CountAsync(Token));
+        }
+
+        async Task<Guid> InsertMixAsync(long userId, Guid trackId, string title, int position)
+        {
+            var mixId = Guid.NewGuid();
+            await _database.Database.ExecuteSqlAsync($"""
+                INSERT INTO "Mixes" ("Id", "UserId", "Title", "Position", "CreatedAt", "UpdatedAt")
+                VALUES ({mixId}, {userId}, {title}, {position}, now(), now());
+                INSERT INTO "MixItems" ("Id", "MixId", "Position", "TrackId")
+                VALUES ({Guid.NewGuid()}, {mixId}, 0, {trackId});
+                """, Token);
+
+            return mixId;
         }
 
         static PlayBackQueueEntry CreateQueueEntry(PlayBackQueueSection section) => new PlayBackQueueEntry

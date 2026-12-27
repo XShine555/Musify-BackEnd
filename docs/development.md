@@ -54,6 +54,7 @@ The deployment stops the API, the Worker and the gateway before it applies the m
 - `DropUpload` removes the `Upload` table, a log of the files that the Worker stored. Nothing read it.
 - `DropUnusedAudioAndQueueColumns` removes `DownloadRequested`, `RetryCount` and `LastRetryAt` of `Tracks`, and `IsPriority` of `PlayBackQueueEntries`, which `Section` replaced. The API still answers `isPriority`, computed from the section.
 - `IndexListeningHistory` replaces the two simple indexes of `ListeningHistory`. PostgreSQL blocks writes to the table while it builds them, which only takes long with millions of rows.
+- `AddMixKind` stores the kind of every existing mix, derived from its title.
 
 `Down` creates what was removed again, without its old rows.
 
