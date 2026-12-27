@@ -8,6 +8,4 @@ namespace Musify.Application.PlayBack.Services
     public union PlayBackEntriesResult(List<QueueEntry>, ValidationFailed, NotFound);
 
     public union PlayBackEntryResult(QueueEntry, ValidationFailed);
-
-    public union PlayBackReceiptResult(bool, Conflict);
 }
