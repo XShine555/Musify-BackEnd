@@ -65,13 +65,13 @@ namespace Musify.Api.Authentication
                 ?? principal.FindFirstValue(OidcClaimTypes.Email)
                 ?? subject;
             var firstName = userInfo?.GivenName ?? principal.FindFirstValue(OidcClaimTypes.GivenName);
-            var lastName = userInfo?.FamilyName ?? principal.FindFirstValue(OidcClaimTypes.FamilyName);
+            var secondName = userInfo?.FamilyName ?? principal.FindFirstValue(OidcClaimTypes.FamilyName);
             var profilePictureUrl = userInfo?.Picture ?? principal.FindFirstValue(OidcClaimTypes.Picture);
 
             try
             {
                 await mediator.Send(
-                    new SyncUserCommand(userId, username, firstName, lastName, profilePictureUrl, role, HasIdentityProfile: userInfo != null),
+                    new SyncUserCommand(userId, username, firstName, secondName, profilePictureUrl, role, HasIdentityProfile: userInfo != null),
                     tokenValidatedContext.HttpContext.RequestAborted);
 
                 cache.Set(cacheKey, value: true, userInfo != null ? _userSyncCacheTtl : _incompleteUserSyncCacheTtl);

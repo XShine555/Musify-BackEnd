@@ -119,7 +119,7 @@ namespace Musify.Application.PlayBack.Services
                     WriteGuid(writer, transfer.TargetDeviceId);
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(operation), "UnSupported PlayBack operation.");
+                    throw new ArgumentOutOfRangeException(nameof(operation), "Unsupported PlayBack operation.");
             }
         }
 
@@ -148,7 +148,7 @@ namespace Musify.Application.PlayBack.Services
                     {
                         PlayBackLibrarySort.Title => "title",
                         PlayBackLibrarySort.Newest => "newest",
-                        _ => throw new ArgumentOutOfRangeException(nameof(context), "UnSupported library sort.")
+                        _ => throw new ArgumentOutOfRangeException(nameof(context), "Unsupported library sort.")
                     });
                     break;
                 case TrackPlayBackContext track:
@@ -165,7 +165,7 @@ namespace Musify.Application.PlayBack.Services
 
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(context), "UnSupported PlayBack context.");
+                    throw new ArgumentOutOfRangeException(nameof(context), "Unsupported PlayBack context.");
             }
         }
 
@@ -185,7 +185,7 @@ namespace Musify.Application.PlayBack.Services
                     WriteGuid(writer, sourceItem.SourceItemId);
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(start), "UnSupported PlayBack start selection.");
+                    throw new ArgumentOutOfRangeException(nameof(start), "Unsupported PlayBack start selection.");
             }
         }
 
@@ -206,7 +206,7 @@ namespace Musify.Application.PlayBack.Services
                         {
                             PlayBackRepeatMode.Off => "off",
                             PlayBackRepeatMode.Track => "track",
-                            _ => throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack repeat mode.")
+                            _ => throw new ArgumentOutOfRangeException(nameof(changes), "Unsupported PlayBack repeat mode.")
                         });
                         break;
                     case AutoplayPlayBackSetting autoplay:
@@ -214,7 +214,7 @@ namespace Musify.Application.PlayBack.Services
                         writer.Write(autoplay.Autoplay);
                         break;
                     default:
-                        throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack setting.");
+                        throw new ArgumentOutOfRangeException(nameof(changes), "Unsupported PlayBack setting.");
                 }
             }
         }

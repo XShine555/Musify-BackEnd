@@ -39,7 +39,7 @@ namespace Musify.Api.PlayBack
                 ToApplication(start.Context), ToApplication(start.Start), start.Shuffle),
             TakeOverPlayBackOperationRequest => new TakeOverPlayBackOperation(),
             TransferPlayBackOperationRequest transfer => new TransferPlayBackOperation(transfer.TargetDeviceId),
-            _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack payload.")
+            _ => throw new ArgumentOutOfRangeException(nameof(value), "Unsupported PlayBack payload.")
         };
 
         public static PlayBackContext ToApplication(PlayBackContextDto value) => value switch
@@ -51,7 +51,7 @@ namespace Musify.Api.PlayBack
             PlaylistPlayBackContextDto playList => new PlayListPlayBackContext(playList.Id),
             SelectionPlayBackContextDto selection => new SelectionPlayBackContext(selection.TrackIds),
             TrackPlayBackContextDto track => new TrackPlayBackContext(track.Id),
-            _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack payload.")
+            _ => throw new ArgumentOutOfRangeException(nameof(value), "Unsupported PlayBack payload.")
         };
 
         public static PlayBackStart ToApplication(PlayBackStartRequest value) => value switch
@@ -59,7 +59,7 @@ namespace Musify.Api.PlayBack
             BeginningPlayBackStartRequest => new BeginningPlayBackStart(),
             SourceItemPlayBackStartRequest sourceItem => new SourceItemPlayBackStart(sourceItem.SourceItemId),
             TrackPlayBackStartRequest track => new TrackPlayBackStart(track.TrackId),
-            _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack payload.")
+            _ => throw new ArgumentOutOfRangeException(nameof(value), "Unsupported PlayBack payload.")
         };
 
         public static PlayBackSetting ToApplication(PlayBackSettingRequest value) => value switch
@@ -67,7 +67,7 @@ namespace Musify.Api.PlayBack
             RepeatPlayBackSettingRequest repeat => new RepeatPlayBackSetting(repeat.Repeat),
             ShufflePlayBackSettingRequest shuffle => new ShufflePlayBackSetting(shuffle.Shuffle),
             AutoplayPlayBackSettingRequest autoplay => new AutoplayPlayBackSetting(autoplay.Autoplay),
-            _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack payload.")
+            _ => throw new ArgumentOutOfRangeException(nameof(value), "Unsupported PlayBack payload.")
         };
     }
 }

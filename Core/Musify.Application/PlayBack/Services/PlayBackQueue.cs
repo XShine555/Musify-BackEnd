@@ -52,7 +52,7 @@ namespace Musify.Application.PlayBack.Services
                 CheckpointPlayBackOperation checkpoint => UpdateCheckpoint(state, checkpoint, currentIndex),
                 SeekPlayBackOperation seek => Seek(state, seek, currentIndex),
                 SetPlayingPlayBackOperation setPlaying => SetPlaying(state, setPlaying, currentIndex),
-                _ => throw new ArgumentOutOfRangeException(nameof(command), "UnSupported PlayBack operation.")
+                _ => throw new ArgumentOutOfRangeException(nameof(command), "Unsupported PlayBack operation.")
             };
 
             if (result is Success)
@@ -95,7 +95,7 @@ namespace Musify.Application.PlayBack.Services
                 TrackPlayBackStart track => FindStartingEntry(resolved, entry => entry.TrackId == track.TrackId),
                 SourceItemPlayBackStart sourceItem => FindStartingEntry(
                     resolved, entry => entry.SourceItemId == sourceItem.SourceItemId),
-                _ => throw new ArgumentOutOfRangeException(nameof(operation), "UnSupported PlayBack start selection.")
+                _ => throw new ArgumentOutOfRangeException(nameof(operation), "Unsupported PlayBack start selection.")
             };
             if (selection is not QueueEntry selectedEntry)
                 return selection switch
