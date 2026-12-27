@@ -33,7 +33,7 @@ namespace Musify.Application
             services.AddSingleton<CoverLocator>();
             services.AddScoped<TrackStreamIssuer>();
             services.AddScoped<PlayBackCommandExecutor>();
-            services.AddScoped<PlayBackSnapShotReader>();
+            services.AddScoped<PlayBackSnapshotReader>();
             services.AddScoped<PlayBackContextTitleReader>();
             services.AddScoped<PlayBackAutoplaySelector>();
             services.AddScoped<PlayBackAutoplayRefiller>();

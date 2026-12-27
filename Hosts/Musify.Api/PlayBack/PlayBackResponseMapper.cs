@@ -10,7 +10,7 @@ namespace Musify.Api.PlayBack
 {
     public static class PlayBackResponseMapper
     {
-        public static PlayBackSnapshotResponse ToResponse(PlayBackSnapShot value) => new PlayBackSnapshotResponse(
+        public static PlayBackSnapshotResponse ToResponse(PlayBackSnapshot value) => new PlayBackSnapshotResponse(
             value.Version,
             ToResponse(value.State),
             value.Tracks.Select(track => new QueueTrackResponse(

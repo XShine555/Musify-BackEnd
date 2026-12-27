@@ -6,14 +6,14 @@ using Musify.Application.Shared.Results;
 
 namespace Musify.Application.PlayBack
 {
-    public union ExecutePlayBackResult(PlayBackSnapShot, ValidationFailed, Conflict, NotFound);
+    public union ExecutePlayBackResult(PlayBackSnapshot, ValidationFailed, Conflict, NotFound);
 
     public record ExecutePlayBackCommand(long UserId, PlayBackCommand Command)
         : ICommand<ExecutePlayBackResult>;
 
     public class ExecutePlayBackCommandHandler(
         PlayBackCommandExecutor playBackCommandExecutor,
-        PlayBackSnapShotReader snapshotReader)
+        PlayBackSnapshotReader snapshotReader)
         : ICommandHandler<ExecutePlayBackCommand, ExecutePlayBackResult>
     {
         public async ValueTask<ExecutePlayBackResult> Handle(

@@ -19,7 +19,7 @@ The API validates its settings at startup.
 - `PlayBackCommandExecutor` coordinates a command and commits the session, queue rows, receipt and outbox event in one save.
 - `PlayBackContextResolver` resolves a context to tracks. `PlayBackQueue` (a stateless singleton) applies in-memory queue rules to the state it is given.
 - `PlayBackQueueOrder` keeps the upcoming sections in order. `PlayBackAutoplayRefiller` decides when to continue and `PlayBackAutoplaySelector` picks the tracks. `PlayBackContextTitleReader` names the context.
-- `PlayBackStateStore` maps state to the tracked rows. `PlayBackSnapShotReader` builds snapshots. `PlayBackDeviceStore` keeps the device registry.
+- `PlayBackStateStore` maps state to the tracked rows. `PlayBackSnapshotReader` builds snapshots. `PlayBackDeviceStore` keeps the device registry.
 - `PlayBackEndpoints` maps HTTP to mediator commands and queries. `PlayBackHub` owns SignalR connections and per-user groups.
 - Queue operations load rows in position order. Checkpoints load only the current entry.
 - The Domain entity validates a session before it is saved (finite nonnegative position, nonnegative revisions, and an active session has a current entry).

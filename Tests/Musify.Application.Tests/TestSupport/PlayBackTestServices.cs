@@ -14,8 +14,8 @@ namespace Musify.Application.Tests.TestSupport
                 new PlayBackAutoplaySelector(database, TestClock.Create()),
                 configuration);
 
-        public static PlayBackSnapShotReader CreateSnapshotReader(IDatabase database) =>
-            new PlayBackSnapShotReader(
+        public static PlayBackSnapshotReader CreateSnapshotReader(IDatabase database) =>
+            new PlayBackSnapshotReader(
                 database,
                 new PlayBackStateStore(database),
                 new PlayBackContextTitleReader(database, new PlayListAccess(database)));

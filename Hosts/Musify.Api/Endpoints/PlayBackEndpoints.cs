@@ -55,7 +55,7 @@ namespace Musify.Api.Endpoints
             CancellationToken cancellationToken)
         {
             var snapshot = await mediator.Send(
-                new GetPlayBackSnapShotQuery(currentUser.RequiredId),
+                new GetPlayBackSnapshotQuery(currentUser.RequiredId),
                 cancellationToken);
 
             return Results.Ok(PlayBackResponseMapper.ToResponse(snapshot));
@@ -99,7 +99,7 @@ namespace Musify.Api.Endpoints
 
             return result switch
             {
-                PlayBackSnapShot value => Results.Ok(PlayBackResponseMapper.ToResponse(value)),
+                PlayBackSnapshot value => Results.Ok(PlayBackResponseMapper.ToResponse(value)),
                 IAppError error => error.ToHttpResult(),
             };
         }

@@ -7,12 +7,12 @@ using Musify.Domain.Entities.PlayBack;
 
 namespace Musify.Application.PlayBack.Services
 {
-    public sealed class PlayBackSnapShotReader(
+    public sealed class PlayBackSnapshotReader(
         IDatabase database,
         PlayBackStateStore stateStore,
         PlayBackContextTitleReader contextTitleReader)
     {
-        public async Task<PlayBackSnapShot> GetAsync(long userId, CancellationToken cancellationToken)
+        public async Task<PlayBackSnapshot> GetAsync(long userId, CancellationToken cancellationToken)
         {
             await using var transaction = await database.BeginTransactionAsync(
                 IsolationLevel.RepeatableRead,
@@ -25,7 +25,7 @@ namespace Musify.Application.PlayBack.Services
             if (session == null)
             {
                 await transaction.CommitAsync(cancellationToken);
-                return new PlayBackSnapShot(0, new PlayBackState(), Array.Empty<QueueTrack>(), ContextTitle: null);
+                return new PlayBackSnapshot(0, new PlayBackState(), Array.Empty<QueueTrack>(), ContextTitle: null);
             }
 
             var entries = await database.PlayBackQueueEntries
@@ -41,7 +41,7 @@ namespace Musify.Application.PlayBack.Services
             return snapshot;
         }
 
-        async Task<PlayBackSnapShot> CreateSnapshotAsync(
+        async Task<PlayBackSnapshot> CreateSnapshotAsync(
             PlayBackSession session,
             IReadOnlyList<PlayBackQueueEntry> entries,
             IReadOnlyList<Guid> selectionTrackIds,
@@ -51,7 +51,7 @@ namespace Musify.Application.PlayBack.Services
             var contextTitle = await contextTitleReader.ReadAsync(session.UserId, state.Context, cancellationToken);
 
             if (state.Items.Count == 0)
-                return new PlayBackSnapShot(session.Version, state, Array.Empty<QueueTrack>(), contextTitle);
+                return new PlayBackSnapshot(session.Version, state, Array.Empty<QueueTrack>(), contextTitle);
 
             var trackIds = state.Items.Select(item => item.TrackId).Distinct().ToArray();
 
@@ -66,7 +66,7 @@ namespace Musify.Application.PlayBack.Services
                     track.DurationSeconds))
                 .ToListAsync(cancellationToken);
 
-            return new PlayBackSnapShot(session.Version, state, tracks, contextTitle);
+            return new PlayBackSnapshot(session.Version, state, tracks, contextTitle);
         }
     }
 }

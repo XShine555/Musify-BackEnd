@@ -45,7 +45,7 @@ namespace Musify.Application.Tests.PlayBack
             return tracks;
         }
 
-        async Task<PlayBackSnapShot> ExecuteAsync(PlayBackOperation operation, bool autoplayEnabled = true)
+        async Task<PlayBackSnapshot> ExecuteAsync(PlayBackOperation operation, bool autoplayEnabled = true)
         {
             var configuration = TestConfigurations.PlayBack(autoplayEnabled: autoplayEnabled);
             var command = new PlayBackCommand(Guid.NewGuid(), _version, _deviceId, operation);
@@ -60,16 +60,16 @@ namespace Musify.Application.Tests.PlayBack
             return snapshot;
         }
 
-        Task<PlayBackSnapShot> StartTrackAsync(Track track) =>
+        Task<PlayBackSnapshot> StartTrackAsync(Track track) =>
             ExecuteAsync(new StartPlayBackOperation(new TrackPlayBackContext(track.Id), new BeginningPlayBackStart(), Shuffle: false));
 
-        Task<PlayBackSnapShot> NextAsync(PlayBackSnapShot snapshot) =>
+        Task<PlayBackSnapshot> NextAsync(PlayBackSnapshot snapshot) =>
             ExecuteAsync(new NextPlayBackOperation(snapshot.State.CurrentEntryId.GetValueOrDefault()));
 
-        static QueueEntry Current(PlayBackSnapShot snapshot) =>
+        static QueueEntry Current(PlayBackSnapshot snapshot) =>
             snapshot.State.Items.Single(entry => entry.Id == snapshot.State.CurrentEntryId);
 
-        static QueueEntry[] Upcoming(PlayBackSnapShot snapshot) =>
+        static QueueEntry[] Upcoming(PlayBackSnapshot snapshot) =>
             snapshot.State.Items.Skip(snapshot.State.FindEntryIndex(snapshot.State.CurrentEntryId) + 1).ToArray();
 
         [Fact]
