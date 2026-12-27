@@ -17,18 +17,14 @@ namespace Musify.Application.Tracks
         {
             var cutoff = timeProvider.GetUtcNow().UtcDateTime.AddDays(-ListeningRules.UncountedRetentionDays);
 
-            var stale = await database.ListeningHistories
+            var deletedCount = await database.ListeningHistories
                 .Where(l => !l.IsCounted && l.ListenedAt < cutoff)
-                .ToListAsync(cancellationToken);
+                .ExecuteDeleteAsync(cancellationToken);
 
-            if (stale.Count == 0)
-                return 0;
+            if (deletedCount > 0)
+                logger.LogInformation("Deleted {Count} uncounted listens older than {Days} days", deletedCount, ListeningRules.UncountedRetentionDays);
 
-            database.ListeningHistories.RemoveRange(stale);
-            await database.SaveChangesAsync(cancellationToken);
-
-            logger.LogInformation("Deleted {Count} uncounted listens older than {Days} days", stale.Count, ListeningRules.UncountedRetentionDays);
-            return stale.Count;
+            return deletedCount;
         }
     }
 }

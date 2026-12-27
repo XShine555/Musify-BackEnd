@@ -118,16 +118,8 @@ namespace Musify.Application.Mixes
                 .Where(mix => mix.UserId == userId)
                 .ToListAsync(cancellationToken);
 
-            if (previousMixes.Count > 0)
-            {
-                var previousIds = previousMixes.Select(mix => mix.Id).ToList();
-                var previousItems = await database.MixItems
-                    .Where(item => previousIds.Contains(item.MixId))
-                    .ToListAsync(cancellationToken);
-
-                database.MixItems.RemoveRange(previousItems);
-                database.Mixes.RemoveRange(previousMixes);
-            }
+            // The database deletes their items with them.
+            database.Mixes.RemoveRange(previousMixes);
 
             for (var position = 0; position < drafts.Count; position++)
             {

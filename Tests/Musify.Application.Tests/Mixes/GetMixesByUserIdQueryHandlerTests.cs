@@ -2,6 +2,7 @@ using Musify.Application.Mixes;
 using Musify.Application.Mixes.Responses;
 using Musify.Application.Shared.Results;
 using Musify.Application.Tests.TestSupport;
+using Musify.Domain.ValueObjects;
 using Xunit;
 
 namespace Musify.Application.Tests.Mixes
@@ -24,6 +25,28 @@ namespace Musify.Application.Tests.Mixes
 
             result.AssertSuccess();
             Assert.Equal(["First", "Second"], result.AssertSuccess<IReadOnlyList<MixApplicationResponse>>().Select(mix => mix.Title));
+        }
+
+        [Fact]
+        public async Task Handle_MixWithMoreTracksThanTheCover_ReturnsTheFirstFourAndCountsOnlyTheActiveOnes()
+        {
+            var owner = TestEntities.User();
+            var mix = TestEntities.Mix(owner.Id);
+            var tracks = Enumerable.Range(0, 7)
+                .Select(position => TestEntities.Track(owner, $"Track {position}"))
+                .ToList();
+            tracks[1].LifeCycleStatus = LifeCycleStatus.Removing;
+            var items = tracks.Select((track, position) => TestEntities.MixItem(mix.Id, track.Id, position)).Reverse();
+            var listen = TestEntities.ListeningHistory(owner.Id, tracks[0].Id);
+            await SeedAsync([owner, mix, listen, .. tracks, .. items]);
+
+            var result = await CreateHandler().Handle(new GetMixesByUserIdQuery(owner.Id), TestContext.Current.CancellationToken);
+
+            var response = Assert.Single(result.AssertSuccess<IReadOnlyList<MixApplicationResponse>>());
+            Assert.Equal(6, response.ItemCount);
+            Assert.Equal(["Track 0", "Track 2", "Track 3", "Track 4"], response.Items.Select(item => item.Title));
+            Assert.Equal([1, 0, 0, 0], response.Items.Select(item => item.ListensCount));
+            Assert.All(response.Items, item => Assert.Equal(owner.Name, item.Artist));
         }
 
         [Fact]
