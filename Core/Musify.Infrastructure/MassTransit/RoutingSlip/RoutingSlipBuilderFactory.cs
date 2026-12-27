@@ -17,7 +17,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip
 
             builder.AddSubscription(
                 EndpointHelper.BuildConsumerUri(RoutingSlipCleanUpConsumer.QueueName),
-                RoutingSlipEvents.Completed | RoutingSlipEvents.Faulted);
+                RoutingSlipEvents.Completed | RoutingSlipEvents.Faulted | RoutingSlipEvents.CompensationFailed);
 
             return builder;
         }
@@ -32,7 +32,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip
             builder.AddVariable(RoutingSlipVariableNames.Workflow.ProcessKind, kind.ToString());
             builder.AddSubscription(
                 EndpointHelper.BuildConsumerUri(ProcessingSlipFaultConsumer.QueueName),
-                RoutingSlipEvents.Faulted);
+                RoutingSlipEvents.Faulted | RoutingSlipEvents.CompensationFailed);
 
             return builder;
         }

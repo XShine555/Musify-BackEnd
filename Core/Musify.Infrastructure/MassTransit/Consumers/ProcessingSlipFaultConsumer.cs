@@ -8,14 +8,29 @@ using Musify.Infrastructure.MassTransit.RoutingSlip;
 
 namespace Musify.Infrastructure.MassTransit.Consumers
 {
-    public class ProcessingSlipFaultConsumer(IDatabase database) : IConsumer<RoutingSlipFaulted>
+    public class ProcessingSlipFaultConsumer(IDatabase database)
+        : IConsumer<RoutingSlipFaulted>, IConsumer<RoutingSlipCompensationFailed>
     {
         public const string QueueName = "processing-slip-fault";
 
         public async Task Consume(ConsumeContext<RoutingSlipFaulted> context)
         {
             var variables = context.Message.Variables;
+            var kind = await ReportFailureAsync(context, variables);
 
+            // Only when the copy itself failed. Later failures undo it, and they also give the upload back to the user,
+            // who can use it again with the same key.
+            var didCopyFail = context.Message.ActivityExceptions
+                .Any(exception => exception.Name == ActivityNames.CopyPictureToFinal);
+            if (didCopyFail && variables.TryGetValue(RoutingSlipVariableNames.Picture.CopiedKey, out var copiedKey))
+                await PublishPictureDeletionAsync(context, kind, copiedKey?.ToString(), variables);
+        }
+
+        public async Task Consume(ConsumeContext<RoutingSlipCompensationFailed> context) =>
+            await ReportFailureAsync(context, context.Message.Variables);
+
+        async Task<ProcessingWorkflowKind> ReportFailureAsync(ConsumeContext context, IDictionary<string, object> variables)
+        {
             if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.ProcessKind, out var kindObject)
                 || !Enum.TryParse<ProcessingWorkflowKind>(kindObject?.ToString(), out var kind)
                 || !Enum.IsDefined(kind))
@@ -54,16 +69,24 @@ namespace Musify.Infrastructure.MassTransit.Consumers
                     break;
             }
 
-            if (variables.TryGetValue(RoutingSlipVariableNames.Picture.OriginalKey, out var originalKeyObject))
-                await PublishOriginalDeletionAsync(context, kind, originalKeyObject?.ToString());
+            if (variables.TryGetValue(RoutingSlipVariableNames.Picture.OriginalKey, out var originalKey))
+                await PublishPictureDeletionAsync(context, kind, originalKey?.ToString(), variables);
+
+            if (variables.TryGetValue(RoutingSlipVariableNames.Audio.ProcessedFolderName, out var folderName))
+                await PublishAudioDeletionAsync(context, folderName?.ToString());
+
+            return kind;
         }
 
-        // The slip undoes its own uploads, but its original was copied by the slip before it. When a creation fails the
-        // resource still names that original, so it is kept and the failure workflow of the creation removes it.
-        static async Task PublishOriginalDeletionAsync(
-            ConsumeContext<RoutingSlipFaulted> context,
+        // A slip undoes the uploads it finished, but not the one that failed, whose file may be in the storage: the
+        // worker can stop between writing it and recording it. The names are known before the files are written. Its
+        // original was copied by the slip before it. When a creation fails the resource still names that original, so
+        // it is kept and the failure workflow of the creation removes it.
+        static async Task PublishPictureDeletionAsync(
+            ConsumeContext context,
             ProcessingWorkflowKind kind,
-            string? originalKey)
+            string? originalKey,
+            IDictionary<string, object> variables)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(originalKey);
 
@@ -81,10 +104,20 @@ namespace Musify.Infrastructure.MassTransit.Consumers
                     OwnerUserId: null,
                     originalKey,
                     Path.GetFileName(originalKey),
-                    SmallName: null,
-                    MediumName: null,
-                    LargeName: null),
+                    ReadFileName(variables, RoutingSlipVariableNames.Picture.SmallResizedFilePath),
+                    ReadFileName(variables, RoutingSlipVariableNames.Picture.MediumResizedFilePath),
+                    ReadFileName(variables, RoutingSlipVariableNames.Picture.LargeResizedFilePath)),
                 context.CancellationToken);
+        }
+
+        static string? ReadFileName(IDictionary<string, object> variables, string variable) =>
+            variables.TryGetValue(variable, out var path) ? Path.GetFileName(path?.ToString()) : null;
+
+        static async Task PublishAudioDeletionAsync(ConsumeContext context, string? folderName)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(folderName);
+
+            await context.Publish(new DeleteTrackAudioEvent(folderName), context.CancellationToken);
         }
 
         async Task MarkUnfinishedTrackProcessingFailedAsync(

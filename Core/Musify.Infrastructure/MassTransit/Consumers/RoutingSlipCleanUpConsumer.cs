@@ -8,7 +8,7 @@ namespace Musify.Infrastructure.MassTransit.Consumers
     public class RoutingSlipCleanUpConsumer(
         WorkerConfiguration configuration,
         ILogger<RoutingSlipCleanUpConsumer> logger)
-        : IConsumer<RoutingSlipCompleted>, IConsumer<RoutingSlipFaulted>
+        : IConsumer<RoutingSlipCompleted>, IConsumer<RoutingSlipFaulted>, IConsumer<RoutingSlipCompensationFailed>
     {
         public const string QueueName = "routing-slip-clean-up";
 
@@ -18,6 +18,11 @@ namespace Musify.Infrastructure.MassTransit.Consumers
         }
 
         public Task Consume(ConsumeContext<RoutingSlipFaulted> context)
+        {
+            return DeleteDirectoryAsync(context.Message.Variables, context.CancellationToken);
+        }
+
+        public Task Consume(ConsumeContext<RoutingSlipCompensationFailed> context)
         {
             return DeleteDirectoryAsync(context.Message.Variables, context.CancellationToken);
         }

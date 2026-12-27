@@ -6,6 +6,7 @@ Transcoding, thumbnails and bucket transfers run in the Worker, not in a request
 
 - Each workflow has several steps with side effects (download, transform, upload, update the database). A failed step must undo the earlier ones, so each step is a routing-slip activity with its own compensation.
 - Outgoing messages use the transactional outbox: they are persisted with the database changes and delivered after commit. Delivery is at least once and the consumer inbox deduplicates by message id within 30 minutes. Storage and filesystem side effects must still be idempotent and compensable.
+- Activities do not share the transaction of that outbox. One that must not lose an event when the Worker stops after its save uses `OutboxScope`, which saves the event with the change.
 - Creating a track, album or playlist publishes an event through `IEventBus` before saving. A persisted saga initializes its state and starts the routing slip through the consumer outbox, so completion can never overtake initialization. Duplicate creation events are ignored while the saga is processing or failed.
 - Production consumers execute routing slips through the consume context, never `IBus.Execute`, which would bypass the scoped outbox.
 
@@ -39,7 +40,8 @@ No file is encoded above the source bitrate. The bitrate is read from the audio 
 - `ProcessingSlipFaultConsumer` marks unfinished track branches failed and publishes the matching picture or audio failure event. Malformed metadata faults instead of being acknowledged.
 - Failed sagas are kept and ignore late events. Failure workflows mark a track as failed before storage cleanup. A playlist or album whose first picture fails stays active without a picture, because nothing else in it depends on the picture.
 - Compensation restores the values the activity recorded. An already deleted entity or removed file is a valid outcome.
-- Partial transfers attempt bounded cleanup of the object keys they tried. A crash can still leave orphaned objects, since S3 cannot join the database transaction.
+- S3 cannot join the database transaction, so the names of the files are known before they are written: they are variables of the routing slip. When a slip fails, `ProcessingSlipFaultConsumer` requests the deletion of every file it could have written, also the one of the activity that failed and did not record it. `DeletePicturesConsumer` and `DeleteTrackAudioConsumer` delete only what no row names.
+- A compensation that fails ends its slip in the same way as a fault: the resource is marked as failed and its files are deleted.
 - Monitor the `_error` queues, routing-slip fault events, failed saga rows and outbox backlog. A business failure can produce a routing-slip fault instead of an `_error` message, so check both. Repair the cause before replaying; never replay a failed creation with a new message id.
 - Concurrent picture updates of one entity are correlated by entity id without a version and can finish out of order.
 

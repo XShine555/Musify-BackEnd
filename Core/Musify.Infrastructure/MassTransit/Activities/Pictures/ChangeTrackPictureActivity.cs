@@ -1,4 +1,5 @@
 using MassTransit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
@@ -10,7 +11,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 {
     class ChangeTrackPictureActivity(
         IDatabase database,
-        IPublishEndpoint publishEndpoint,
+        IServiceScopeFactory scopeFactory,
         ILogger<ChangeTrackPictureActivity> logger)
         : IActivity<ChangeTrackPictureArguments, ChangeTrackPictureLog>
     {
@@ -24,12 +25,13 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 executeContext.Arguments.MediumPictureVariable,
                 executeContext.Arguments.LargePictureVariable);
 
+            await using var outbox = new OutboxScope(scopeFactory);
             await using var transaction = await PictureChangeLock.AcquireAsync(
-                database,
-                database.Tracks.Where(track => track.Id == executeContext.Arguments.TrackId),
+                outbox.Database,
+                outbox.Database.Tracks.Where(track => track.Id == executeContext.Arguments.TrackId),
                 executeContext.CancellationToken);
 
-            var track = await database.Tracks.FindAsync(
+            var track = await outbox.Database.Tracks.FindAsync(
                 [executeContext.Arguments.TrackId],
                 cancellationToken: executeContext.CancellationToken);
 
@@ -64,19 +66,19 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
             track.Pictures.LargeName = resized.LargeName;
             track.Pictures.ProcessingStatus = ProcessingStatus.Completed;
 
-            await database.SaveChangesAsync(executeContext.CancellationToken);
-            await transaction.CommitAsync(executeContext.CancellationToken);
-
-            logger.LogInformation("Changed track {TrackId} pictures",
-                executeContext.Arguments.TrackId);
-
-            await publishEndpoint.Publish(
+            await outbox.PublishEndpoint.Publish(
                 new TrackPictureProcessed(executeContext.Arguments.TrackId),
                 executeContext.CancellationToken);
 
             // A creation stores the name of its picture before it is processed: nothing was replaced then.
             if (deletePrevious.OriginalName != track.Pictures.OriginalName)
-                await publishEndpoint.Publish(deletePrevious, executeContext.CancellationToken);
+                await outbox.PublishEndpoint.Publish(deletePrevious, executeContext.CancellationToken);
+
+            await outbox.Database.SaveChangesAsync(executeContext.CancellationToken);
+            await transaction.CommitAsync(executeContext.CancellationToken);
+
+            logger.LogInformation("Changed track {TrackId} pictures",
+                executeContext.Arguments.TrackId);
 
             return executeContext.Completed(log);
         }

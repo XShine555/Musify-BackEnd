@@ -15,11 +15,13 @@ namespace Musify.Infrastructure.MassTransit
             internal const string SourceFilePath = "Audio.SourceFilePath";
             internal const string TranscodedDirectory = "Audio.TranscodedDirectory";
             internal const string DurationSeconds = "Audio.DurationSeconds";
+            internal const string ProcessedFolderName = "Audio.ProcessedFolderName";
         }
 
         internal static class Picture
         {
             internal const string OriginalKey = "Picture.OriginalKey";
+            internal const string CopiedKey = "Picture.CopiedKey";
             internal const string OriginalFilePath = "Picture.OriginalFilePath";
             internal const string SmallResizedFilePath = "Picture.SmallResizedFilePath";
             internal const string MediumResizedFilePath = "Picture.MediumResizedFilePath";

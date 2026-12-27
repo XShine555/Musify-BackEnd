@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MassTransit.Courier.Contracts;
 using Musify.Application.Configuration;
 using Musify.Application.Events;
 using Musify.Application.Shared;
@@ -48,7 +49,8 @@ namespace Musify.Infrastructure.Tests.Messaging
                 Assert.Equal(id, slip.Variables[RoutingSlipVariableNames.Workflow.SubjectId]);
                 Assert.False(slip.Variables.ContainsKey(RoutingSlipVariableNames.Workflow.CorrelationId));
                 Assert.Contains(slip.Subscriptions, subscription =>
-                    subscription.Address == new Uri($"queue:{ProcessingSlipFaultConsumer.QueueName}"));
+                    subscription.Address == new Uri($"queue:{ProcessingSlipFaultConsumer.QueueName}")
+                    && subscription.Events == (RoutingSlipEvents.Faulted | RoutingSlipEvents.CompensationFailed));
             }
         }
 

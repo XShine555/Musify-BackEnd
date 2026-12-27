@@ -26,10 +26,10 @@ Files are deleted by the worker, only after the database change that stops using
 
 - Deleting a track or playlist marks it `Removing` and publishes `DeleteTrackEvent` or `DeletePlayListEvent`; a routing slip deletes its files and then the row.
 - Deleting an album removes the row and publishes `DeletePicturesEvent` with its four pictures.
-- A processed cover change publishes `DeletePicturesEvent` with the pictures it replaced. Simultaneous changes of one resource wait for each other, so each one deletes the pictures of the one before.
-- A cover change that fails publishes `DeletePicturesEvent` with its own original. The sizes it uploaded are removed by the compensation of the workflow.
+- A processed cover change publishes `DeletePicturesEvent` with the pictures it replaced, in the same save. Simultaneous changes of one resource wait for each other, so each one deletes the pictures of the one before.
+- A cover change that fails publishes `DeletePicturesEvent` with its own original and the sizes it could have uploaded. A failed transcoding publishes `DeleteTrackAudioEvent` with its folder.
 
-`DeletePicturesConsumer` keeps the default pictures and every file that a row of the same kind still names, so repeating the event is safe. Rows from before the key was stored have it empty: the original is then deleted from the folder of the current owner and from the one of the user whose upload intent has that object name.
+`DeletePicturesConsumer` keeps the default pictures and every file that a row of the same kind still names, so repeating the event is safe. `DeleteTrackAudioConsumer` does the same with the folders. Rows from before the key was stored have it empty: the original is then deleted from the folder of the current owner and from the one of the user whose upload intent has that object name.
 
 ## Presigned URLs
 

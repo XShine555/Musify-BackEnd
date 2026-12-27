@@ -47,6 +47,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 albumId,
                 ProcessingWorkflowKind.AlbumPicture,
                 correlationId);
+            routingSlipBuilder.AddVariable(RoutingSlipVariableNames.Picture.CopiedKey, pictureDestinationKey);
 
             routingSlipBuilder.AddCopyUpload(
                 ActivityNames.CopyPictureToFinal,

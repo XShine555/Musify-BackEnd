@@ -1,4 +1,5 @@
 using MassTransit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
@@ -10,7 +11,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 {
     class ChangePlayListPictureActivity(
         IDatabase database,
-        IPublishEndpoint publishEndpoint,
+        IServiceScopeFactory scopeFactory,
         ILogger<ChangePlayListPictureActivity> logger)
         : IActivity<ChangePlayListPictureArguments, ChangePlayListPictureLog>
     {
@@ -24,12 +25,13 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 executeContext.Arguments.MediumPictureVariable,
                 executeContext.Arguments.LargePictureVariable);
 
+            await using var outbox = new OutboxScope(scopeFactory);
             await using var transaction = await PictureChangeLock.AcquireAsync(
-                database,
-                database.PlayLists.Where(playList => playList.Id == executeContext.Arguments.PlayListId),
+                outbox.Database,
+                outbox.Database.PlayLists.Where(playList => playList.Id == executeContext.Arguments.PlayListId),
                 executeContext.CancellationToken);
 
-            var playList = await database.PlayLists.FindAsync(
+            var playList = await outbox.Database.PlayLists.FindAsync(
                 [executeContext.Arguments.PlayListId],
                 cancellationToken: executeContext.CancellationToken);
 
@@ -51,23 +53,23 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
             var pictures = CoverChange.CreatePictures(executeContext.Arguments.OriginalPictureKey, resized);
             playList.Pictures = pictures;
 
-            await database.SaveChangesAsync(executeContext.CancellationToken);
-            await transaction.CommitAsync(executeContext.CancellationToken);
-
-            logger.LogInformation("Changed playlist {PlayListId} pictures",
-                executeContext.Arguments.PlayListId);
-
-            await publishEndpoint.Publish(
+            await outbox.PublishEndpoint.Publish(
                 new PlayListPictureProcessed(executeContext.Arguments.PlayListId),
                 executeContext.CancellationToken);
 
             await CoverChange.PublishDeletionOfReplacedAsync(
-                publishEndpoint,
+                outbox.PublishEndpoint,
                 UploadIntentPurpose.PlayListPicture,
                 playList.UserId,
                 previousPictures,
                 pictures,
                 executeContext.CancellationToken);
+
+            await outbox.Database.SaveChangesAsync(executeContext.CancellationToken);
+            await transaction.CommitAsync(executeContext.CancellationToken);
+
+            logger.LogInformation("Changed playlist {PlayListId} pictures",
+                executeContext.Arguments.PlayListId);
 
             return executeContext.Completed(log);
         }

@@ -13,6 +13,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 message.TrackId,
                 ProcessingWorkflowKind.TrackPicture,
                 correlationId);
+            builder.AddVariable(RoutingSlipVariableNames.Picture.CopiedKey, message.PictureDestinationKey);
 
             builder.AddCopyUpload(
                 ActivityNames.CopyPictureToFinal,

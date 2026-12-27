@@ -15,6 +15,9 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 message.TrackId,
                 ProcessingWorkflowKind.TrackAudio,
                 correlationId);
+            routingSlipBuilder.AddVariable(
+                RoutingSlipVariableNames.Audio.ProcessedFolderName,
+                Path.GetFileName(message.DestinationFolderKey));
 
             routingSlipBuilder.AddActivity(
                 ActivityNames.GenerateAudioWorkflowPaths,

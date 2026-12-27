@@ -1,4 +1,5 @@
 using MassTransit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Musify.Application.Contracts;
 using Musify.Application.Events;
@@ -10,7 +11,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 {
     class ChangeAlbumPictureActivity(
         IDatabase database,
-        IPublishEndpoint publishEndpoint,
+        IServiceScopeFactory scopeFactory,
         ILogger<ChangeAlbumPictureActivity> logger)
         : IActivity<ChangeAlbumPictureArguments, ChangeAlbumPictureLog>
     {
@@ -24,12 +25,13 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 executeContext.Arguments.MediumPictureVariable,
                 executeContext.Arguments.LargePictureVariable);
 
+            await using var outbox = new OutboxScope(scopeFactory);
             await using var transaction = await PictureChangeLock.AcquireAsync(
-                database,
-                database.Albums.Where(album => album.Id == executeContext.Arguments.AlbumId),
+                outbox.Database,
+                outbox.Database.Albums.Where(album => album.Id == executeContext.Arguments.AlbumId),
                 executeContext.CancellationToken);
 
-            var album = await database.Albums.FindAsync(
+            var album = await outbox.Database.Albums.FindAsync(
                 [executeContext.Arguments.AlbumId],
                 cancellationToken: executeContext.CancellationToken);
 
@@ -51,23 +53,23 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
             var pictures = CoverChange.CreatePictures(executeContext.Arguments.OriginalPictureKey, resized);
             album.Pictures = pictures;
 
-            await database.SaveChangesAsync(executeContext.CancellationToken);
-            await transaction.CommitAsync(executeContext.CancellationToken);
-
-            logger.LogInformation("Changed album {AlbumId} pictures",
-                executeContext.Arguments.AlbumId);
-
-            await publishEndpoint.Publish(
+            await outbox.PublishEndpoint.Publish(
                 new AlbumPictureProcessed(executeContext.Arguments.AlbumId),
                 executeContext.CancellationToken);
 
             await CoverChange.PublishDeletionOfReplacedAsync(
-                publishEndpoint,
+                outbox.PublishEndpoint,
                 UploadIntentPurpose.AlbumPicture,
                 album.OwnerUserId,
                 previousPictures,
                 pictures,
                 executeContext.CancellationToken);
+
+            await outbox.Database.SaveChangesAsync(executeContext.CancellationToken);
+            await transaction.CommitAsync(executeContext.CancellationToken);
+
+            logger.LogInformation("Changed album {AlbumId} pictures",
+                executeContext.Arguments.AlbumId);
 
             return executeContext.Completed(log);
         }
