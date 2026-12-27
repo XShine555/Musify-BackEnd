@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
+using Musify.Application.Configuration;
 using Musify.Infrastructure.Configuration;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
@@ -14,13 +14,7 @@ namespace Musify.Infrastructure.Observability
     {
         public static IServiceCollection AddObservability(this IServiceCollection serviceDescriptors, IConfiguration configuration)
         {
-            serviceDescriptors
-                .AddOptionsWithValidateOnStart<OpenTelemetryConfiguration>()
-                .Bind(configuration.GetRequiredSection(OpenTelemetryConfiguration.SectionName))
-                .ValidateDataAnnotations();
-
-            serviceDescriptors.AddSingleton(serviceProvider =>
-                serviceProvider.GetRequiredService<IOptions<OpenTelemetryConfiguration>>().Value);
+            serviceDescriptors.AddValidatedOptions<OpenTelemetryConfiguration>(configuration, OpenTelemetryConfiguration.SectionName);
 
             serviceDescriptors
                 .AddOptions<OtlpExporterOptions>()

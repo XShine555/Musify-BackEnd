@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Options;
+using Musify.Application.Configuration;
 
 namespace Musify.Api.Authentication
 {
@@ -10,13 +10,7 @@ namespace Musify.Api.Authentication
             this IServiceCollection services,
             IConfiguration configuration)
         {
-            services
-                .AddOptionsWithValidateOnStart<AuthenticationConfiguration>()
-                .Bind(configuration.GetRequiredSection(AuthenticationConfiguration.SectionName))
-                .ValidateDataAnnotations();
-
-            services.AddSingleton(serviceProvider =>
-                serviceProvider.GetRequiredService<IOptions<AuthenticationConfiguration>>().Value);
+            services.AddValidatedOptions<AuthenticationConfiguration>(configuration, AuthenticationConfiguration.SectionName);
 
             services.AddMemoryCache();
             services.AddHttpClient();

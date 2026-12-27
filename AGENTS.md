@@ -159,7 +159,7 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 ## Configuration
 
 - A configuration class has `public const string SectionName`, data-annotation validation, and safe defaults. Computed paths use `StorageKey.Combine`.
-- Register with `AddValidatedOptions<T>` (Application) or `AddOptionsWithValidateOnStart<T>().Bind(GetRequiredSection(...)).ValidateDataAnnotations()` (Infrastructure, Gateway), then expose the value as a singleton. Consumers inject the class, not `IOptions<T>`.
+- Register with `AddValidatedOptions<T>`, which validates on start, rejects unknown keys and exposes the value as a singleton. Only the Gateway, which does not reference Application, spells it out with `AddOptionsWithValidateOnStart<T>()`. Consumers inject the class, not `IOptions<T>`.
 - Each Infrastructure area has one `Add<Area>` extension on `IServiceCollection` in a `*DependencyInjection.cs` or `*Extensions.cs` file. Hosts only call these.
 
 ## HTTP layer (`Hosts/Musify.Api`)

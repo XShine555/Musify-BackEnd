@@ -44,6 +44,9 @@ namespace Musify.Infrastructure.Tests.Services
             Read<StorageUsageConfiguration>(settings, StorageUsageConfiguration.SectionName);
             Read<ApplicationStorageConfiguration>(settings, ApplicationStorageConfiguration.SectionName);
             Read<MassTransitConfiguration>(settings, MassTransitConfiguration.SectionName);
+            Read<DatabaseConfiguration>(settings, DatabaseConfiguration.SectionName);
+            Read<InfrastructureStorageConfiguration>(settings, InfrastructureStorageConfiguration.SectionName);
+            Read<OpenTelemetryConfiguration>(settings, OpenTelemetryConfiguration.SectionName);
             var uploads = Read<UploadIntentConfiguration>(settings, UploadIntentConfiguration.SectionName);
 
             var defaults = new UploadIntentConfiguration();
@@ -51,6 +54,14 @@ namespace Musify.Infrastructure.Tests.Services
             Assert.Equal(defaults.TemporalUploadsRetentionDays, uploads.TemporalUploadsRetentionDays);
             Assert.Equal(defaults.TemporalCleanUpJobIntervalSeconds, uploads.TemporalCleanUpJobIntervalSeconds);
             Assert.Equal(defaults.MaxPictureUploadBytes, uploads.MaxPictureUploadBytes);
+        }
+
+        [Fact]
+        public void ApiSections_HaveOnlyKnownKeys()
+        {
+            var settings = LoadSettings("Musify.Api");
+
+            Read<StreamTicketConfiguration>(settings, StreamTicketConfiguration.SectionName);
         }
 
         [Fact]
