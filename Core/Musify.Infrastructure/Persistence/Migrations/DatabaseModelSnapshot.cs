@@ -569,9 +569,6 @@ namespace Musify.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
-                    b.Property<bool>("IsPriority")
-                        .HasColumnType("boolean");
-
                     b.Property<int>("Origin")
                         .HasColumnType("integer");
 
@@ -1435,18 +1432,10 @@ namespace Musify.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("TrackId")
                                 .HasColumnType("uuid");
 
-                            b1.Property<bool>("DownloadRequested")
-                                .HasColumnType("boolean")
-                                .HasColumnName("DownloadRequested");
-
                             b1.Property<string>("FolderName")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)")
                                 .HasColumnName("AudioFolderName");
-
-                            b1.Property<DateTime?>("LastRetryAt")
-                                .HasColumnType("timestamp with time zone")
-                                .HasColumnName("LastRetryAt");
 
                             b1.Property<string>("OriginalKey")
                                 .HasMaxLength(512)
@@ -1457,10 +1446,6 @@ namespace Musify.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)")
                                 .HasColumnName("OriginalAudioName");
-
-                            b1.Property<int>("RetryCount")
-                                .HasColumnType("integer")
-                                .HasColumnName("RetryCount");
 
                             b1.Property<int>("TranscodeStatus")
                                 .HasColumnType("integer")

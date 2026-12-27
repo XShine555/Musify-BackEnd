@@ -63,9 +63,6 @@ namespace Musify.Infrastructure.Persistence
                     audio.Property(a => a.OriginalKey).HasColumnName("OriginalAudioKey").HasMaxLength(512);
                     audio.Property(a => a.FolderName).HasColumnName("AudioFolderName").HasMaxLength(64);
                     audio.Property(a => a.TranscodeStatus).HasColumnName("AudioTranscodeProcessingStatus");
-                    audio.Property(a => a.DownloadRequested).HasColumnName("DownloadRequested");
-                    audio.Property(a => a.RetryCount).HasColumnName("RetryCount");
-                    audio.Property(a => a.LastRetryAt).HasColumnName("LastRetryAt");
                 });
             modelBuilder.Entity<Track>().Navigation(track => track.Audio).IsRequired();
 

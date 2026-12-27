@@ -16,6 +16,8 @@ namespace Musify.Infrastructure.Tests.Persistence
     {
         const string PreviousMigration = "20261214213251_AddStorageFileCounts";
 
+        const string TestedMigration = "20261223143606_AddContinuousPlayBackQueue";
+
         const string DatabaseName = "musify_queue_migration_test";
 
         static readonly Guid _playedEntryId = Guid.NewGuid();
@@ -66,7 +68,7 @@ namespace Musify.Infrastructure.Tests.Persistence
             await migrator.MigrateAsync(PreviousMigration, Token);
             await InsertPreviousSessionAsync(database);
 
-            await migrator.MigrateAsync(targetMigration: null, Token);
+            await migrator.MigrateAsync(TestedMigration, Token);
 
             var session = await database.PlayBackSessions.SingleAsync(Token);
             Assert.Equal(_currentEntryId, session.CurrentEntryId);

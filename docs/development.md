@@ -52,6 +52,7 @@ The connection string comes from user-secrets or `Database__ConnectionString`.
 The deployment stops the API, the Worker and the gateway before it applies the migrations, so no instance of the previous version runs against the new schema. That is why the migrations below remove tables and columns in one step. If two versions ever have to run at the same time, first release the code that no longer uses them and drop them in the next release.
 
 - `DropUpload` removes the `Upload` table, a log of the files that the Worker stored. Nothing read it.
+- `DropUnusedAudioAndQueueColumns` removes `DownloadRequested`, `RetryCount` and `LastRetryAt` of `Tracks`, and `IsPriority` of `PlayBackQueueEntries`, which `Section` replaced. The API still answers `isPriority`, computed from the section.
 
 `Down` creates what was removed again, without its old rows.
 

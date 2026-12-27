@@ -25,10 +25,6 @@ namespace Musify.Domain.Entities.PlayBack
         [Required]
         public PlayBackEntryOrigin Origin { get; set; }
 
-        // Kept for instances that still run the previous version. Section replaces it.
-        [Required]
-        public bool IsPriority { get; set; }
-
         [Required]
         public PlayBackQueueSection Section { get; set; }
 

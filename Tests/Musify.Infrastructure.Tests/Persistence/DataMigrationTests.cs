@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Musify.Application.Tests.TestSupport;
 using Musify.Domain.Entities.Albums;
+using Musify.Domain.Entities.PlayBack;
 using Musify.Domain.Entities.PlayLists;
 using Musify.Domain.ValueObjects;
+using Musify.Domain.ValueObjects.PlayBack;
 using Musify.Infrastructure.Configuration;
 using Musify.Infrastructure.Persistence;
 using Musify.Infrastructure.Tests.TestSupport;
@@ -19,6 +21,8 @@ namespace Musify.Infrastructure.Tests.Persistence
         const string OriginalFileKeysMigration = "20261224231853_AddOriginalFileKeys";
 
         const string UniqueUserTrackMigration = "20261224231859_AddUniqueUserTrack";
+
+        const string DropUploadMigration = "20261225145129_DropUpload";
 
         const string DatabaseName = "musify_data_migration_test";
 
@@ -109,6 +113,32 @@ namespace Musify.Infrastructure.Tests.Persistence
             Assert.Equal("small.webp", playLists[processedPlayList.Id].Pictures?.SmallName);
             Assert.Equal(LifeCycleStatus.Removing, playLists[removingPlayList.Id].LifeCycleStatus);
         }
+
+        [Fact]
+        public async Task RemovedPriorityFlag_IsRestoredFromTheSectionWhenTheMigrationIsReverted()
+        {
+            await MigrateAsync(targetMigration: null);
+            var manualEntry = CreateQueueEntry(PlayBackQueueSection.Manual);
+            var contextEntry = CreateQueueEntry(PlayBackQueueSection.Context);
+            _database.AddRange(new PlayBackSession { UserId = 1 }, manualEntry, contextEntry);
+            await _database.SaveChangesAsync(Token);
+
+            await MigrateAsync(DropUploadMigration);
+
+            var priorityEntryIds = await _database.Database
+                .SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "PlayBackQueueEntries" WHERE "IsPriority" """)
+                .ToListAsync(Token);
+            Assert.Equal([manualEntry.Id], priorityEntryIds);
+        }
+
+        static PlayBackQueueEntry CreateQueueEntry(PlayBackQueueSection section) => new PlayBackQueueEntry
+        {
+            Id = Guid.NewGuid(),
+            UserId = 1,
+            TrackId = Guid.NewGuid(),
+            Origin = PlayBackEntryOrigin.Library,
+            Section = section
+        };
 
         static Album CreateFailedAlbum(long userId, string smallName)
         {

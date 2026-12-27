@@ -14,12 +14,6 @@ namespace Musify.Domain.ValueObjects
 
         public ProcessingStatus TranscodeStatus { get; set; } = ProcessingStatus.Pending;
 
-        public bool DownloadRequested { get; set; }
-
-        public int RetryCount { get; set; }
-
-        public DateTime? LastRetryAt { get; set; }
-
         [MemberNotNullWhen(returnValue: true, nameof(FolderName))]
         public bool IsProcessed => TranscodeStatus == ProcessingStatus.Completed;
 

@@ -207,7 +207,6 @@ namespace Musify.Application.PlayBack.Services
                 SourceItemId = entry.SourceItemId,
                 OriginalOrder = entry.OriginalOrder,
                 Origin = entry.Origin,
-                IsPriority = entry.Section == PlayBackQueueSection.Manual,
                 Section = entry.Section,
                 IsPlayed = entry.IsPlayed,
                 Position = position
@@ -220,7 +219,6 @@ namespace Musify.Application.PlayBack.Services
             target.SourceItemId = source.SourceItemId;
             target.OriginalOrder = source.OriginalOrder;
             target.Origin = source.Origin;
-            target.IsPriority = source.Section == PlayBackQueueSection.Manual;
             target.Section = source.Section;
             target.IsPlayed = source.IsPlayed;
             target.Position = position;
