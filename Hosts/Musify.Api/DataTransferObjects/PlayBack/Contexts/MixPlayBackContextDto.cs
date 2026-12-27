@@ -1,11 +1,4 @@
-using System.Text.Json.Serialization;
-using Musify.Domain.ValueObjects.PlayBack;
-
 namespace Musify.Api.DataTransferObjects.PlayBack.Contexts
 {
-    public sealed record MixPlayBackContextDto(Guid Id) : PlayBackContextDto
-    {
-        [JsonIgnore]
-        public override PlayBackContextKind Type => PlayBackContextKind.Mix;
-    }
+    public sealed record MixPlayBackContextDto(Guid Id) : PlayBackContextDto;
 }

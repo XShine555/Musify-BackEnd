@@ -31,118 +31,92 @@ namespace Musify.Application.PlayBack.Services
 
         static int GetFormatVersion(PlayBackOperation operation)
         {
-            if (operation.Type == PlayBackCommandType.Clear)
-                return 3;
-
-            if (operation.Type == PlayBackCommandType.Insert
-                && ((InsertPlayBackOperation)operation).Placement == QueuePlacement.End)
-                return 3;
-
-            if (operation.Type != PlayBackCommandType.Settings)
-                return 1;
-
-            var settings = (SettingsPlayBackOperation)operation;
-            if (settings.Changes.Count > 1)
-                return 2;
-
-            return 1;
+            return operation switch
+            {
+                ClearPlayBackOperation => 3,
+                InsertPlayBackOperation insert when insert.Placement == QueuePlacement.End => 3,
+                SettingsPlayBackOperation settings when settings.Changes.Count > 1 => 2,
+                _ => 1
+            };
         }
 
         static void WriteOperation(BinaryWriter writer, PlayBackOperation operation)
         {
-            switch (operation.Type)
+            switch (operation)
             {
-                case PlayBackCommandType.Start:
-                    {
-                        var start = (StartPlayBackOperation)operation;
-                        WriteToken(writer, "start");
-                        WriteContext(writer, start.Context);
-                        WriteStart(writer, start.Start);
-                        writer.Write(start.Shuffle);
-                        break;
-                    }
-                case PlayBackCommandType.TakeOver:
+                case StartPlayBackOperation start:
+                    WriteToken(writer, "start");
+                    WriteContext(writer, start.Context);
+                    WriteStart(writer, start.Start);
+                    writer.Write(start.Shuffle);
+                    break;
+                case TakeOverPlayBackOperation:
                     WriteToken(writer, "take-over");
                     break;
-                case PlayBackCommandType.Insert:
+                case InsertPlayBackOperation insert:
+                    WriteToken(writer, "insert");
+                    WriteContext(writer, insert.Context);
+                    WriteToken(writer, insert.Placement switch
                     {
-                        var insert = (InsertPlayBackOperation)operation;
-                        WriteToken(writer, "insert");
-                        WriteContext(writer, insert.Context);
-                        WriteToken(writer, insert.Placement switch
-                        {
-                            QueuePlacement.Next => "next",
-                            QueuePlacement.End => "end",
-                            _ => throw new ArgumentOutOfRangeException(nameof(operation), "Unsupported queue placement.")
-                        });
-                        break;
-                    }
-                case PlayBackCommandType.Next:
+                        QueuePlacement.Next => "next",
+                        QueuePlacement.End => "end",
+                        _ => throw new ArgumentOutOfRangeException(nameof(operation), "Unsupported queue placement.")
+                    });
+                    break;
+                case NextPlayBackOperation next:
                     WriteToken(writer, "next");
-                    WriteGuid(writer, ((NextPlayBackOperation)operation).ExpectedEntryId);
+                    WriteGuid(writer, next.ExpectedEntryId);
                     break;
-                case PlayBackCommandType.Ended:
+                case EndedPlayBackOperation ended:
                     WriteToken(writer, "ended");
-                    WriteGuid(writer, ((EndedPlayBackOperation)operation).ExpectedEntryId);
+                    WriteGuid(writer, ended.ExpectedEntryId);
                     break;
-                case PlayBackCommandType.Previous:
+                case PreviousPlayBackOperation:
                     WriteToken(writer, "previous");
                     break;
-                case PlayBackCommandType.Select:
+                case SelectPlayBackOperation select:
                     WriteToken(writer, "select");
-                    WriteGuid(writer, ((SelectPlayBackOperation)operation).EntryId);
+                    WriteGuid(writer, select.EntryId);
                     break;
-                case PlayBackCommandType.Remove:
+                case RemovePlayBackOperation remove:
                     WriteToken(writer, "remove");
-                    WriteGuid(writer, ((RemovePlayBackOperation)operation).EntryId);
+                    WriteGuid(writer, remove.EntryId);
                     break;
-                case PlayBackCommandType.Move:
-                    {
-                        var move = (MovePlayBackOperation)operation;
-                        WriteToken(writer, "move");
-                        WriteGuid(writer, move.EntryId);
-                        WriteGuid(writer, move.BeforeEntryId);
-                        break;
-                    }
-                case PlayBackCommandType.MoveToEnd:
+                case MovePlayBackOperation move:
+                    WriteToken(writer, "move");
+                    WriteGuid(writer, move.EntryId);
+                    WriteGuid(writer, move.BeforeEntryId);
+                    break;
+                case MoveToEndPlayBackOperation moveToEnd:
                     WriteToken(writer, "move-to-end");
-                    WriteGuid(writer, ((MoveToEndPlayBackOperation)operation).EntryId);
+                    WriteGuid(writer, moveToEnd.EntryId);
                     break;
-                case PlayBackCommandType.Clear:
+                case ClearPlayBackOperation:
                     WriteToken(writer, "clear");
                     break;
-                case PlayBackCommandType.Settings:
+                case SettingsPlayBackOperation settings:
                     WriteToken(writer, "settings");
-                    WriteSettings(writer, ((SettingsPlayBackOperation)operation).Changes);
+                    WriteSettings(writer, settings.Changes);
                     break;
-                case PlayBackCommandType.Checkpoint:
-                    {
-                        var checkpoint = (CheckpointPlayBackOperation)operation;
-                        WriteToken(writer, "checkpoint");
-                        WriteGuid(writer, checkpoint.ExpectedEntryId);
-                        WritePosition(writer, checkpoint.PositionSeconds);
-                        writer.Write(checkpoint.IsPlaying);
-                        break;
-                    }
-                case PlayBackCommandType.Seek:
-                    {
-                        var seek = (SeekPlayBackOperation)operation;
-                        WriteToken(writer, "seek");
-                        WriteGuid(writer, seek.ExpectedEntryId);
-                        WritePosition(writer, seek.PositionSeconds);
-                        break;
-                    }
-                case PlayBackCommandType.SetPlaying:
-                    {
-                        var playing = (SetPlayingPlayBackOperation)operation;
-                        WriteToken(writer, "set-playing");
-                        WriteGuid(writer, playing.ExpectedEntryId);
-                        writer.Write(playing.IsPlaying);
-                        break;
-                    }
-                case PlayBackCommandType.Transfer:
+                case CheckpointPlayBackOperation checkpoint:
+                    WriteToken(writer, "checkpoint");
+                    WriteGuid(writer, checkpoint.ExpectedEntryId);
+                    WritePosition(writer, checkpoint.PositionSeconds);
+                    writer.Write(checkpoint.IsPlaying);
+                    break;
+                case SeekPlayBackOperation seek:
+                    WriteToken(writer, "seek");
+                    WriteGuid(writer, seek.ExpectedEntryId);
+                    WritePosition(writer, seek.PositionSeconds);
+                    break;
+                case SetPlayingPlayBackOperation setPlaying:
+                    WriteToken(writer, "set-playing");
+                    WriteGuid(writer, setPlaying.ExpectedEntryId);
+                    writer.Write(setPlaying.IsPlaying);
+                    break;
+                case TransferPlayBackOperation transfer:
                     WriteToken(writer, "transfer");
-                    WriteGuid(writer, ((TransferPlayBackOperation)operation).TargetDeviceId);
+                    WriteGuid(writer, transfer.TargetDeviceId);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(operation), "UnSupported PlayBack operation.");
@@ -151,71 +125,68 @@ namespace Musify.Application.PlayBack.Services
 
         static void WriteContext(BinaryWriter writer, PlayBackContext context)
         {
-            switch (context.Type)
+            switch (context)
             {
-                case PlayBackContextKind.Playlist:
+                case PlaylistPlayBackContext playList:
                     WriteToken(writer, "playlist");
-                    WriteGuid(writer, ((PlaylistPlayBackContext)context).Id);
-                    return;
-                case PlayBackContextKind.Album:
+                    WriteGuid(writer, playList.Id);
+                    break;
+                case AlbumPlayBackContext album:
                     WriteToken(writer, "album");
-                    WriteGuid(writer, ((AlbumPlayBackContext)context).Id);
-                    return;
-                case PlayBackContextKind.Mix:
+                    WriteGuid(writer, album.Id);
+                    break;
+                case MixPlayBackContext mix:
                     WriteToken(writer, "mix");
-                    WriteGuid(writer, ((MixPlayBackContext)context).Id);
-                    return;
-                case PlayBackContextKind.Favorites:
+                    WriteGuid(writer, mix.Id);
+                    break;
+                case FavoritesPlayBackContext:
                     WriteToken(writer, "favorites");
-                    return;
-                case PlayBackContextKind.Library:
+                    break;
+                case LibraryPlayBackContext library:
                     WriteToken(writer, "library");
-                    WriteToken(writer, ((LibraryPlayBackContext)context).Sort switch
+                    WriteToken(writer, library.Sort switch
                     {
                         PlayBackLibrarySort.Title => "title",
                         PlayBackLibrarySort.Newest => "newest",
                         _ => throw new ArgumentOutOfRangeException(nameof(context), "UnSupported library sort.")
                     });
-                    return;
-                case PlayBackContextKind.Track:
+                    break;
+                case TrackPlayBackContext track:
                     WriteToken(writer, "track");
-                    WriteGuid(writer, ((TrackPlayBackContext)context).Id);
-                    return;
-                case PlayBackContextKind.Selection:
+                    WriteGuid(writer, track.Id);
+                    break;
+                case SelectionPlayBackContext selection:
+                    WriteToken(writer, "selection");
+                    writer.Write(selection.TrackIds.Count);
+                    foreach (var trackId in selection.TrackIds)
                     {
-                        var trackIds = ((SelectionPlayBackContext)context).TrackIds;
-                        WriteToken(writer, "selection");
-                        writer.Write(trackIds.Count);
-                        foreach (var trackId in trackIds)
-                        {
-                            WriteGuid(writer, trackId);
-                        }
-
-                        return;
+                        WriteGuid(writer, trackId);
                     }
-            }
 
-            throw new ArgumentOutOfRangeException(nameof(context), "UnSupported PlayBack context.");
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(context), "UnSupported PlayBack context.");
+            }
         }
 
         static void WriteStart(BinaryWriter writer, PlayBackStart start)
         {
-            switch (start.Type)
+            switch (start)
             {
-                case PlayBackStartType.Beginning:
+                case BeginningPlayBackStart:
                     WriteToken(writer, "beginning");
-                    return;
-                case PlayBackStartType.Track:
+                    break;
+                case TrackPlayBackStart track:
                     WriteToken(writer, "track");
-                    WriteGuid(writer, ((TrackPlayBackStart)start).TrackId);
-                    return;
-                case PlayBackStartType.SourceItem:
+                    WriteGuid(writer, track.TrackId);
+                    break;
+                case SourceItemPlayBackStart sourceItem:
                     WriteToken(writer, "source-item");
-                    WriteGuid(writer, ((SourceItemPlayBackStart)start).SourceItemId);
-                    return;
+                    WriteGuid(writer, sourceItem.SourceItemId);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(start), "UnSupported PlayBack start selection.");
             }
-
-            throw new ArgumentOutOfRangeException(nameof(start), "UnSupported PlayBack start selection.");
         }
 
         static void WriteSettings(BinaryWriter writer, IReadOnlyList<PlayBackSetting> changes)
@@ -223,24 +194,24 @@ namespace Musify.Application.PlayBack.Services
             writer.Write(changes.Count);
             foreach (var change in changes)
             {
-                switch (change.Type)
+                switch (change)
                 {
-                    case PlayBackSettingType.Shuffle:
+                    case ShufflePlayBackSetting shuffle:
                         WriteToken(writer, "shuffle");
-                        writer.Write(((ShufflePlayBackSetting)change).Shuffle);
+                        writer.Write(shuffle.Shuffle);
                         break;
-                    case PlayBackSettingType.Repeat:
+                    case RepeatPlayBackSetting repeat:
                         WriteToken(writer, "repeat");
-                        WriteToken(writer, ((RepeatPlayBackSetting)change).Repeat switch
+                        WriteToken(writer, repeat.Repeat switch
                         {
                             PlayBackRepeatMode.Off => "off",
                             PlayBackRepeatMode.Track => "track",
                             _ => throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack repeat mode.")
                         });
                         break;
-                    case PlayBackSettingType.Autoplay:
+                    case AutoplayPlayBackSetting autoplay:
                         WriteToken(writer, "autoplay");
-                        writer.Write(((AutoplayPlayBackSetting)change).Autoplay);
+                        writer.Write(autoplay.Autoplay);
                         break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(changes), "UnSupported PlayBack setting.");

@@ -11,9 +11,5 @@ namespace Musify.Api.DataTransferObjects.PlayBack.Contexts
     [JsonDerivedType(typeof(LibraryPlayBackContextDto), nameof(PlayBackContextKind.Library))]
     [JsonDerivedType(typeof(TrackPlayBackContextDto), nameof(PlayBackContextKind.Track))]
     [JsonDerivedType(typeof(SelectionPlayBackContextDto), nameof(PlayBackContextKind.Selection))]
-    public abstract record PlayBackContextDto
-    {
-        [JsonIgnore]
-        public abstract PlayBackContextKind Type { get; }
-    }
+    public abstract record PlayBackContextDto;
 }

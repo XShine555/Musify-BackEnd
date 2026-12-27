@@ -34,15 +34,15 @@ namespace Musify.Api.PlayBack
             value.Shuffle, value.Repeat, value.IsAutoplayEnabled, value.ActiveDeviceId, value.UpdatedAt,
             value.PositionSeconds, value.PositionRevision, value.IsPlaying);
 
-        static PlayBackContextDto ToResponse(PlayBackContext value) => value.Type switch
+        static PlayBackContextDto ToResponse(PlayBackContext value) => value switch
         {
-            PlayBackContextKind.Playlist => new PlaylistPlayBackContextDto(((PlaylistPlayBackContext)value).Id),
-            PlayBackContextKind.Album => new AlbumPlayBackContextDto(((AlbumPlayBackContext)value).Id),
-            PlayBackContextKind.Mix => new MixPlayBackContextDto(((MixPlayBackContext)value).Id),
-            PlayBackContextKind.Track => new TrackPlayBackContextDto(((TrackPlayBackContext)value).Id),
-            PlayBackContextKind.Library => new LibraryPlayBackContextDto(((LibraryPlayBackContext)value).Sort),
-            PlayBackContextKind.Selection => new SelectionPlayBackContextDto(((SelectionPlayBackContext)value).TrackIds.ToArray()),
-            PlayBackContextKind.Favorites => new FavoritesPlayBackContextDto(),
+            PlaylistPlayBackContext playList => new PlaylistPlayBackContextDto(playList.Id),
+            AlbumPlayBackContext album => new AlbumPlayBackContextDto(album.Id),
+            MixPlayBackContext mix => new MixPlayBackContextDto(mix.Id),
+            TrackPlayBackContext track => new TrackPlayBackContextDto(track.Id),
+            LibraryPlayBackContext library => new LibraryPlayBackContextDto(library.Sort),
+            SelectionPlayBackContext selection => new SelectionPlayBackContextDto(selection.TrackIds.ToArray()),
+            FavoritesPlayBackContext => new FavoritesPlayBackContextDto(),
             _ => throw new ArgumentOutOfRangeException(nameof(value), "UnSupported PlayBack context.")
         };
     }

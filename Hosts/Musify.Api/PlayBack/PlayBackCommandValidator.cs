@@ -30,24 +30,24 @@ namespace Musify.Api.PlayBack
 
         static bool IsValidOperation(PlayBackOperationRequest operation)
         {
-            return operation.Type switch
+            return operation switch
             {
-                PlayBackCommandType.Start => IsValidStart((StartPlayBackOperationRequest)operation),
-                PlayBackCommandType.Insert => IsValidInsert((InsertPlayBackOperationRequest)operation),
-                PlayBackCommandType.Next => ((NextPlayBackOperationRequest)operation).ExpectedEntryId != Guid.Empty,
-                PlayBackCommandType.Ended => ((EndedPlayBackOperationRequest)operation).ExpectedEntryId != Guid.Empty,
-                PlayBackCommandType.Select => ((SelectPlayBackOperationRequest)operation).EntryId != Guid.Empty,
-                PlayBackCommandType.Remove => ((RemovePlayBackOperationRequest)operation).EntryId != Guid.Empty,
-                PlayBackCommandType.Move => IsValidMove((MovePlayBackOperationRequest)operation),
-                PlayBackCommandType.MoveToEnd => ((MoveToEndPlayBackOperationRequest)operation).EntryId != Guid.Empty,
-                PlayBackCommandType.Settings => HasDistinctSettings(((SettingsPlayBackOperationRequest)operation).Changes),
-                PlayBackCommandType.Checkpoint => IsValidCheckpoint((CheckpointPlayBackOperationRequest)operation),
-                PlayBackCommandType.Seek => IsValidSeek((SeekPlayBackOperationRequest)operation),
-                PlayBackCommandType.SetPlaying => ((SetPlayingPlayBackOperationRequest)operation).ExpectedEntryId != Guid.Empty,
-                PlayBackCommandType.Transfer => ((TransferPlayBackOperationRequest)operation).TargetDeviceId != Guid.Empty,
-                PlayBackCommandType.TakeOver => true,
-                PlayBackCommandType.Previous => true,
-                PlayBackCommandType.Clear => true,
+                StartPlayBackOperationRequest start => IsValidStart(start),
+                InsertPlayBackOperationRequest insert => IsValidInsert(insert),
+                NextPlayBackOperationRequest next => next.ExpectedEntryId != Guid.Empty,
+                EndedPlayBackOperationRequest ended => ended.ExpectedEntryId != Guid.Empty,
+                SelectPlayBackOperationRequest select => select.EntryId != Guid.Empty,
+                RemovePlayBackOperationRequest remove => remove.EntryId != Guid.Empty,
+                MovePlayBackOperationRequest move => IsValidMove(move),
+                MoveToEndPlayBackOperationRequest moveToEnd => moveToEnd.EntryId != Guid.Empty,
+                SettingsPlayBackOperationRequest settings => HasDistinctSettings(settings.Changes),
+                CheckpointPlayBackOperationRequest checkpoint => IsValidCheckpoint(checkpoint),
+                SeekPlayBackOperationRequest seek => IsValidSeek(seek),
+                SetPlayingPlayBackOperationRequest setPlaying => setPlaying.ExpectedEntryId != Guid.Empty,
+                TransferPlayBackOperationRequest transfer => transfer.TargetDeviceId != Guid.Empty,
+                TakeOverPlayBackOperationRequest => true,
+                PreviousPlayBackOperationRequest => true,
+                ClearPlayBackOperationRequest => true,
                 _ => false
             };
         }
@@ -57,11 +57,11 @@ namespace Musify.Api.PlayBack
             if (!IsValidContext(operation.Context))
                 return false;
 
-            return operation.Start.Type switch
+            return operation.Start switch
             {
-                PlayBackStartType.Beginning => true,
-                PlayBackStartType.Track => ((TrackPlayBackStartRequest)operation.Start).TrackId != Guid.Empty,
-                PlayBackStartType.SourceItem => ((SourceItemPlayBackStartRequest)operation.Start).SourceItemId != Guid.Empty,
+                BeginningPlayBackStartRequest => true,
+                TrackPlayBackStartRequest track => track.TrackId != Guid.Empty,
+                SourceItemPlayBackStartRequest sourceItem => sourceItem.SourceItemId != Guid.Empty,
                 _ => false
             };
         }
@@ -74,15 +74,15 @@ namespace Musify.Api.PlayBack
 
         static bool IsValidContext(PlayBackContextDto context)
         {
-            return context.Type switch
+            return context switch
             {
-                PlayBackContextKind.Playlist => ((PlaylistPlayBackContextDto)context).Id != Guid.Empty,
-                PlayBackContextKind.Album => ((AlbumPlayBackContextDto)context).Id != Guid.Empty,
-                PlayBackContextKind.Mix => ((MixPlayBackContextDto)context).Id != Guid.Empty,
-                PlayBackContextKind.Track => ((TrackPlayBackContextDto)context).Id != Guid.Empty,
-                PlayBackContextKind.Library => IsValidLibrarySort(((LibraryPlayBackContextDto)context).Sort),
-                PlayBackContextKind.Selection => ((SelectionPlayBackContextDto)context).TrackIds.All(id => id != Guid.Empty),
-                PlayBackContextKind.Favorites => true,
+                PlaylistPlayBackContextDto playList => playList.Id != Guid.Empty,
+                AlbumPlayBackContextDto album => album.Id != Guid.Empty,
+                MixPlayBackContextDto mix => mix.Id != Guid.Empty,
+                TrackPlayBackContextDto track => track.Id != Guid.Empty,
+                LibraryPlayBackContextDto library => IsValidLibrarySort(library.Sort),
+                SelectionPlayBackContextDto selection => selection.TrackIds.All(id => id != Guid.Empty),
+                FavoritesPlayBackContextDto => true,
                 _ => false
             };
         }
@@ -98,7 +98,7 @@ namespace Musify.Api.PlayBack
         {
             return changes.Count > 0
                 && changes.All(change => change != null)
-                && changes.Select(change => change.Type).Distinct().Count() == changes.Count;
+                && changes.Select(change => change.GetType()).Distinct().Count() == changes.Count;
         }
 
         static bool IsValidCheckpoint(CheckpointPlayBackOperationRequest operation)

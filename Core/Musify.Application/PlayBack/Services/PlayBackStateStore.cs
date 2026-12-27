@@ -92,28 +92,25 @@ namespace Musify.Application.PlayBack.Services
             }
 
             session.ContextType = context.Type;
-            switch (context.Type)
+            switch (context)
             {
-                case PlayBackContextKind.Playlist:
-                    session.ContextId = ((PlaylistPlayBackContext)context).Id;
+                case PlaylistPlayBackContext playList:
+                    session.ContextId = playList.Id;
                     break;
-                case PlayBackContextKind.Album:
-                    session.ContextId = ((AlbumPlayBackContext)context).Id;
+                case AlbumPlayBackContext album:
+                    session.ContextId = album.Id;
                     break;
-                case PlayBackContextKind.Mix:
-                    session.ContextId = ((MixPlayBackContext)context).Id;
+                case MixPlayBackContext mix:
+                    session.ContextId = mix.Id;
                     break;
-                case PlayBackContextKind.Track:
-                    session.ContextId = ((TrackPlayBackContext)context).Id;
+                case TrackPlayBackContext track:
+                    session.ContextId = track.Id;
                     break;
-                case PlayBackContextKind.Library:
-                    session.ContextLibrarySort = ((LibraryPlayBackContext)context).Sort;
+                case LibraryPlayBackContext library:
+                    session.ContextLibrarySort = library.Sort;
                     break;
-                case PlayBackContextKind.Selection:
-                    SynchronizeSelectionTracks(
-                        session.UserId,
-                        existingSelectionTracks,
-                        ((SelectionPlayBackContext)context).TrackIds);
+                case SelectionPlayBackContext selection:
+                    SynchronizeSelectionTracks(session.UserId, existingSelectionTracks, selection.TrackIds);
                     return;
             }
 

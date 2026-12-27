@@ -39,15 +39,15 @@ namespace Musify.Application.PlayBack.Services
             PlayBackContext context,
             CancellationToken cancellationToken)
         {
-            return context.Type switch
+            return context switch
             {
-                PlayBackContextKind.Playlist => await ResolvePlaylistAsync(userId, ((PlaylistPlayBackContext)context).Id, cancellationToken),
-                PlayBackContextKind.Album => await ResolveAlbumAsync(((AlbumPlayBackContext)context).Id, cancellationToken),
-                PlayBackContextKind.Mix => await ResolveMixAsync(userId, ((MixPlayBackContext)context).Id, cancellationToken),
-                PlayBackContextKind.Favorites => await ResolveFavoritesAsync(userId, cancellationToken),
-                PlayBackContextKind.Library => await ResolveLibraryAsync(userId, ((LibraryPlayBackContext)context).Sort, cancellationToken),
-                PlayBackContextKind.Track => CreateEntries([((TrackPlayBackContext)context).Id], PlayBackEntryOrigin.Track),
-                PlayBackContextKind.Selection => ResolveSelection(((SelectionPlayBackContext)context).TrackIds),
+                PlaylistPlayBackContext playList => await ResolvePlaylistAsync(userId, playList.Id, cancellationToken),
+                AlbumPlayBackContext album => await ResolveAlbumAsync(album.Id, cancellationToken),
+                MixPlayBackContext mix => await ResolveMixAsync(userId, mix.Id, cancellationToken),
+                FavoritesPlayBackContext => await ResolveFavoritesAsync(userId, cancellationToken),
+                LibraryPlayBackContext library => await ResolveLibraryAsync(userId, library.Sort, cancellationToken),
+                TrackPlayBackContext track => CreateEntries([track.Id], PlayBackEntryOrigin.Track),
+                SelectionPlayBackContext selection => ResolveSelection(selection.TrackIds),
                 _ => throw new ArgumentOutOfRangeException(nameof(context), "Unsupported playback context.")
             };
         }

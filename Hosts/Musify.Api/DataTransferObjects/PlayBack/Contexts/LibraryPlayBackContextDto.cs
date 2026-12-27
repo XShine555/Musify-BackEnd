@@ -6,9 +6,5 @@ namespace Musify.Api.DataTransferObjects.PlayBack.Contexts
 {
     public sealed record LibraryPlayBackContextDto(
         [property: JsonConverter(typeof(StrictStringEnumConverter<PlayBackLibrarySort>))]
-        PlayBackLibrarySort Sort = PlayBackLibrarySort.Title) : PlayBackContextDto
-    {
-        [JsonIgnore]
-        public override PlayBackContextKind Type => PlayBackContextKind.Library;
-    }
+        PlayBackLibrarySort Sort = PlayBackLibrarySort.Title) : PlayBackContextDto;
 }

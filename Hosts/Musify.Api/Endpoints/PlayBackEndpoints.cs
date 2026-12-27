@@ -5,7 +5,6 @@ using Musify.Api.Extensions;
 using Musify.Api.PlayBack;
 using Musify.Application.PlayBack;
 using Musify.Application.PlayBack.Models;
-using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.PlayBack.Responses;
 using Musify.Application.Shared.Results;
@@ -125,7 +124,7 @@ namespace Musify.Api.Endpoints
             PlayBackCommand playBackCommand,
             CancellationToken cancellationToken)
         {
-            if (playBackCommand.Operation.Type != PlayBackCommandType.Checkpoint)
+            if (playBackCommand.Operation is not CheckpointPlayBackOperation checkpoint)
             {
                 var validationError = new ValidationFailed("A checkpoint command is required.");
                 return validationError.ToHttpResult();
@@ -135,7 +134,7 @@ namespace Musify.Api.Endpoints
                 new SavePlayBackCheckpointCommand(
                     currentUser.RequiredId,
                     playBackCommand.Metadata,
-                    (CheckpointPlayBackOperation)playBackCommand.Operation),
+                    checkpoint),
                 cancellationToken);
 
             return result switch

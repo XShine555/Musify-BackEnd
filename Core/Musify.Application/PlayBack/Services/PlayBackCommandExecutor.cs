@@ -4,7 +4,6 @@ using Musify.Application.Contracts;
 using Musify.Application.Events;
 using Musify.Application.PlayBack.Extensions;
 using Musify.Application.PlayBack.Models;
-using Musify.Application.PlayBack.Models.Enums;
 using Musify.Application.PlayBack.Models.Operations;
 using Musify.Application.Shared.Results;
 using Musify.Domain.Entities.PlayBack;
@@ -50,9 +49,9 @@ namespace Musify.Application.PlayBack.Services
                     cancellationToken);
             }
 
-            var isProgressOnly = operation.Type == PlayBackCommandType.Checkpoint
-                || operation.Type == PlayBackCommandType.Seek
-                || operation.Type == PlayBackCommandType.SetPlaying;
+            var isProgressOnly = operation is CheckpointPlayBackOperation
+                || operation is SeekPlayBackOperation
+                || operation is SetPlayingPlayBackOperation;
 
             if (isProgressOnly)
             {
@@ -74,12 +73,15 @@ namespace Musify.Application.PlayBack.Services
             var state = stateStore.ReadState(session, queueEntries, selectionTrackIds);
 
             IReadOnlyList<QueueEntry> resolvedEntries = Array.Empty<QueueEntry>();
-            if (operation.Type == PlayBackCommandType.Start || operation.Type == PlayBackCommandType.Insert)
+            var context = operation switch
             {
-                var context = operation.Type == PlayBackCommandType.Start
-                    ? ((StartPlayBackOperation)operation).Context
-                    : ((InsertPlayBackOperation)operation).Context;
+                StartPlayBackOperation start => start.Context,
+                InsertPlayBackOperation insert => insert.Context,
+                _ => null
+            };
 
+            if (context != null)
+            {
                 var resolution = await resolver.ResolveAsync(userId, context, cancellationToken);
                 if (resolution is not List<QueueEntry> entries)
                     return resolution switch
@@ -94,7 +96,7 @@ namespace Musify.Application.PlayBack.Services
 
             var previousActiveDeviceId = state.ActiveDeviceId;
 
-            if (session == null && operation.Type == PlayBackCommandType.Insert)
+            if (session == null && operation is InsertPlayBackOperation)
             {
                 state.ActiveDeviceId = command.Metadata.DeviceId;
             }
@@ -106,7 +108,7 @@ namespace Musify.Application.PlayBack.Services
             var isActiveDeviceOnline = await IsRemoteActiveDeviceOnlineAsync(
                 userId, state, command, cancellationToken);
 
-            if (operation.Type == PlayBackCommandType.Next || operation.Type == PlayBackCommandType.Ended)
+            if (operation is NextPlayBackOperation || operation is EndedPlayBackOperation)
             {
                 await RemoveUnavailableEntriesAsync(state, cancellationToken);
                 await autoplayRefiller.RefillAsync(userId, state, startsNewContext: false, cancellationToken);
@@ -118,19 +120,19 @@ namespace Musify.Application.PlayBack.Services
             if (applicationResult is not Success)
                 return applicationResult;
 
-            if (ShortensUpcomingEntries(operation.Type))
+            if (ShortensUpcomingEntries(operation))
             {
                 await autoplayRefiller.RefillAsync(
                     userId,
                     state,
-                    startsNewContext: operation.Type == PlayBackCommandType.Start,
+                    startsNewContext: operation is StartPlayBackOperation,
                     cancellationToken);
             }
 
             session ??= stateStore.CreateSession(userId);
 
             stateStore.UpdateSession(session, state);
-            if (operation.Type == PlayBackCommandType.Start)
+            if (operation is StartPlayBackOperation)
             {
                 await stateStore.UpdateContextAsync(session, state.Context, cancellationToken);
             }
@@ -149,21 +151,20 @@ namespace Musify.Application.PlayBack.Services
             return await SaveCommandAsync(receiptId, fingerPrint, cancellationToken);
         }
 
-        static bool ShortensUpcomingEntries(PlayBackCommandType type) =>
-            type == PlayBackCommandType.Start || type == PlayBackCommandType.Select
-            || type == PlayBackCommandType.Remove || type == PlayBackCommandType.Clear
-            || type == PlayBackCommandType.Settings;
+        static bool ShortensUpcomingEntries(PlayBackOperation operation) =>
+            operation is StartPlayBackOperation || operation is SelectPlayBackOperation
+            || operation is RemovePlayBackOperation || operation is ClearPlayBackOperation
+            || operation is SettingsPlayBackOperation;
 
         async Task<PlayBackOperationResult> ValidateTransferTargetAsync(
             long userId,
             PlayBackOperation operation,
             CancellationToken cancellationToken)
         {
-            if (operation.Type != PlayBackCommandType.Transfer)
+            if (operation is not TransferPlayBackOperation transfer)
                 return new Success();
 
-            var targetDeviceId = ((TransferPlayBackOperation)operation).TargetDeviceId;
-            if (await deviceStore.IsOnlineAsync(userId, targetDeviceId, cancellationToken))
+            if (await deviceStore.IsOnlineAsync(userId, transfer.TargetDeviceId, cancellationToken))
                 return new Success();
 
             return new Conflict("The target device is not available.");
@@ -175,7 +176,7 @@ namespace Musify.Application.PlayBack.Services
             PlayBackCommand command,
             CancellationToken cancellationToken)
         {
-            if (command.Operation.Type != PlayBackCommandType.Start
+            if (command.Operation is not StartPlayBackOperation
                 || state.ActiveDeviceId == null
                 || state.ActiveDeviceId == command.Metadata.DeviceId)
             {
@@ -208,7 +209,7 @@ namespace Musify.Application.PlayBack.Services
             if (operationResult is not Success)
                 return operationResult;
 
-            var notifyClients = command.Operation.Type != PlayBackCommandType.Checkpoint
+            var notifyClients = command.Operation is not CheckpointPlayBackOperation
                 || session.IsPlaying != state.IsPlaying;
             stateStore.UpdateSession(session, state);
             if (notifyClients)

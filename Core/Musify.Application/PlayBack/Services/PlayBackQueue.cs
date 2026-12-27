@@ -21,7 +21,7 @@ namespace Musify.Application.PlayBack.Services
         {
             var operation = command.Operation;
 
-            if ((operation.Type == PlayBackCommandType.Checkpoint || operation.Type == PlayBackCommandType.Ended)
+            if ((operation is CheckpointPlayBackOperation || operation is EndedPlayBackOperation)
                 && state.ActiveDeviceId != command.Metadata.DeviceId)
                 return new Conflict("Only the active device can report playback progress or track completion.");
 
@@ -30,37 +30,37 @@ namespace Musify.Application.PlayBack.Services
             var previousActiveDeviceId = state.ActiveDeviceId;
 
             if (state.IsPlaying && state.UpdatedAt != null
-                && operation.Type != PlayBackCommandType.Checkpoint
-                && operation.Type != PlayBackCommandType.Seek)
+                && operation is not CheckpointPlayBackOperation
+                && operation is not SeekPlayBackOperation)
                 state.PositionSeconds += Math.Max(0, (now - state.UpdatedAt.Value).TotalSeconds);
 
-            PlayBackOperationResult result = operation.Type switch
+            PlayBackOperationResult result = operation switch
             {
-                PlayBackCommandType.Start => Start(state, (StartPlayBackOperation)operation, command.Metadata.DeviceId, resolved, isActiveDeviceOnline),
-                PlayBackCommandType.TakeOver => TakeOver(state, command.Metadata.DeviceId),
-                PlayBackCommandType.Transfer => Transfer(state, ((TransferPlayBackOperation)operation).TargetDeviceId, currentIndex),
-                PlayBackCommandType.Insert => Insert(state, (InsertPlayBackOperation)operation, resolved, currentIndex),
-                PlayBackCommandType.Next => Advance(state, ((NextPlayBackOperation)operation).ExpectedEntryId, currentIndex, ended: false),
-                PlayBackCommandType.Ended => Advance(state, ((EndedPlayBackOperation)operation).ExpectedEntryId, currentIndex, ended: true),
-                PlayBackCommandType.Previous => Previous(state, currentIndex),
-                PlayBackCommandType.Select => SelectEntry(state, ((SelectPlayBackOperation)operation).EntryId),
-                PlayBackCommandType.Remove => RemoveEntry(state, ((RemovePlayBackOperation)operation).EntryId, currentIndex),
-                PlayBackCommandType.Move => MoveEntry(state, (MovePlayBackOperation)operation, currentIndex),
-                PlayBackCommandType.MoveToEnd => MoveToEnd(state, ((MoveToEndPlayBackOperation)operation).EntryId, currentIndex),
-                PlayBackCommandType.Clear => ClearManual(state),
-                PlayBackCommandType.Settings => UpdateSettings(state, (SettingsPlayBackOperation)operation),
-                PlayBackCommandType.Checkpoint => UpdateCheckpoint(state, (CheckpointPlayBackOperation)operation, currentIndex),
-                PlayBackCommandType.Seek => Seek(state, (SeekPlayBackOperation)operation, currentIndex),
-                PlayBackCommandType.SetPlaying => SetPlaying(state, (SetPlayingPlayBackOperation)operation, currentIndex),
+                StartPlayBackOperation start => Start(state, start, command.Metadata.DeviceId, resolved, isActiveDeviceOnline),
+                TakeOverPlayBackOperation => TakeOver(state, command.Metadata.DeviceId),
+                TransferPlayBackOperation transfer => Transfer(state, transfer.TargetDeviceId, currentIndex),
+                InsertPlayBackOperation insert => Insert(state, insert, resolved, currentIndex),
+                NextPlayBackOperation next => Advance(state, next.ExpectedEntryId, currentIndex, ended: false),
+                EndedPlayBackOperation ended => Advance(state, ended.ExpectedEntryId, currentIndex, ended: true),
+                PreviousPlayBackOperation => Previous(state, currentIndex),
+                SelectPlayBackOperation select => SelectEntry(state, select.EntryId),
+                RemovePlayBackOperation remove => RemoveEntry(state, remove.EntryId, currentIndex),
+                MovePlayBackOperation move => MoveEntry(state, move, currentIndex),
+                MoveToEndPlayBackOperation moveToEnd => MoveToEnd(state, moveToEnd.EntryId, currentIndex),
+                ClearPlayBackOperation => ClearManual(state),
+                SettingsPlayBackOperation settings => UpdateSettings(state, settings),
+                CheckpointPlayBackOperation checkpoint => UpdateCheckpoint(state, checkpoint, currentIndex),
+                SeekPlayBackOperation seek => Seek(state, seek, currentIndex),
+                SetPlayingPlayBackOperation setPlaying => SetPlaying(state, setPlaying, currentIndex),
                 _ => throw new ArgumentOutOfRangeException(nameof(command), "UnSupported PlayBack operation.")
             };
 
             if (result is Success)
             {
-                var isTransferredToAnotherDevice = operation.Type == PlayBackCommandType.Transfer
+                var isTransferredToAnotherDevice = operation is TransferPlayBackOperation
                     && previousActiveDeviceId != state.ActiveDeviceId;
 
-                if (ChangesPosition(operation.Type) || wasPlaying != state.IsPlaying || isTransferredToAnotherDevice)
+                if (ChangesPosition(operation) || wasPlaying != state.IsPlaying || isTransferredToAnotherDevice)
                 {
                     state.PositionRevision++;
                 }
@@ -72,10 +72,10 @@ namespace Musify.Application.PlayBack.Services
             return result;
         }
 
-        static bool ChangesPosition(PlayBackCommandType type) =>
-            type == PlayBackCommandType.Start || type == PlayBackCommandType.Select
-            || type == PlayBackCommandType.Next || type == PlayBackCommandType.Previous
-            || type == PlayBackCommandType.Ended || type == PlayBackCommandType.Seek;
+        static bool ChangesPosition(PlayBackOperation operation) =>
+            operation is StartPlayBackOperation || operation is SelectPlayBackOperation
+            || operation is NextPlayBackOperation || operation is PreviousPlayBackOperation
+            || operation is EndedPlayBackOperation || operation is SeekPlayBackOperation;
 
         static PlayBackOperationResult Start(
             PlayBackState state,
@@ -89,13 +89,12 @@ namespace Musify.Application.PlayBack.Services
                 return new ValidationFailed("The PlayBack context has no playable tracks.");
             }
 
-            var selection = operation.Start.Type switch
+            var selection = operation.Start switch
             {
-                PlayBackStartType.Beginning => resolved[0],
-                PlayBackStartType.Track => FindStartingEntry(resolved, entry =>
-                    entry.TrackId == ((TrackPlayBackStart)operation.Start).TrackId),
-                PlayBackStartType.SourceItem => FindStartingEntry(resolved, entry =>
-                    entry.SourceItemId == ((SourceItemPlayBackStart)operation.Start).SourceItemId),
+                BeginningPlayBackStart => resolved[0],
+                TrackPlayBackStart track => FindStartingEntry(resolved, entry => entry.TrackId == track.TrackId),
+                SourceItemPlayBackStart sourceItem => FindStartingEntry(
+                    resolved, entry => entry.SourceItemId == sourceItem.SourceItemId),
                 _ => throw new ArgumentOutOfRangeException(nameof(operation), "UnSupported PlayBack start selection.")
             };
             if (selection is not QueueEntry selectedEntry)
@@ -324,16 +323,16 @@ namespace Musify.Application.PlayBack.Services
         {
             foreach (var change in operation.Changes)
             {
-                switch (change.Type)
+                switch (change)
                 {
-                    case PlayBackSettingType.Repeat:
-                        state.Repeat = ((RepeatPlayBackSetting)change).Repeat;
+                    case RepeatPlayBackSetting repeat:
+                        state.Repeat = repeat.Repeat;
                         break;
-                    case PlayBackSettingType.Shuffle:
-                        SetShuffle(state, shuffleEnabled: ((ShufflePlayBackSetting)change).Shuffle);
+                    case ShufflePlayBackSetting shuffle:
+                        SetShuffle(state, shuffleEnabled: shuffle.Shuffle);
                         break;
-                    case PlayBackSettingType.Autoplay:
-                        SetAutoplay(state, autoplayEnabled: ((AutoplayPlayBackSetting)change).Autoplay);
+                    case AutoplayPlayBackSetting autoplay:
+                        SetAutoplay(state, autoplayEnabled: autoplay.Autoplay);
                         break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(operation), "Unsupported playback setting.");
