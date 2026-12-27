@@ -31,7 +31,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Audio
 
             return executeContext.CompletedWithVariables(new Dictionary<string, object>
             {
-                [RoutingSlipVariableNames.Workflow.TemporalDirectory] = workingDirectory,
+                [RoutingSlipVariableNames.Workflow.TemporaryDirectory] = workingDirectory,
                 [RoutingSlipVariableNames.Audio.SourceFilePath] = sourceFilePath,
                 [RoutingSlipVariableNames.Audio.TranscodedDirectory] = workingDirectory
             });

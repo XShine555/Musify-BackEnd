@@ -43,9 +43,9 @@ namespace Musify.Application.Configuration
         public string BuildLargePicturePath(string pictureName) => StorageKey.Combine(LargePicturesPath, pictureName);
 
         /// <summary>Where the client uploads a file, picture or audio, until a use case accepts it.</summary>
-        public string BuildTemporalUploadPath(string temporalRootPrefix, long userId, string objectName) =>
+        public string BuildTemporaryUploadPath(string temporaryRootPrefix, long userId, string objectName) =>
             StorageKey.Combine(
-                temporalRootPrefix,
+                temporaryRootPrefix,
                 userId.ToString(CultureInfo.InvariantCulture),
                 ResourceFolder,
                 objectName);

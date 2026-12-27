@@ -62,7 +62,7 @@ They all run in the Worker and are registered in `AddJobs`. There are two kinds.
 `PeriodicJob` runs at the start and then once per configured interval, in every Worker instance:
 
 - `UploadIntentExpirationJob` expires issued intents and deletes expired rows past retention with conditional SQL, so it never overwrites an intent consumed at the same time.
-- `TemporalUploadsCleanUpJob` removes old temporary uploads.
+- `TemporaryUploadsCleanupJob` removes old temporary uploads.
 
 Without them stale intents are never cleaned up.
 

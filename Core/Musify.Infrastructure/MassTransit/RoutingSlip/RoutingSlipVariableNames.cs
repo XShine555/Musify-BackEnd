@@ -4,7 +4,7 @@ namespace Musify.Infrastructure.MassTransit
     {
         internal static class Workflow
         {
-            internal const string TemporalDirectory = "Workflow.TemporalDirectory";
+            internal const string TemporaryDirectory = "Workflow.TemporalDirectory";
             internal const string CorrelationId = "Workflow.CorrelationId";
             internal const string SubjectId = "Workflow.SubjectId";
             internal const string ProcessKind = "Workflow.ProcessKind";

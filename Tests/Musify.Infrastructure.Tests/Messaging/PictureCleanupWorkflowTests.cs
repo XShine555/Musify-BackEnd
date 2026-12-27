@@ -29,7 +29,7 @@ using Xunit;
 namespace Musify.Infrastructure.Tests.Messaging
 {
     [Collection(InfrastructureCollection.Name)]
-    public sealed class PictureCleanUpWorkflowTests(InfrastructureTestFixture fixture)
+    public sealed class PictureCleanupWorkflowTests(InfrastructureTestFixture fixture)
     {
         const string Bucket = InfrastructureTestFixture.S3Bucket;
 

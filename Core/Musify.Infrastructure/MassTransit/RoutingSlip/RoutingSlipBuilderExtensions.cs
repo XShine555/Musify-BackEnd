@@ -7,7 +7,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip
 {
     static class RoutingSlipBuilderExtensions
     {
-        /// <summary>Copies an accepted upload from the temporal folder to its final key.</summary>
+        /// <summary>Copies an accepted upload from the temporary folder to its final key.</summary>
         internal static void AddCopyUpload(
             this RoutingSlipBuilder builder,
             string activityName,

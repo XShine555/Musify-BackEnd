@@ -31,7 +31,7 @@ namespace Musify.Infrastructure.MassTransit.Consumers
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.TemporalDirectory, out var value))
+            if (!variables.TryGetValue(RoutingSlipVariableNames.Workflow.TemporaryDirectory, out var value))
             {
                 return Task.CompletedTask;
             }

@@ -13,7 +13,7 @@ namespace Musify.Infrastructure.Jobs
             serviceDescriptors.AddValidatedOptions<StorageUsageConfiguration>(configuration, StorageUsageConfiguration.SectionName);
 
             serviceDescriptors.AddHostedService<UploadIntentExpirationJob>();
-            serviceDescriptors.AddHostedService<TemporalUploadsCleanUpJob>();
+            serviceDescriptors.AddHostedService<TemporaryUploadsCleanupJob>();
             serviceDescriptors.AddHostedService<StorageUsageJob>();
 
             // The names identify the runs in the database. A new name runs the job again.

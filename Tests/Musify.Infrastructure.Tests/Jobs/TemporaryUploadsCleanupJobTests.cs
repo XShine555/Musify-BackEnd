@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Musify.Infrastructure.Tests.Jobs
 {
-    public sealed class TemporalUploadsCleanUpJobTests
+    public sealed class TemporaryUploadsCleanupJobTests
     {
         const string Bucket = "musify-test";
 
@@ -25,9 +25,9 @@ namespace Musify.Infrastructure.Tests.Jobs
                 .ListObjectsAsync(Bucket, configuration.TemporalRootPrefix, Arg.Any<CancellationToken>())
                 .Returns(objects.ToAsyncEnumerable());
             await using var provider = new ServiceCollection().AddSingleton(_storage).BuildServiceProvider();
-            var job = new TemporalUploadsCleanUpJob(
+            var job = new TemporaryUploadsCleanupJob(
                 provider.GetRequiredService<IServiceScopeFactory>(),
-                NullLogger<TemporalUploadsCleanUpJob>.Instance,
+                NullLogger<TemporaryUploadsCleanupJob>.Instance,
                 new ApplicationStorageConfiguration { Bucket = Bucket },
                 configuration,
                 TestClock.Create());

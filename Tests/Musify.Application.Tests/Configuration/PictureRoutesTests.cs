@@ -35,7 +35,7 @@ namespace Musify.Application.Tests.Configuration
             Assert.Equal("uploads/7/Tracks/OriginalPictures/a.png", routes.BuildOriginalPicturePath(7, "a.png"));
             Assert.Equal("uploads/7/Tracks/OriginalAudios/a.mp3", routes.BuildOriginalAudioPath(7, "a.mp3"));
             Assert.Equal("Tracks/ProcessedAudios/folder", routes.BuildProcessedAudioPath("folder"));
-            Assert.Equal("temporal/7/Tracks/a.mp3", routes.BuildTemporalUploadPath("temporal", 7, "a.mp3"));
+            Assert.Equal("temporal/7/Tracks/a.mp3", routes.BuildTemporaryUploadPath("temporal", 7, "a.mp3"));
         }
 
         [Fact]

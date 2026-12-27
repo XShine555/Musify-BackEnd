@@ -103,7 +103,7 @@ namespace Musify.Application.Services
                 CreatedAt = issuedAt,
                 UserId = userId,
                 Bucket = storageConfiguration.Bucket,
-                Key = GetRoutes(request.Purpose).BuildTemporalUploadPath(
+                Key = GetRoutes(request.Purpose).BuildTemporaryUploadPath(
                     uploadIntentConfiguration.TemporalRootPrefix,
                     userId,
                     objectName),

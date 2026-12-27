@@ -31,7 +31,7 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
                 workingDirectory);
             return Task.FromResult(executeContext.CompletedWithVariables(new Dictionary<string, object>
             {
-                [RoutingSlipVariableNames.Workflow.TemporalDirectory] = workingDirectory,
+                [RoutingSlipVariableNames.Workflow.TemporaryDirectory] = workingDirectory,
                 [RoutingSlipVariableNames.Picture.OriginalFilePath] = sourceFilePath,
                 [RoutingSlipVariableNames.Picture.SmallResizedFilePath] = smallPictureFilePath,
                 [RoutingSlipVariableNames.Picture.MediumResizedFilePath] = mediumPictureFilePath,

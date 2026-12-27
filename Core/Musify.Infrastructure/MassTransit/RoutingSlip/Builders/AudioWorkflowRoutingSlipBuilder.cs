@@ -40,7 +40,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 EndpointHelper.BuildExecuteActivityUri(TranscodeAudioActivity.ExecuteEndpointName),
                 new TranscodeAudioArguments(
                     RoutingSlipVariableNames.Audio.SourceFilePath,
-                    RoutingSlipVariableNames.Workflow.TemporalDirectory));
+                    RoutingSlipVariableNames.Workflow.TemporaryDirectory));
 
             routingSlipBuilder.AddActivity(
                 ActivityNames.TransferFiles,

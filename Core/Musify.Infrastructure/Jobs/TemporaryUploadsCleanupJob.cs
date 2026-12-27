@@ -5,14 +5,14 @@ using Musify.Application.Contracts;
 
 namespace Musify.Infrastructure.Jobs
 {
-    public class TemporalUploadsCleanUpJob(
+    public class TemporaryUploadsCleanupJob(
         IServiceScopeFactory scopeFactory,
-        ILogger<TemporalUploadsCleanUpJob> logger,
+        ILogger<TemporaryUploadsCleanupJob> logger,
         ApplicationStorageConfiguration storageConfiguration,
         UploadIntentConfiguration uploadIntentConfiguration,
         TimeProvider timeProvider)
         : PeriodicJob(
-            nameof(TemporalUploadsCleanUpJob),
+            nameof(TemporaryUploadsCleanupJob),
             TimeSpan.FromSeconds(uploadIntentConfiguration.TemporalCleanUpJobIntervalSeconds),
             logger,
             timeProvider)
@@ -48,7 +48,7 @@ namespace Musify.Infrastructure.Jobs
 
             if (deleted > 0 || errors > 0)
             {
-                Logger.LogInformation("TemporalUploadsCleanUpJob: deleted {Deleted} orphaned objects, {Errors} errors", deleted, errors);
+                Logger.LogInformation("TemporaryUploadsCleanupJob: deleted {Deleted} orphaned objects, {Errors} errors", deleted, errors);
             }
         }
     }
