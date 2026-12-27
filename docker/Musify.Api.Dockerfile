@@ -18,4 +18,5 @@ WORKDIR /app
 COPY --from=build /app ./
 ENV ASPNETCORE_URLS=http://+:5111
 EXPOSE 5111
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Musify.Api.dll"]

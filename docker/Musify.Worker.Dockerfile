@@ -19,4 +19,5 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app ./
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Musify.Worker.dll"]

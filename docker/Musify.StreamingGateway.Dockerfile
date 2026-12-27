@@ -14,4 +14,5 @@ WORKDIR /app
 COPY --from=build /app ./
 ENV ASPNETCORE_URLS=http://+:8081
 EXPOSE 8081
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Musify.StreamingGateway.dll"]

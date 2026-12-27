@@ -14,7 +14,9 @@ SeaweedFS, RabbitMQ, and Jaeger are owned by VPS Services.
   and development guidance.
 
 The solution and central .NET configuration are kept at this repository root.
-Docker build contexts must also use this root.
+Docker build contexts must also use this root. The images in `docker/` run as the
+base image's non-root user (`$APP_UID`, 1654), so they can write only under
+`/tmp` and their home folder, and a mounted secret must be readable by that user.
 
 ## Build and test
 
