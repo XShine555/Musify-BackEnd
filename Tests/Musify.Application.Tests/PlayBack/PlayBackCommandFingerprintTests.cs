@@ -109,30 +109,30 @@ namespace Musify.Application.Tests.PlayBack
             Assert.Equal(_commandId, command.Metadata.CommandId);
             Assert.Equal(7, command.Metadata.ExpectedVersion);
             Assert.Equal(_deviceId, command.Metadata.DeviceId);
-            Assert.Equal(expected, PlayBackCommandFingerPrint.Create(command));
+            Assert.Equal(expected, PlayBackCommandFingerprint.Create(command));
         }
 
         [Fact]
         public void CommandIdentityVersionAndDevice_ArePartOfTheFingerprint()
         {
             var command = Command(new ClearPlayBackOperation());
-            var fingerprint = PlayBackCommandFingerPrint.Create(command);
+            var fingerprint = PlayBackCommandFingerprint.Create(command);
 
             Assert.NotEqual(
                 fingerprint,
-                PlayBackCommandFingerPrint.Create(command with
+                PlayBackCommandFingerprint.Create(command with
                 {
                     Metadata = command.Metadata with { CommandId = _otherId }
                 }));
             Assert.NotEqual(
                 fingerprint,
-                PlayBackCommandFingerPrint.Create(command with
+                PlayBackCommandFingerprint.Create(command with
                 {
                     Metadata = command.Metadata with { DeviceId = _otherId }
                 }));
             Assert.NotEqual(
                 fingerprint,
-                PlayBackCommandFingerPrint.Create(command with
+                PlayBackCommandFingerprint.Create(command with
                 {
                     Metadata = command.Metadata with { ExpectedVersion = 8 }
                 }));
@@ -143,14 +143,14 @@ namespace Musify.Application.Tests.PlayBack
         {
             var command = Command(new StartPlayBackOperation(
                 new SelectionPlayBackContext([_entryId, _otherId, _entryId]), new BeginningPlayBackStart(), Shuffle: false));
-            var fingerprint = PlayBackCommandFingerPrint.Create(command);
+            var fingerprint = PlayBackCommandFingerprint.Create(command);
             var reordered = new StartPlayBackOperation(
                 new SelectionPlayBackContext([_entryId, _entryId, _otherId]), new BeginningPlayBackStart(), Shuffle: false);
             var deduplicated = new StartPlayBackOperation(
                 new SelectionPlayBackContext([_entryId, _otherId]), new BeginningPlayBackStart(), Shuffle: false);
 
-            Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { Operation = reordered }));
-            Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { Operation = deduplicated }));
+            Assert.NotEqual(fingerprint, PlayBackCommandFingerprint.Create(command with { Operation = reordered }));
+            Assert.NotEqual(fingerprint, PlayBackCommandFingerprint.Create(command with { Operation = deduplicated }));
         }
 
         [Fact]
@@ -158,14 +158,14 @@ namespace Musify.Application.Tests.PlayBack
         {
             var command = Command(new SettingsPlayBackOperation([
                 new RepeatPlayBackSetting(PlayBackRepeatMode.Track), new ShufflePlayBackSetting(Shuffle: true)]));
-            var fingerprint = PlayBackCommandFingerPrint.Create(command);
+            var fingerprint = PlayBackCommandFingerprint.Create(command);
             var reversed = new SettingsPlayBackOperation([
                 new ShufflePlayBackSetting(Shuffle: true), new RepeatPlayBackSetting(PlayBackRepeatMode.Track)]);
             var changed = new SettingsPlayBackOperation([
                 new RepeatPlayBackSetting(PlayBackRepeatMode.Off), new ShufflePlayBackSetting(Shuffle: true)]);
 
-            Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { Operation = reversed }));
-            Assert.NotEqual(fingerprint, PlayBackCommandFingerPrint.Create(command with { Operation = changed }));
+            Assert.NotEqual(fingerprint, PlayBackCommandFingerprint.Create(command with { Operation = reversed }));
+            Assert.NotEqual(fingerprint, PlayBackCommandFingerprint.Create(command with { Operation = changed }));
         }
 
         [Fact]
@@ -182,8 +182,8 @@ namespace Musify.Application.Tests.PlayBack
             };
 
             Assert.NotEqual(
-                PlayBackCommandFingerPrint.Create(enabled),
-                PlayBackCommandFingerPrint.Create(disabled));
+                PlayBackCommandFingerprint.Create(enabled),
+                PlayBackCommandFingerprint.Create(disabled));
         }
 
         [Fact]
@@ -194,19 +194,19 @@ namespace Musify.Application.Tests.PlayBack
                 new RepeatPlayBackSetting((PlayBackRepeatMode)99)]));
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                PlayBackCommandFingerPrint.Create(command));
+                PlayBackCommandFingerprint.Create(command));
         }
 
         [Fact]
         public void Encoding_IsIndependentOfTheCurrentCulture()
         {
             var command = Command(new SeekPlayBackOperation(_entryId, 1234.5678));
-            var expected = PlayBackCommandFingerPrint.Create(command);
+            var expected = PlayBackCommandFingerprint.Create(command);
             var original = CultureInfo.CurrentCulture;
             try
             {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
-                Assert.Equal(expected, PlayBackCommandFingerPrint.Create(command));
+                Assert.Equal(expected, PlayBackCommandFingerprint.Create(command));
             }
             finally
             {
@@ -219,11 +219,11 @@ namespace Musify.Application.Tests.PlayBack
         {
             var zero = Command(new SeekPlayBackOperation(_entryId, 0));
             var negativeZero = Command(new SeekPlayBackOperation(_entryId, BitConverter.Int64BitsToDouble(long.MinValue)));
-            Assert.Equal(PlayBackCommandFingerPrint.Create(zero), PlayBackCommandFingerPrint.Create(negativeZero));
+            Assert.Equal(PlayBackCommandFingerprint.Create(zero), PlayBackCommandFingerprint.Create(negativeZero));
 
             var position = Command(new SeekPlayBackOperation(_entryId, 42.25));
             var nextPosition = Command(new SeekPlayBackOperation(_entryId, Math.BitIncrement(42.25)));
-            Assert.NotEqual(PlayBackCommandFingerPrint.Create(position), PlayBackCommandFingerPrint.Create(nextPosition));
+            Assert.NotEqual(PlayBackCommandFingerprint.Create(position), PlayBackCommandFingerprint.Create(nextPosition));
         }
 
         [Theory]
@@ -234,17 +234,17 @@ namespace Musify.Application.Tests.PlayBack
         public void InvalidPositions_AreRejected(double position)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                PlayBackCommandFingerPrint.Create(Command(new SeekPlayBackOperation(_entryId, position))));
+                PlayBackCommandFingerprint.Create(Command(new SeekPlayBackOperation(_entryId, position))));
         }
 
         [Fact]
         public void UnsupportedEnumValues_AreRejectedInsteadOfBeingEncodedAsNumbers()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => PlayBackCommandFingerPrint.Create(Command(
+            Assert.Throws<ArgumentOutOfRangeException>(() => PlayBackCommandFingerprint.Create(Command(
                 new InsertPlayBackOperation(new FavoritesPlayBackContext(), (QueuePlacement)99))));
-            Assert.Throws<ArgumentOutOfRangeException>(() => PlayBackCommandFingerPrint.Create(Command(
+            Assert.Throws<ArgumentOutOfRangeException>(() => PlayBackCommandFingerprint.Create(Command(
                 new StartPlayBackOperation(new LibraryPlayBackContext((PlayBackLibrarySort)99), new BeginningPlayBackStart(), Shuffle: false))));
-            Assert.Throws<ArgumentOutOfRangeException>(() => PlayBackCommandFingerPrint.Create(Command(
+            Assert.Throws<ArgumentOutOfRangeException>(() => PlayBackCommandFingerprint.Create(Command(
                 new SettingsPlayBackOperation([new RepeatPlayBackSetting((PlayBackRepeatMode)99)]))));
         }
     }

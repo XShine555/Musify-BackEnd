@@ -139,8 +139,8 @@ namespace Musify.Api.Tests.PlayBack
             var command = Assert.IsType<PlayBackCommand>(result.Value);
             Assert.IsType(expected.GetType(), command.Operation);
             Assert.Equal(
-                PlayBackCommandFingerPrint.Create(new PlayBackCommand(_entryId, 7, _otherId, expected)),
-                PlayBackCommandFingerPrint.Create(command));
+                PlayBackCommandFingerprint.Create(new PlayBackCommand(_entryId, 7, _otherId, expected)),
+                PlayBackCommandFingerprint.Create(command));
         }
 
         [Theory]

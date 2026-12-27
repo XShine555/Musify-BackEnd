@@ -322,7 +322,7 @@ namespace Musify.Application.Tests.PlayBack
 
             Assert.Equal(1, await Database.PlayBackCommandReceipts.CountAsync(Token));
             var receipt = await Database.PlayBackCommandReceipts.SingleAsync(Token);
-            Assert.Equal(PlayBackCommandFingerPrint.Create(command), receipt.FingerPrint);
+            Assert.Equal(PlayBackCommandFingerprint.Create(command), receipt.FingerPrint);
             Assert.StartsWith("v1:", receipt.FingerPrint);
             await _eventBus.Received(1).PublishAsync(new PlayBackTrackChangedEvent(1, firstResult.AssertSuccess<PlayBackSnapshot>().Version), Token);
         }

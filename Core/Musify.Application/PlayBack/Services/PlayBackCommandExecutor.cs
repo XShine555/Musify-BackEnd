@@ -26,9 +26,9 @@ namespace Musify.Application.PlayBack.Services
             CancellationToken cancellationToken)
         {
             var receiptId = $"{userId}:{command.Metadata.CommandId}";
-            var fingerPrint = PlayBackCommandFingerPrint.Create(command);
+            var fingerprint = PlayBackCommandFingerprint.Create(command);
 
-            var previousResult = await FindPreviousResultAsync(receiptId, fingerPrint, cancellationToken);
+            var previousResult = await FindPreviousResultAsync(receiptId, fingerprint, cancellationToken);
             if (previousResult.HasValue)
                 return previousResult.Value;
 
@@ -40,7 +40,7 @@ namespace Musify.Application.PlayBack.Services
             {
                 return await ResolveConflictAsync(
                     receiptId,
-                    fingerPrint,
+                    fingerprint,
                     "Queue version changed. Reload before issuing another command.",
                     cancellationToken);
             }
@@ -52,7 +52,7 @@ namespace Musify.Application.PlayBack.Services
             if (result is not Success)
                 return result;
 
-            return await SaveCommandAsync(receiptId, fingerPrint, cancellationToken);
+            return await SaveCommandAsync(receiptId, fingerprint, cancellationToken);
         }
 
         static bool ChangesOnlyProgress(PlayBackOperation operation) =>
@@ -323,7 +323,7 @@ namespace Musify.Application.PlayBack.Services
         // Null when the command has not been executed before.
         async Task<PlayBackOperationResult?> FindPreviousResultAsync(
             string receiptId,
-            string fingerPrint,
+            string fingerprint,
             CancellationToken cancellationToken)
         {
             var receipt = await database.PlayBackCommandReceipts
@@ -333,7 +333,7 @@ namespace Musify.Application.PlayBack.Services
             if (receipt == null)
                 return null;
 
-            if (receipt.FingerPrint != fingerPrint)
+            if (receipt.FingerPrint != fingerprint)
                 return new Conflict("Command ID was already used for a different command.");
 
             return new Success();

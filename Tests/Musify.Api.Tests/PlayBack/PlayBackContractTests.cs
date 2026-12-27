@@ -82,8 +82,8 @@ namespace Musify.Api.Tests.PlayBack
             Assert.NotNull(restored);
 
             Assert.Equal(
-                PlayBackCommandFingerPrint.Create(PlayBackRequestMapper.ToApplication(request)),
-                PlayBackCommandFingerPrint.Create(PlayBackRequestMapper.ToApplication(restored)));
+                PlayBackCommandFingerprint.Create(PlayBackRequestMapper.ToApplication(request)),
+                PlayBackCommandFingerprint.Create(PlayBackRequestMapper.ToApplication(restored)));
         }
 
         [Fact]

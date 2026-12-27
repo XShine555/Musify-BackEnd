@@ -10,7 +10,7 @@ using Musify.Domain.ValueObjects.PlayBack;
 
 namespace Musify.Application.PlayBack.Services
 {
-    public static class PlayBackCommandFingerPrint
+    public static class PlayBackCommandFingerprint
     {
         public static string Create(PlayBackCommand command)
         {
