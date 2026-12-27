@@ -1,7 +1,6 @@
 using Musify.Application.Configuration;
 using Musify.Application.Events;
 using Musify.Application.Services;
-using Musify.Application.Shared;
 using Musify.Domain.Entities.Albums;
 using Musify.Domain.ValueObjects;
 

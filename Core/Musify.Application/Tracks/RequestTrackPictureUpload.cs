@@ -1,7 +1,7 @@
 using Mediator;
-using Musify.Application.Tracks.Responses;
 using Musify.Application.Services;
 using Musify.Application.Shared.Results;
+using Musify.Application.Tracks.Responses;
 using Musify.Domain.ValueObjects;
 
 namespace Musify.Application.Tracks

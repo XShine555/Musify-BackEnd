@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Musify.Application.Shared;
 
 namespace Musify.Application.Configuration
 {
