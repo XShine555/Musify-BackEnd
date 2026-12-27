@@ -2,8 +2,6 @@ using MassTransit;
 using Musify.Application.Events;
 using Musify.Application.Shared;
 using Musify.Infrastructure.MassTransit.Activities.Albums;
-using Musify.Infrastructure.MassTransit.Activities.Files;
-using Musify.Infrastructure.MassTransit.Activities.UploadIntents;
 using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
@@ -50,19 +48,13 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 ProcessingWorkflowKind.AlbumPicture,
                 correlationId);
 
-            routingSlipBuilder.AddActivity(
+            routingSlipBuilder.AddCopyUpload(
                 ActivityNames.CopyPictureToFinal,
-                EndpointHelper.BuildExecuteActivityUri(CopyFileInBucketActivity.ExecuteEndpointName),
-                new CopyFileInBucketArguments(
-                    bucket,
-                    pictureSourceKey,
-                    bucket,
-                    pictureDestinationKey));
+                bucket,
+                pictureSourceKey,
+                pictureDestinationKey);
 
-            routingSlipBuilder.AddActivity(
-                ActivityNames.ConsumeUploadIntents,
-                EndpointHelper.BuildExecuteActivityUri(ConsumeUploadIntentsActivity.ExecuteEndpointName),
-                new ConsumeUploadIntentsArguments([pictureIntentId]));
+            routingSlipBuilder.AddConsumeUploadIntents(pictureIntentId);
 
             routingSlipBuilder.AddActivity(
                 ActivityNames.PublishAlbumPictureProcessingEvent,

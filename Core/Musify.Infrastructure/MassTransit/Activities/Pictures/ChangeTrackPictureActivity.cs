@@ -18,12 +18,11 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 
         public async Task<ExecutionResult> Execute(ExecuteContext<ChangeTrackPictureArguments> executeContext)
         {
-            var smallResizedVariable = executeContext.GetVariable<string>(executeContext.Arguments.SmallPictureVariable);
-            ArgumentNullException.ThrowIfNull(smallResizedVariable, nameof(smallResizedVariable));
-            var mediumResizedVariable = executeContext.GetVariable<string>(executeContext.Arguments.MediumPictureVariable);
-            ArgumentNullException.ThrowIfNull(mediumResizedVariable, nameof(mediumResizedVariable));
-            var largeResizedVariable = executeContext.GetVariable<string>(executeContext.Arguments.LargePictureVariable);
-            ArgumentNullException.ThrowIfNull(largeResizedVariable, nameof(largeResizedVariable));
+            var resized = ResizedPictures.Read(
+                executeContext,
+                executeContext.Arguments.SmallPictureVariable,
+                executeContext.Arguments.MediumPictureVariable,
+                executeContext.Arguments.LargePictureVariable);
 
             await using var transaction = await PictureChangeLock.AcquireAsync(
                 database,
@@ -60,9 +59,9 @@ namespace Musify.Infrastructure.MassTransit.Activities.Pictures
 
             track.Pictures.OriginalName = Path.GetFileName(executeContext.Arguments.OriginalPictureKey);
             track.Pictures.OriginalKey = executeContext.Arguments.OriginalPictureKey;
-            track.Pictures.SmallName = Path.GetFileName(smallResizedVariable);
-            track.Pictures.MediumName = Path.GetFileName(mediumResizedVariable);
-            track.Pictures.LargeName = Path.GetFileName(largeResizedVariable);
+            track.Pictures.SmallName = resized.SmallName;
+            track.Pictures.MediumName = resized.MediumName;
+            track.Pictures.LargeName = resized.LargeName;
             track.Pictures.ProcessingStatus = ProcessingStatus.Completed;
 
             await database.SaveChangesAsync(executeContext.CancellationToken);

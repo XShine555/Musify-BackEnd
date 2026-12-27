@@ -28,21 +28,13 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip
             Guid? correlationId)
         {
             var builder = Create(correlationId);
-            AddProcessingFailureSubscription(builder, subjectId, kind);
-
-            return builder;
-        }
-
-        internal static void AddProcessingFailureSubscription(
-            RoutingSlipBuilder builder,
-            Guid subjectId,
-            ProcessingWorkflowKind kind)
-        {
             builder.AddVariable(RoutingSlipVariableNames.Workflow.SubjectId, subjectId);
             builder.AddVariable(RoutingSlipVariableNames.Workflow.ProcessKind, kind.ToString());
             builder.AddSubscription(
                 EndpointHelper.BuildConsumerUri(ProcessingSlipFaultConsumer.QueueName),
                 RoutingSlipEvents.Faulted);
+
+            return builder;
         }
     }
 }

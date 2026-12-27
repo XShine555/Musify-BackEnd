@@ -11,7 +11,10 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
     {
         public RoutingSlipBuilder Build(ChangeTrackAudioEvent message, Guid? correlationId)
         {
-            var routingSlipBuilder = RoutingSlipBuilderFactory.Create(correlationId);
+            var routingSlipBuilder = RoutingSlipBuilderFactory.CreateProcessing(
+                message.TrackId,
+                ProcessingWorkflowKind.TrackAudio,
+                correlationId);
 
             routingSlipBuilder.AddActivity(
                 ActivityNames.GenerateAudioWorkflowPaths,
@@ -52,11 +55,6 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                     message.TrackId,
                     message.DestinationFolderKey,
                     RoutingSlipVariableNames.Audio.DurationSeconds));
-
-            RoutingSlipBuilderFactory.AddProcessingFailureSubscription(
-                routingSlipBuilder,
-                message.TrackId,
-                ProcessingWorkflowKind.TrackAudio);
 
             return routingSlipBuilder;
         }

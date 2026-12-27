@@ -1,8 +1,6 @@
 using MassTransit;
 using Musify.Application.Events;
-using Musify.Infrastructure.MassTransit.Activities.Files;
 using Musify.Infrastructure.MassTransit.Activities.Tracks;
-using Musify.Infrastructure.MassTransit.Activities.UploadIntents;
 using Musify.Infrastructure.MassTransit.Arguments;
 
 namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
@@ -16,29 +14,19 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                 ProcessingWorkflowKind.TrackSource,
                 correlationId);
 
-            routingSlipBuilder.AddActivity(
+            routingSlipBuilder.AddCopyUpload(
                 ActivityNames.CopyPictureToFinal,
-                EndpointHelper.BuildExecuteActivityUri(CopyFileInBucketActivity.ExecuteEndpointName),
-                new CopyFileInBucketArguments(
-                    message.Bucket,
-                    message.PictureSourceKey,
-                    message.Bucket,
-                    message.PictureDestinationKey));
+                message.Bucket,
+                message.PictureSourceKey,
+                message.PictureDestinationKey);
 
-            routingSlipBuilder.AddActivity(
+            routingSlipBuilder.AddCopyUpload(
                 ActivityNames.CopyAudioToFinal,
-                EndpointHelper.BuildExecuteActivityUri(CopyFileInBucketActivity.ExecuteEndpointName),
-                new CopyFileInBucketArguments(
-                    message.Bucket,
-                    message.AudioSourceKey,
-                    message.Bucket,
-                    message.AudioDestinationKey));
+                message.Bucket,
+                message.AudioSourceKey,
+                message.AudioDestinationKey);
 
-            routingSlipBuilder.AddActivity(
-                ActivityNames.ConsumeUploadIntents,
-                EndpointHelper.BuildExecuteActivityUri(ConsumeUploadIntentsActivity.ExecuteEndpointName),
-                new ConsumeUploadIntentsArguments(
-                    [message.PictureIntentId, message.AudioIntentId]));
+            routingSlipBuilder.AddConsumeUploadIntents(message.PictureIntentId, message.AudioIntentId);
 
             routingSlipBuilder.AddActivity(
                 ActivityNames.PublishTrackProcessingEvents,

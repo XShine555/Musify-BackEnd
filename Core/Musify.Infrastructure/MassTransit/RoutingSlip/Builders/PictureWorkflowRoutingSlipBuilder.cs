@@ -13,6 +13,8 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
         public RoutingSlipBuilder Build(ChangeTrackPictureEvent message, Guid? correlationId)
         {
             var routingSlipBuilder = BuildPictureWorkflow(
+                message.TrackId,
+                ProcessingWorkflowKind.TrackPicture,
                 message.Bucket,
                 message.SourceKey,
                 message.Small,
@@ -30,17 +32,14 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                     RoutingSlipVariableNames.Picture.MediumResizedFilePath,
                     RoutingSlipVariableNames.Picture.LargeResizedFilePath));
 
-            RoutingSlipBuilderFactory.AddProcessingFailureSubscription(
-                routingSlipBuilder,
-                message.TrackId,
-                ProcessingWorkflowKind.TrackPicture);
-
             return routingSlipBuilder;
         }
 
         public RoutingSlipBuilder Build(ChangePlayListPictureEvent message, Guid? correlationId)
         {
             var routingSlipBuilder = BuildPictureWorkflow(
+                message.PlayListId,
+                ProcessingWorkflowKind.PlayListPicture,
                 message.Bucket,
                 message.SourceKey,
                 message.Small,
@@ -58,17 +57,14 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                     RoutingSlipVariableNames.Picture.MediumResizedFilePath,
                     RoutingSlipVariableNames.Picture.LargeResizedFilePath));
 
-            RoutingSlipBuilderFactory.AddProcessingFailureSubscription(
-                routingSlipBuilder,
-                message.PlayListId,
-                ProcessingWorkflowKind.PlayListPicture);
-
             return routingSlipBuilder;
         }
 
         public RoutingSlipBuilder Build(ChangeAlbumPictureEvent message, Guid? correlationId)
         {
             var routingSlipBuilder = BuildPictureWorkflow(
+                message.AlbumId,
+                ProcessingWorkflowKind.AlbumPicture,
                 message.Bucket,
                 message.SourceKey,
                 message.Small,
@@ -86,15 +82,12 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
                     RoutingSlipVariableNames.Picture.MediumResizedFilePath,
                     RoutingSlipVariableNames.Picture.LargeResizedFilePath));
 
-            RoutingSlipBuilderFactory.AddProcessingFailureSubscription(
-                routingSlipBuilder,
-                message.AlbumId,
-                ProcessingWorkflowKind.AlbumPicture);
-
             return routingSlipBuilder;
         }
 
         RoutingSlipBuilder BuildPictureWorkflow(
+            Guid subjectId,
+            ProcessingWorkflowKind kind,
             string bucket,
             string sourceKey,
             ImageSize small,
@@ -102,7 +95,7 @@ namespace Musify.Infrastructure.MassTransit.RoutingSlip.Builders
             ImageSize large,
             Guid? correlationId)
         {
-            var routingSlipBuilder = RoutingSlipBuilderFactory.Create(correlationId);
+            var routingSlipBuilder = RoutingSlipBuilderFactory.CreateProcessing(subjectId, kind, correlationId);
             routingSlipBuilder.AddVariable(RoutingSlipVariableNames.Picture.OriginalKey, sourceKey);
 
             routingSlipBuilder.AddActivity(
